@@ -65,24 +65,25 @@ function plusEnd(e, menu) {
   if (!plusDrag.on) return; /* zwykły klik – obsłuży go `click` */
   plusDrag.skip = true;
   setTimeout(() => (plusDrag.skip = false)); /* `click` przychodzi zaraz po `pointerup` albo wcale */
-  if (menu) plusMenu(e.clientX, e.clientY, e.pointerType === 'touch', to);
+  if (!menu) return;
+  /* na innym węźle – od razu relacja (3.8, da się cofnąć); na tle albo na tym samym węźle – menu */
+  if (to && to !== sel && find(to)) connect(to);
+  else plusMenu(e.clientX, e.clientY, e.pointerType === 'touch');
 }
 plusEl.addEventListener('pointerup', e => plusEnd(e, true));
 plusEl.addEventListener('pointercancel', e => plusEnd(e, false));
 /**
- * menu po przeciągnięciu z „+”: dodaj dziecko / brata, połącz z węzłem pod palcem (relacja), wklej jako dziecko
- * @param {number} x @param {number} y @param {boolean} touch @param {number} to węzeł w miejscu puszczenia (0 – tło)
+ * menu po przeciągnięciu z „+” na tło: dodaj dziecko / brata, wklej jako dziecko – nazwy i kolejność jak w menu podręcznym
+ * @param {number} x @param {number} y @param {boolean} touch
  */
-function plusMenu(x, y, touch, to) {
-  const f = S(),
-    t = to && to !== sel ? find(to) : null;
+function plusMenu(x, y, touch) {
+  const f = S();
   if (!f) return;
   openMenu(
     [
       { head: 'Węzeł: ' + (f.n.text || '…') },
       mi('child', { f: plusChild }),
       mi('sib', { t: f.p === root ? 'Dodaj brata (nowy korzeń)' : 'Dodaj brata' }),
-      ...(t ? [{ ic: 'link', t: `Połącz z „${t.n.text.split('\n')[0]}”`, f: () => connect(to) }] : []),
       mi('paste', { t: 'Wklej jako dziecko', f: () => pasteClip(true, touch), off: false }),
     ],
     x,

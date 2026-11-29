@@ -47,17 +47,17 @@ test.describe('jedna tabela czynności (ACT)', () => {
   test('menu podręczne i paleta czytają nazwę i skrót z tabeli (zmiana w jednym miejscu)', async ({ page }) => {
     await loadMap(page, MD);
     await page.evaluate(() => {
-      const a = ACT.find(a => a.id === 'dup');
+      const a = ACT.find(a => a.id === 'copy');
       a.t = 'Klonuj gałąź';
       a.k = ['Ctrl+Q'];
       ctxMenu(10, 10);
     });
-    await expect(act(page, 'dup').locator('span')).toHaveText('Klonuj gałąź');
-    await expect(act(page, 'dup').locator('kbd')).toHaveText('Ctrl+Q');
+    await expect(act(page, 'copy').locator('span')).toHaveText('Klonuj gałąź');
+    await expect(act(page, 'copy').locator('kbd')).toHaveText('Ctrl+Q');
     await page.keyboard.press('Escape');
     await page.keyboard.press('Control+k');
-    await expect(row(page, 'dup').locator('.pt')).toHaveText('Klonuj gałąź');
-    await expect(row(page, 'dup').locator('kbd')).toHaveText(['Ctrl+Q']);
+    await expect(row(page, 'copy').locator('.pt')).toHaveText('Klonuj gałąź');
+    await expect(row(page, 'copy').locator('kbd').first()).toHaveText('Ctrl+Q');
   });
 
   test('każda pozycja menu pochodzi z tabeli; każda czynność ze skrótem ma wiersz w pomocy', async ({ page }) => {
@@ -697,18 +697,19 @@ test.describe('„Przenieś do…” (2.7)', () => {
     await page.keyboard.press('Control+k');
     await expect(row(page, 'moveto')).toHaveClass(/off/);
     await expect(row(page, 'moveto').locator('.why')).toHaveText('najpierw zaznacz węzeł');
-    await page.keyboard.press('Escape');
-    await page.evaluate(() => ctxMenu(10, 10));
-    await expect(act(page, 'moveto')).toBeDisabled();
   });
 
-  test('menu podręczne: „Przenieś do…” ze skrótem Ctrl+M otwiera listę, klik przenosi', async ({ page }) => {
+  test('paleta: „Przenieś do…” ze skrótem Ctrl+M otwiera listę, klik przenosi (3.8: poza menu podręcznym)', async ({
+    page,
+  }) => {
     await loadMap(page, MAPS);
     await select(page, 'ankiety');
     await page.evaluate(() => ctxMenu(10, 10));
-    await expect(act(page, 'moveto').locator('span')).toHaveText('Przenieś do…');
-    await expect(act(page, 'moveto').locator('kbd')).toHaveText('Ctrl+M');
-    await act(page, 'moveto').click();
+    await expect(act(page, 'moveto')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+k');
+    await expect(row(page, 'moveto').locator('kbd').first()).toHaveText('Ctrl+M');
+    await row(page, 'moveto').click();
     await expect(page.locator('#srT')).toHaveText('Przenieś do…');
     await palq(page).fill('dom');
     await rows(page).first().click();
@@ -719,12 +720,13 @@ test.describe('„Przenieś do…” (2.7)', () => {
   test.describe('telefon', () => {
     test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
 
-    test('menu po przytrzymaniu: „Przenieś do…”, stuknięcie w węzeł na liście przenosi', async ({ page }) => {
+    test('paleta: „Przenieś do…”, stuknięcie w węzeł na liście przenosi (3.8: poza menu podręcznym)', async ({
+      page,
+    }) => {
       await loadMap(page, MAPS);
       await select(page, 'Strona');
-      await page.evaluate(() => ctxMenu(100, 100, true)); // jak po przytrzymaniu węzła (touch.spec.js)
-      await page.waitForTimeout(400); // menu dotykowe przez 350 ms nie przyjmuje stuknięć
-      await act(page, 'moveto').tap();
+      await page.evaluate(() => openPal());
+      await row(page, 'moveto').tap();
       await expect(pal(page)).toBeVisible();
       await palq(page).fill('kuch');
       await rows(page).first().tap();

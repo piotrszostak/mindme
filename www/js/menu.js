@@ -94,12 +94,12 @@ function ctxMenu(x, y, touch) {
   openMenu(
     [
       { head: n ? 'Węzeł: ' + (n.text || '…') : 'Brak zaznaczenia – cała mapa' },
-      mi('sib', { t: !n ? 'Nowy korzeń' : isRoot ? 'Dodaj brata (nowy korzeń)' : 'Dodaj brata' }),
+      /* 3.8: 8 pozycji w stałej kolejności (dodaj | schowek | połączenia, usuń); reszta w palecie i pod skrótami */
       mi('child'),
+      mi('sib', { t: !n ? 'Nowy korzeń' : isRoot ? 'Dodaj brata (nowy korzeń)' : 'Dodaj brata' }),
       mi('fold', n && n.collapsed ? { ic: 'unfold', t: 'Rozwiń' } : { t: 'Zwiń' }),
       '-',
       mi('copy'),
-      mi('dup'),
       mi('cut'),
       mi('paste', {
         t: n ? 'Wklej jako dziecko' : 'Wklej jako nowy korzeń',
@@ -108,8 +108,9 @@ function ctxMenu(x, y, touch) {
         f: () => pasteClip(true, !!touch) /* przy PPM `touch` bywa pominięte */,
         off: false,
       }),
-      mi('moveto'),
-      ...(n && relCount(n) ? [{ ic: 'unlink', t: 'Usuń połączenia', f: unlink }] : []),
+      '-',
+      mi('link'),
+      ...(n && relCount(n) ? [mi('unlink')] : []),
       mi('del'),
     ],
     x,
