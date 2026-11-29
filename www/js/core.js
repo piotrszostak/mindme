@@ -84,7 +84,43 @@ const esc = s =>
 /* model: `root` to niewidoczny kontener (id 0); jego dzieci to korzenie map – każdy zapisany jako osobny nagłówek „# …” */
 /** @param {MapNode[]} ch */
 const forest = ch => /** @type {MapNode} */ ({ id: 0, text: '', children: ch, collapsed: false, top: true });
-const C_RE = /\s*<!--c-->\s*$/;
+/* znaczniki na końcu pierwszej linii węzła (R.5, decyzja 2026-11-29): zwinięty `<!--c-->`, identyfikator `<!--id:k3-->`,
+   relacje `<!--rel:m7,x2-->` (do węzłów o tych identyfikatorach); odczyt w dowolnej kolejności, zapis w stałej: id, rel, c */
+const MKV = '(c|id:[\\w-]+|rel:[\\w-]+(?:,[\\w-]+)*)',
+  MK_RE = new RegExp('\\s*<!--' + MKV + '-->\\s*$');
+/* tekst węzła, który kończy się jak znacznik (wpisany ręcznie), ma w pliku `<\!--` (zasada 0.18) */
+const MK_TXT = new RegExp('<!--(' + MKV + '-->\\s*)$'),
+  MK_ESC = new RegExp('<\\\\!--(' + MKV + '-->\\s*)$');
+/** @param {string} x pierwsza linia węzła z pliku @returns {{ t: string, c: boolean, key?: string, rel?: string[] }} */
+function marks(x) {
+  /** @type {{ t: string, c: boolean, key?: string, rel?: string[] }} */
+  const o = { t: x, c: false };
+  let m;
+  while ((m = MK_RE.exec(o.t))) {
+    const v = m[1];
+    if (v === 'c') o.c = true;
+    else if (v.startsWith('id:')) o.key = v.slice(3);
+    else o.rel = [...v.slice(4).split(','), ...(o.rel || [])];
+    o.t = o.t.slice(0, m.index);
+  }
+  o.t = o.t.replace(MK_ESC, '<!--$1');
+  return o;
+}
+/** węzeł z pierwszej linii w pliku (tekst i znaczniki) @param {string} x */
+function mkMarked(x) {
+  const o = marks(x),
+    n = mk(o.t);
+  n.collapsed = o.c;
+  if (o.key) n.key = o.key;
+  if (o.rel) n.rel = o.rel;
+  return n;
+}
+/** pierwsza linia węzła do zapisu: tekst (`<\!--`, gdy wygląda jak znacznik) i znaczniki @param {MapNode} n @param {string} first */
+const lineOut = (n, first) =>
+  first.replace(MK_TXT, '<\\!--$1') +
+  (n.key ? ` <!--id:${n.key}-->` : '') +
+  (n.rel && n.rel.length ? ` <!--rel:${n.rel.join(',')}-->` : '') +
+  (n.collapsed && n.children.length ? ' <!--c-->' : '');
 /* linia dalszego ciągu tekstu węzła, która w pliku znaczyłaby co innego (lista, nagłówek, cytat, numer, tabela,
    blok kodu, znacznik), dostaje `\` na początku; bez `\` taka linia nie jest dalszym ciągiem */
 const ESC_RE = /^([-*+>#|\\]|\d+[.)]|<!--|```|~~~)/;
@@ -96,8 +132,7 @@ const branchMd = (n, d = 0) => {
   return (
     pad +
     '- ' +
-    first +
-    (n.collapsed && n.children.length ? ' <!--c-->' : '') +
+    lineOut(n, first) +
     '\n' +
     rest
       .map(l => l.trim())
@@ -115,8 +150,7 @@ function serialize(t) {
       .map((r, i) => {
         let o =
           '# ' +
-          r.text.replace(/\n/g, ' ') /* tytuł mapy ma jedną linię */ +
-          (r.collapsed && r.children.length ? ' <!--c-->' : '') +
+          lineOut(r, r.text.replace(/\n/g, ' ')) /* tytuł mapy ma jedną linię */ +
           '\n' +
           (i === 0 && dir !== 'right' ? '<!--layout:' + dir + '-->\n' : '') +
           (i === 0 && styleStr() ? '<!--style:' + styleStr() + '-->\n' : '') +
@@ -158,9 +192,7 @@ function parse(md) {
     /* `#` i `-` bez tekstu: pusty tytuł i pusty węzeł po edytorze, który usunął spację na końcu linii */
     if ((m = /^#(?:\s+(.*))?$/.exec(l))) {
       last = null;
-      const x = m[1] || '',
-        r = mk(x.replace(C_RE, ''));
-      r.collapsed = C_RE.test(x);
+      const r = mkMarked(m[1] || '');
       t.children.push(r);
       st = [r];
       continue;
@@ -192,9 +224,7 @@ function parse(md) {
         st = [r];
       }
       let d = Math.min(Math.floor(m[1].length / 2), st.length - 1),
-        x = m[2] || '';
-      const n = mk(x.replace(C_RE, ''));
-      n.collapsed = C_RE.test(x);
+        n = mkMarked(m[2] || '');
       st[d].children.push(n);
       st.length = d + 1;
       st.push(n);
@@ -211,7 +241,8 @@ function parse(md) {
   return t;
 }
 /* próbka dla `:test` z rozszerzeniami formatu (frontmatter, wiele linii w węźle); nowe rozszerzenie = dopisz je tutaj */
-const SELF_MD = '---\ntags:\n  - test\n---\n# Test\n\n- a\n  druga linia\n  \\- nie lista\n';
+const SELF_MD =
+  '---\ntags:\n  - test\n---\n# Test\n\n- a\n  druga linia\n  \\- nie lista\n- b <!--id:k1--> <!--rel:k2-->\n- c <!--id:k2-->\n- d <\\!--c-->\n';
 /** `:test`: zapis i odczyt bieżącej mapy oraz próbki dają ten sam tekst */
 function selfTest() {
   const d = dir,
@@ -287,7 +318,37 @@ const vis = (n = root, a = []) => {
 };
 /** @type {(n: MapNode) => MapNode} */
 const clone = n =>
-  /** @type {MapNode} */ ({ id: ++uid, text: n.text, collapsed: n.collapsed, children: n.children.map(clone) });
+  /** @type {MapNode} */ ({
+    id: ++uid,
+    text: n.text,
+    collapsed: n.collapsed,
+    children: n.children.map(clone),
+    ...(n.key ? { key: n.key } : {}),
+    ...(n.rel ? { rel: [...n.rel] } : {}),
+  });
+/**
+ * Przed wstawieniem gałęzi (wklej, duplikuj): identyfikator, który już jest w mapie, to kopia – kopia dostaje nowy węzeł
+ * bez identyfikatora i bez relacji (wycięta i wklejona gałąź zachowuje oba). @param {MapNode[]} ns
+ */
+function freshKeys(ns) {
+  /** @type {Set<string>} */
+  const have = new Set();
+  /** @type {(n: MapNode) => void} */
+  const w = n => {
+    if (n.key) have.add(n.key);
+    n.children.forEach(w);
+  };
+  w(root);
+  /** @type {(n: MapNode) => void} */
+  const f = n => {
+    if (n.key && have.has(n.key)) {
+      delete n.key;
+      delete n.rel;
+    }
+    n.children.forEach(f);
+  };
+  ns.forEach(f);
+}
 const snapStr = () => JSON.stringify({ root, sel, st: ST, dir });
 function snap() {
   undoS.push(snapStr());

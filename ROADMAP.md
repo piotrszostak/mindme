@@ -205,7 +205,7 @@ Działanie i wygląd bez zmian: istniejące testy przechodzą bez zmian (wolno d
 - **R.1 Przegląd i plan ⏸** – miejsca, których dotknie etap X: `sel` (`ops.js`, `keys.js`, `menu.js`, `dnd.js`), kod zależny od `dir` (`lay`, `layD`, `edgeD`, `arrow`, upuszczanie w `dnd.js`, `LAY`), znaczniki w `serialize()`, przebudowa DOM w `render()`. Pokaż R.3–R.8 z oceną kosztu i potrzeby; niepotrzebne pomiń (zapis w `docs/decyzje.md`).
 - **R.3 Stan w nazwanych obiektach** – zmienne globalne (`sel`, `tx`, `ty`, `k`, `dir`, `editing`, `dnd`…) w kilku obiektach (np. `view`, `doc`, `ui`); nazwy pokaż przed zmianą; jeden obiekt na commit; dalej zwykłe skrypty.
 - **R.4 Zaznaczenie jako lista** (przygotowanie 7.1) – operacje z `ops.js` i przeciąganie przyjmują listę węzłów (na razie zawsze jeden). Zasady: węzeł i jego potomek naraz → tylko przodek; kolejność według pliku; jedna operacja = jeden krok cofania.
-- **R.5 Znaczniki na końcu linii i identyfikator węzła 🗳** (przygotowanie 7.2, 7.3, 7.6) – jedna funkcja odczytu (dowolna kolejność) i zapisu (stała kolejność) znaczników; trwały identyfikator węzła, w pliku tylko tam, gdzie potrzebny. **Karta:** zapis identyfikatora (`^abc123` jak w Obsidianie albo `<!--id:abc123-->`; zasada 0.18) i relacji z kierunkiem strzałek. Testy: identyfikator przeżywa przeniesienie, cofanie, ponowienie, wycięcie i wklejenie; kopia dostaje nowy.
+- **R.5 Znaczniki na końcu linii i identyfikator węzła** ✅ (2026-11-29: karta – ukryte komentarze, `docs/decyzje.md`) (przygotowanie 7.2, 7.3, 7.6) – jedna funkcja odczytu (dowolna kolejność) i zapisu (stała kolejność) znaczników; trwały identyfikator węzła, w pliku tylko tam, gdzie potrzebny. **Karta:** zapis identyfikatora (`^abc123` jak w Obsidianie albo `<!--id:abc123-->`; zasada 0.18) i relacji z kierunkiem strzałek. Testy: identyfikator przeżywa przeniesienie, cofanie, ponowienie, wycięcie i wklejenie; kopia dostaje nowy.
 - **R.6 Układ jako jeden opis** (przygotowanie 6.4, 7.3, 7.5) – np. `LAYOUTS.right = { lay, edge, nav, drop, name, icon }`; najpierw 4 istniejące układy bez zmian działania.
 - **R.7 Warstwy rysowania** (przygotowanie 7.2–7.6) – pod krawędziami, krawędzie, węzły, nad węzłami; każda warstwa mówi, czy trafia do eksportu.
 - **R.8 Rysowanie bez przebudowy całej mapy** – tylko jeśli pomiar pokaże potrzebę; aktualizacja według `data-id`; nie ruszaj własnego wykrywania dwukliku (`CLAUDE.md`).
@@ -273,7 +273,7 @@ Każde wymaga karty decyzji (🗳) i zasady 0.18. Kolejność znaczników na ko�
 | `#tag` w tekście                                                  | tag                                           | 4.4           |
 | nowe pola w `<!--style:{…}-->`                                    | motywy mapy                                   | 5.7, 7.5      |
 | `<!--layout:radial-->`                                            | układ radialny                                | 6.4           |
-| identyfikator węzła i relacja (do ustalenia)                      | relacje                                       | R.5, 7.2      |
+| `<!--id:k3-->`, `<!--rel:m7-->` na końcu linii (2026-11-29)        | relacje                                       | R.5, 7.2      |
 | klamra przy kilku braciach (do ustalenia)                         | podsumowanie                                  | 7.3           |
 | kartka z miejscem liczonym od korzenia (do ustalenia)             | kartka                                        | 7.6           |
 | `📅 RRRR-MM-DD` (może też `✅ RRRR-MM-DD`)                        | termin zadania (rozszerzenie)                 | 8.3           |

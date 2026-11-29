@@ -24,6 +24,7 @@ function duplicate() {
   if (!f || !f.p) return;
   snap();
   const c = clone(f.n);
+  freshKeys([c]);
   f.p.children.splice(f.p.children.indexOf(f.n) + 1, 0, c);
   sel = c.id;
   info('zduplikowano gałąź (Ctrl+Z – cofnij)');
@@ -147,7 +148,7 @@ function textNodes(t) {
     }
     const hd = HD.exec(l);
     if (hd) {
-      h.head(hd[1].length, hd[2].replace(C_RE, '').trim());
+      h.head(hd[1].length, marks(hd[2]).t.trim()); /* relacje z innej mapy – bez nich */
       st = [];
       last = null;
       continue;
@@ -160,8 +161,8 @@ function textNodes(t) {
     const ind = m ? m[1].length : l.length - l.trimStart().length,
       d = Math.min(Math.floor((ind - base) / 2), st.length),
       x = (m ? m[2] : l.trim()).trimEnd(),
-      n = mk(x.replace(C_RE, ''));
-    n.collapsed = C_RE.test(x);
+      n = mk(marks(x).t);
+    n.collapsed = marks(x).c;
     (d ? st[d - 1].children : h.into()).push(n);
     st.length = d;
     st.push(n);
@@ -233,6 +234,7 @@ function htmlNodes(html) {
  * @param {MapNode[]} ns @param {boolean} asChild */
 function insert(ns, asChild) {
   snap();
+  freshKeys(ns);
   const f = S();
   /* nowe mapy (bez zaznaczenia albo bracia tytułu mapy): tytuł mapy ma jedną linię */
   if (!f || (!asChild && f.p === root)) ns.forEach(n => (n.text = n.text.replace(/\n/g, ' ')));
