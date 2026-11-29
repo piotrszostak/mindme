@@ -17,6 +17,7 @@ $('bp').onclick = toggleSide;
 $('bu').onclick = undo;
 $('br').onclick = redo;
 $('bf').onclick = fitView;
+$('bz').onclick = () => actOf($('bz').dataset.act || 'foldall').f?.();
 $('bt').onclick = () => tv || toggleText();
 $('bv').onclick = () => tv && toggleText();
 $('bm').onclick = () => {

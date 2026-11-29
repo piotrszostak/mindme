@@ -1,19 +1,6 @@
 // Okienko emoji i wstawianie emoji.
 const { test, expect } = require('@playwright/test');
-const {
-  open,
-  loadMap,
-  MD,
-  LONG,
-  box,
-  texts,
-  selText,
-  menu,
-  act,
-  expectEditorOver,
-  at,
-  phParent,
-} = require('./helpers');
+const { open, loadMap, MD, LONG, box, texts, selText, menu, expectEditorOver, at, phParent } = require('./helpers');
 
 test.beforeEach(async ({ page }) => open(page));
 
