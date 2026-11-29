@@ -7,6 +7,8 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let drawN = [];
 /** @type {DrawEdge[]} */
 let drawE = [];
+/** @type {DrawEdge[]} relacje (7.2): `p` – źródło, `c` – cel */
+let drawR = [];
 let raf = 0;
 let lastT = 0;
 /** @type {DragState | null} */
@@ -48,6 +50,37 @@ function edgeD(p, c) {
   if (es === 'elbow') return `M${x1} ${a.y}H${x1 + (x2 - x1) / 2}V${b.y}H${x2}`;
   return `M${x1} ${a.y}C${x1 + m * s} ${a.y} ${x2 - m * s} ${b.y} ${x2} ${b.y}`;
 }
+/**
+ * Relacja (7.2): zakrzywiona przerywana linia od brzegu źródła do brzegu celu, wybrzuszona w bok (Bézier, bez omijania
+ * przeszkód), z pozycji wyświetlanych – jedzie razem z animacją. @param {MapNode} a źródło @param {MapNode} b cel
+ */
+function relD(a, b) {
+  const p = P(a),
+    q = P(b),
+    ax = p.x + a.w / 2,
+    bx = q.x + b.w / 2,
+    L = Math.hypot(bx - ax, q.y - p.y) || 1,
+    ux = (bx - ax) / L,
+    uy = (q.y - p.y) / L;
+  /** punkt tuż za brzegiem prostokąta węzła w kierunku (vx, vy)
+   * @type {(n: MapNode, cx: number, cy: number, vx: number, vy: number) => [number, number]} */
+  const edge = (n, cx, cy, vx, vy) => {
+    const t = Math.min(vx ? n.w / 2 / Math.abs(vx) : 1e9, vy ? n.h / 2 / Math.abs(vy) : 1e9) + 3;
+    return [cx + vx * t, cy + vy * t];
+  };
+  const [x1, y1] = edge(a, ax, p.y, ux, uy),
+    [x2, y2] = edge(b, bx, q.y, -ux, -uy),
+    o = Math.min(70, L * 0.22),
+    nx = -uy * o,
+    ny = ux * o,
+    dx = (x2 - x1) / 3,
+    dy = (y2 - y1) / 3;
+  return `M${x1} ${y1}C${x1 + dx + nx} ${y1 + dy + ny} ${x2 - dx + nx} ${y2 - dy + ny} ${x2} ${y2}`;
+}
+/* relacje nad węzłami, w neutralnym kolorze tekstu (eksport podmienia `var(--fg)`); grot – znacznik SVG */
+const REL_DEFS =
+  '<defs><marker id="relA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">' +
+  '<path d="M0 1L10 5L0 9z" fill="var(--fg)" fill-opacity=".6"/></marker></defs>';
 /** @param {MapNode} n @param {string} col kolor gałęzi @param {string} [extra] dodatkowe klasy */
 function nodeHTML(n, col, extra = '') {
   const cl = col || 'var(--acc)';
@@ -135,13 +168,33 @@ function render(keepView) {
   lastPar = par;
   const GE = ghosts.map(g => /** @type {[MapNode, MapNode, string, string]} */ ([g.anc, g.n, g.col, 'leave'])),
     AE = GE.concat(E);
+  /* relacje między widocznymi węzłami (ukryty koniec w zwiniętej gałęzi – bez linii) */
+  /** @type {Map<string, MapNode>} */
+  const KEY = new Map();
+  for (const n of N) if (n.key) KEY.set(n.key, n);
+  /** @type {[MapNode, MapNode][]} */
+  const R = [];
+  for (const n of N)
+    for (const key of n.rel || []) {
+      const t = KEY.get(key);
+      if (t && t !== n) R.push([n, t]);
+    }
   $('g').innerHTML =
     AE.map(e => `<path class="${e[3]}" fill="none" stroke="${e[2]}" stroke-width="${ST.edge}"/>`).join('') +
     ghosts.map(g => nodeHTML(g.n, g.col, ' leave')).join('') +
-    nd;
+    nd +
+    (R.length
+      ? REL_DEFS +
+        R.map(
+          () =>
+            '<path class="rel" fill="none" stroke="var(--fg)" stroke-opacity=".6" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#relA)" pointer-events="none"/>'
+        ).join('')
+      : '');
   const ps = $('g').querySelectorAll('path'),
     gs = /** @type {NodeListOf<SVGGElement>} */ ($('g').querySelectorAll('g.n'));
   drawE = AE.map((e, i) => ({ p: e[0], c: e[1], el: ps[i], ghost: i < GE.length ? ghosts[i] : null }));
+  const rs = /** @type {NodeListOf<SVGPathElement>} */ ($('g').querySelectorAll('path.rel'));
+  drawR = R.map(([p, c], i) => ({ p, c, el: rs[i], ghost: null }));
   /** @type {{n: MapNode, col: string, ghost?: Ghost}[]} */
   const all = ghosts.map(g => ({ n: g.n, col: g.col, ghost: g }));
   for (const n of N) all.push({ n, col: C.get(n.id) || '' });
@@ -219,6 +272,7 @@ function draw() {
     e.el.setAttribute('d', edgeD(e.p, e.c));
     if (e.ghost) e.el.style.opacity = String(e.ghost.done ? 0 : (e.ghost.k ?? 1));
   }
+  for (const r of drawR) r.el.setAttribute('d', relD(r.p, r.c));
   placeEd();
   placeNb();
 }

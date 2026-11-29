@@ -14,7 +14,8 @@ Jeden plik = jeden obszar (szukaj testów po nazwie pliku, nie czytaj wszystkich
 | `topbar.spec.js`                                                      | pasek, przełącznik i widok Markdown, menu „…”                                            |
 | `mdbar.spec.js`                                                       | widok .md: pasek edycji linii, szukanie w tekście, Ctrl+Z, także w **Firefoksie**        |
 | `menu.spec.js`                                                        | menu podręczne, kopiuj/wytnij/wklej/usuń                                                 |
-| `nodebar.spec.js`                                                     | pasek nad węzłem, „+”, dolny pasek telefonu, także w **Firefoksie**                      |
+| `nodebar.spec.js`                                                     | „+” (klik i przeciąganie), dolny pasek telefonu, także w **Firefoksie**                  |
+| `relation.spec.js`                                                    | relacje (7.2): rysowanie, „Połącz” i „Usuń połączenia”                                   |
 | `selection.spec.js`                                                   | odznaczanie, praca bez zaznaczenia                                                       |
 | `edit.spec.js`                                                        | edycja w węźle                                                                           |
 | `keys.spec.js`                                                        | **wszystkie skróty** (zwykły + vim), także w **Firefoksie**                              |
