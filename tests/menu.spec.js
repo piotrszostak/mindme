@@ -35,25 +35,10 @@ test.describe('menu podręczne węzła', () => {
     expect(await selText(page)).toBe('Dwa');
     await expect(page.locator('#menu .mh')).toHaveText('Węzeł: Dwa');
     const it = await items(page);
-    expect(it.map(i => i[0])).toEqual([
-      'sib',
-      'child',
-      'emoji',
-      'fold',
-      'copy',
-      'dup',
-      'cut',
-      'paste',
-      'moveto',
-      'del',
-      'fit',
-      'unfoldall',
-      'foldall',
-    ]); // bez rzędu układów
+    expect(it.map(i => i[0])).toEqual(['sib', 'child', 'fold', 'copy', 'dup', 'cut', 'paste', 'moveto', 'del']); // bez rzędu układów, emoji, „Dopasuj” i „Zwiń / Rozwiń wszystko” (2026-11-29)
     expect(it.map(i => i[2])).toEqual([
       'Enter',
       'Tab',
-      'Ctrl+.',
       'Shift+Spacja',
       'Ctrl+C',
       'Ctrl+D',
@@ -61,9 +46,6 @@ test.describe('menu podręczne węzła', () => {
       'Ctrl+V',
       'Ctrl+M',
       'Del',
-      'Shift+1',
-      'zR',
-      'zM',
     ]);
     await expect(page.locator('#menu kbd').first()).toBeVisible();
     const m = await menu(page).boundingBox();
@@ -155,13 +137,13 @@ test.describe('menu podręczne węzła', () => {
     expect(await texts(page)).toBe('# Środek\n\n- Jeden\n  - 1a\n  - 1b\n- Dwa\n- Trzy\n');
   });
 
-  test('PPM na tle: zwiń wszystko; menu nie ma już przycisków układu', async ({ page }) => {
+  test('PPM na tle: menu bez układów, emoji, „Dopasuj” i „Zwiń / Rozwiń wszystko”', async ({ page }) => {
     await loadMap(page, MD);
     const sv = await page.locator('#sv').boundingBox();
     await page.mouse.click(sv.x + 15, sv.y + 80, { button: 'right' }); // tło pod wyspami górnego paska
+    await expect(menu(page)).toBeVisible();
     await expect(page.locator('#menu [data-act^="lay-"]')).toHaveCount(0);
-    await act(page, 'foldall').click();
-    expect(await texts(page)).toContain('- Jeden <!--c-->');
+    for (const a of ['emoji', 'fit', 'foldall', 'unfoldall']) await expect(act(page, a)).toHaveCount(0);
   });
 
   test('klawiatura: klawisz Menu otwiera menu, strzałki + Enter wybierają', async ({ page }) => {
