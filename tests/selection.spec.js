@@ -74,7 +74,7 @@ test.describe('bez zaznaczenia', () => {
     await page.mouse.click(sv.x + 15, sv.y + sv.height - 15, { button: 'right' });
     await expect(act(page, 'sib').locator('span')).toHaveText('Nowy korzeń');
     await expect(act(page, 'paste').locator('span')).toHaveText('Wklej jako nowy korzeń');
-    for (const a of ['child', 'emoji', 'fold', 'copy', 'cut', 'del']) await expect(act(page, a)).toBeDisabled();
+    for (const a of ['child', 'fold', 'copy', 'cut', 'del']) await expect(act(page, a)).toBeDisabled();
     await act(page, 'paste').click(); // czeka na odpowiedź schowka systemowego
     await expect.poll(() => texts(page)).toContain('\n# Jeden\n');
   });

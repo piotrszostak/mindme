@@ -83,13 +83,10 @@ test.describe('zwijanie z animacją', () => {
   test('zwinięte dzieci chowają się do rodzica, rozwinięte z niego wyrastają', async ({ page }) => {
     await loadMap(page, '# R\n- a\n  - a1\n  - a2\n- b\n');
     await page.waitForTimeout(1200);
-    const sv = await page.locator('#sv').boundingBox();
-    await page.mouse.click(sv.x + 15, sv.y + sv.height - 15, { button: 'right' });
-    await act(page, 'foldall').click();
+    await page.evaluate(() => actOf('foldall').f());
     await expect(page.locator('#g .n.leave')).toHaveCount(2); // a1, a2 jadą do „a”
     await expect(page.locator('#g .n.leave')).toHaveCount(0, { timeout: 3000 });
-    await page.mouse.click(sv.x + 15, sv.y + sv.height - 15, { button: 'right' });
-    await act(page, 'unfoldall').click();
+    await page.evaluate(() => actOf('unfoldall').f());
     const d = await page.evaluate(() => {
       const a = vis().find(n => n.text === 'a'),
         c = a.children[0],

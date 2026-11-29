@@ -21,11 +21,11 @@ test.describe('emoji', () => {
   const pick = async (page, e) => {
     await page.locator(`#emo [data-e="${e}"]`).click();
   };
-  test('z menu podręcznego: emoji na końcu tekstu węzła, cofalne', async ({ page }) => {
+  test('Ctrl+. (w menu podręcznym już nie ma): emoji na końcu tekstu węzła, cofalne', async ({ page }) => {
     await loadMap(page, MD);
     const b = await box(page, 'Dwa');
-    await page.mouse.click(b.cx, b.cy, { button: 'right' });
-    await act(page, 'emoji').click();
+    await page.mouse.click(b.cx, b.cy);
+    await page.keyboard.press('Control+Period');
     await expect(page.locator('#emo')).toBeVisible();
     await expect(page.locator('#emo .tabs button')).toHaveCount(6); // bez „Ostatnich”, dopóki nic nie użyto
     await page.locator('#emo [data-tab="Symbole"]').click();
