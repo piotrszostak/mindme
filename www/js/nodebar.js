@@ -115,9 +115,37 @@ $('pbar').addEventListener('click', e => {
   actOf(id).f?.();
 });
 
+/**
+ * Przełącznik na górnym pasku (2026-11-29): „Zwiń wszystko”, gdy widać rozwinięty węzeł poniżej korzeni (to zwija `foldAll`),
+ * inaczej „Rozwiń wszystko”; mapa bez niczego do zwinięcia i rozwinięcia – wyszarzony. Przejście po widocznych węzłach, O(n).
+ */
+function bzSync() {
+  let open = false,
+    shut = false;
+  (function w(n, d) {
+    for (const c of n.children) {
+      if (!c.children.length) continue;
+      if (c.collapsed) shut = true;
+      else {
+        if (d >= 1) open = true;
+        w(c, d + 1);
+      }
+    }
+  })(root, 0);
+  const b = $('bz'),
+    id = open || !shut ? 'foldall' : 'unfoldall';
+  b.disabled = tv || (!open && !shut);
+  if (b.dataset.act === id) return;
+  const a = actOf(id);
+  b.dataset.act = id;
+  b.innerHTML = icon(a.ic || '');
+  b.dataset.tip = nbTip(a);
+  b.setAttribute('aria-label', b.dataset.tip);
+}
 /** po `render()` i zmianie widoku: czy widać „+” i w kolorze gałęzi */
 function nbSync() {
   pbSync();
+  bzSync();
   const f = sel && !edId && !editing && !dnd && !tv ? S() : null;
   nbS.on = !!f;
   plusEl.hidden = !f;

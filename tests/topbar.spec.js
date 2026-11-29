@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => open(page));
 test.describe('górny pasek', () => {
   test('ikony z objaśnieniami („Aa” i podpisy widoków to napisy); operacje na węzłach w menu', async ({ page }) => {
     const btns = page.locator('#top button');
-    await expect(btns).toHaveCount(9); // z „Wróć” i lupą pola szukania (widać je tylko na telefonie)
+    await expect(btns).toHaveCount(10); // z „Wróć” i lupą pola szukania (widać je tylko na telefonie)
     const text = { bv: 'Mapa', bt: '.md', bp: 'Aa' };
     for (const b of await btns.all()) {
       const id = await b.getAttribute('id');
@@ -37,7 +37,7 @@ test.describe('górny pasek', () => {
   }) => {
     const bv = page.locator('#bv'),
       bt = page.locator('#bt'),
-      off = ['bu', 'br', 'bf', 'bp'];
+      off = ['bu', 'br', 'bf', 'bz', 'bp'];
     await expect(bv).toHaveAttribute('aria-pressed', 'true');
     await expect(bt).toHaveAttribute('aria-pressed', 'false');
     await bt.click();
@@ -52,6 +52,32 @@ test.describe('górny pasek', () => {
     await expect(bv).toHaveAttribute('aria-pressed', 'true');
     await expect(bt).toHaveAttribute('aria-pressed', 'false');
     for (const id of off) await expect(page.locator('#' + id)).toBeEnabled();
+  });
+
+  test('„Zwiń / Rozwiń wszystko” obok „Dopasuj”: jeden przycisk przełącza się według mapy; cofanie', async ({
+    page,
+  }) => {
+    const bz = page.locator('#bz');
+    await loadMap(page, MD);
+    const tl = await page.$$eval('#tl button', bs => bs.map(b => b.id));
+    expect(tl.indexOf('bz')).toBe(tl.indexOf('bf') + 1);
+    await expect(bz).toHaveAttribute('data-tip', 'Zwiń wszystko (zM)');
+    await expect(bz).toHaveAttribute('aria-label', 'Zwiń wszystko (zM)');
+    await bz.click();
+    expect(await texts(page)).toContain('- Jeden <!--c-->');
+    await expect(bz).toHaveAttribute('data-tip', 'Rozwiń wszystko (zR)');
+    await bz.click();
+    expect(await texts(page)).not.toContain('<!--c-->');
+    await expect(bz).toHaveAttribute('data-tip', 'Zwiń wszystko (zM)');
+    await page.keyboard.press('Control+z');
+    expect(await texts(page)).toContain('- Jeden <!--c-->');
+    await expect(bz).toHaveAttribute('data-tip', 'Rozwiń wszystko (zR)');
+    /* zwinięty ręcznie jeden węzeł, reszta rozwinięta – „Zwiń wszystko” */
+    await loadMap(page, '# R\n- a <!--c-->\n  - a1\n- b\n  - b1\n');
+    await expect(bz).toHaveAttribute('data-tip', 'Zwiń wszystko (zM)');
+    /* nic do zwinięcia – wyszarzony */
+    await loadMap(page, '# R\n- a\n- b\n');
+    await expect(bz).toBeDisabled();
   });
 
   test('panel wyglądu chowa się na czas widoku .md i wraca razem z mapą', async ({ page }) => {
@@ -139,16 +165,18 @@ test.describe('pasek: ☰ po lewej, widoki i panel wyglądu po prawej', () => {
 });
 
 test.describe('pasek: kolejność', () => {
-  test('z lewej ☰, cofnij, ponów, dopasuj; na środku pole szukania; z prawej Mapa / .md i „Aa”', async ({ page }) => {
+  test('z lewej ☰, cofnij, ponów, dopasuj, zwiń / rozwiń; na środku pole szukania; z prawej Mapa / .md i „Aa”', async ({
+    page,
+  }) => {
     const ids = await page.$$eval('#top button', bs => bs.map(b => b.id));
-    expect(ids).toEqual(['bm', 'bu', 'br', 'bf', 'srBack', 'bv', 'bt', 'srBtn', 'bp']); // srBack, srBtn – telefon
+    expect(ids).toEqual(['bm', 'bu', 'br', 'bf', 'bz', 'srBack', 'bv', 'bt', 'srBtn', 'bp']); // srBack, srBtn – telefon
     await expect(page.locator('#bs')).toHaveCount(0);
     const x = async id => (await page.locator('#' + id).boundingBox()).x;
     const w = page.viewportSize().width;
-    expect(await x('bf')).toBeLessThan(w / 3); // ostatni z lewej grupy nadal przy lewej krawędzi
+    expect(await x('bz')).toBeLessThan(w / 3); // ostatni z lewej grupy nadal przy lewej krawędzi
     expect(await x('bv')).toBeGreaterThan(w / 2);
     expect(await x('bp')).toBeGreaterThan(w - 60); // panel wyglądu przy prawej krawędzi
-    for (const id of ['bm', 'bu', 'br', 'bf']) await expect(page.locator('#' + id)).not.toHaveClass(/tr/);
+    for (const id of ['bm', 'bu', 'br', 'bf', 'bz']) await expect(page.locator('#' + id)).not.toHaveClass(/tr/);
     for (const id of ['bv', 'bt', 'srBtn', 'bp']) await expect(page.locator('#' + id)).toHaveClass(/tr/); // objaśnienie w lewo
   });
 

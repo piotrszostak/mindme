@@ -81,7 +81,7 @@ Decyzja 2026-11-26 (wzór: SimpleMind, wariant 1): tylko przy zaznaczonym węźl
 
 ### 3.7 Prostsze menu węzła (2026-11-29, `docs/decyzje.md`)
 
-Bez paska nad węzłem, jeden „+” (klik = dziecko) ✅; menu podręczne bez emoji, „Dopasuj”, „Zwiń / Rozwiń wszystko” ✅; przełącznik „Zwiń / Rozwiń wszystko” na górnym pasku obok „Dopasuj”; przeciągnięcie z „+” → menu: Dodaj dziecko / brata, Połącz (relacja – najpierw karta formatu, R.5 / 7.2), Wklej jako dziecko. Testy: `nodebar.spec.js`, `menu.spec.js`, `topbar.spec.js`.
+Bez paska nad węzłem, jeden „+” (klik = dziecko) ✅; menu podręczne bez emoji, „Dopasuj”, „Zwiń / Rozwiń wszystko” ✅; przełącznik „Zwiń / Rozwiń wszystko” na górnym pasku obok „Dopasuj” ✅; przeciągnięcie z „+” → menu: Dodaj dziecko / brata, Połącz (relacja – najpierw karta formatu, R.5 / 7.2), Wklej jako dziecko. Testy: `nodebar.spec.js`, `menu.spec.js`, `topbar.spec.js`.
 
 ### 3.5 Panel właściwości węzła – tylko jeśli jest w projekcie
 

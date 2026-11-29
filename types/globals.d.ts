@@ -297,6 +297,7 @@ interface Elements {
   bu: HTMLButtonElement;
   br: HTMLButtonElement;
   bf: HTMLButtonElement;
+  bz: HTMLButtonElement;
   bv: HTMLButtonElement;
   bt: HTMLButtonElement;
   bp: HTMLButtonElement;
