@@ -125,28 +125,32 @@ const PB = {
     ['foldall', 'Zwiń'],
     ['menu', 'Więcej'],
   ],
+  /* 3.8: Emoji – przycisk 😊 w edycji; Zwiń i Przenieś – w „Więcej” i palecie; Cofnij, bo na telefonie nie ma Ctrl+Z */
   węzeł: [
     ['child', 'Dziecko'],
     ['sib', 'Brat'],
-    ['emoji', 'Emoji'],
-    ['fold', 'Zwiń'],
-    ['moveto', 'Przenieś'],
+    ['edit', 'Edytuj'],
+    ['link', 'Połącz'],
+    ['del', 'Usuń'],
+    ['undo', 'Cofnij'],
     ['menu', 'Więcej'],
   ],
   edycja: [['done', 'Gotowe']],
+  łączenie: [['cancel', 'Anuluj']],
 };
 /** przyciski spoza `ACT`: ikona i pełna nazwa */
 const PB_OWN = /** @type {Record<string, [string, string]>} */ ({
   view: ['map', 'Widok: mapa albo tekst .md'],
   menu: ['more', 'Więcej czynności'],
   done: ['close', 'Gotowe – zatwierdź tekst'],
+  cancel: ['close', 'Anuluj łączenie'],
 });
 let pbMode = '';
-/** po `render()` i zmianie widoku: tryb paska, dostępność czynności, „Zwiń” / „Rozwiń” */
+/** po `render()` i zmianie widoku: tryb paska i dostępność czynności */
 function pbSync() {
   const bar = $('pbar'),
     f = S(),
-    mode = edId || editing ? 'edycja' : f ? 'węzeł' : 'mapa';
+    mode = edId || editing ? 'edycja' : pick ? 'łączenie' : f ? 'węzeł' : 'mapa';
   if (mode !== pbMode) {
     pbMode = mode;
     bar.dataset.mode = mode;
@@ -165,12 +169,6 @@ function pbSync() {
     const a = actOf(id);
     b.disabled = !!(a.off && a.off());
   }
-  const fb = bar.querySelector('[data-pb="fold"]');
-  if (fb && f) {
-    const c = !!f.n.collapsed;
-    fb.innerHTML = icon(c ? 'unfold' : 'fold') + `<span>${c ? 'Rozwiń' : 'Zwiń'}</span>`;
-    fb.setAttribute('aria-label', c ? 'Rozwiń' : 'Zwiń');
-  }
 }
 $('pbar').addEventListener('mousedown', e => e.preventDefault()); /* edycja w węźle nie traci fokusu */
 $('pbar').addEventListener('click', e => {
@@ -180,6 +178,7 @@ $('pbar').addEventListener('click', e => {
   if (id === 'view') return menuAbove(b, viewMenu);
   if (id === 'menu') return menuAbove(b, (x, y) => ctxMenu(x, y));
   if (id === 'done') return endEdit();
+  if (id === 'cancel') return pickEnd(0);
   actOf(id).f?.();
 });
 
