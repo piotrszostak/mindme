@@ -264,7 +264,7 @@ interface Elements {
   txt: HTMLTextAreaElement;
   ed: HTMLTextAreaElement;
   edemo: HTMLButtonElement;
-  nbar: HTMLDivElement;
+  plus: HTMLButtonElement;
   pbar: HTMLDivElement;
   help: HTMLDivElement;
   side: HTMLElement;

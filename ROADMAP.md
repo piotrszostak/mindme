@@ -79,6 +79,10 @@ Według makiety. Najpierw przenieś to, co jest, bez zmiany działania; potem no
 
 Decyzja 2026-11-26 (wzór: SimpleMind, wariant 1): tylko przy zaznaczonym węźle, na komputerze i dotyku. „+” dziecko – po stronie dzieci, na środku wysokości (korzeń w „na obie strony” – z obu stron); „+” brat poniżej – w dolnym rogu od strony rodzica; na dotyku ok. 28 px. Klik dodaje węzeł i od razu otwiera edycję. Założenia: korzeń bez „+” brata; w „w dół” przyciski obrócone; schowane w trakcie edycji i przeciągania; poza eksportem SVG/PNG. Pasek narzędzi przy węźle – tylko jeśli przewiduje go 3.2. Testy: `touch.spec.js`, `menu.spec.js`.
 
+### 3.7 Prostsze menu węzła (2026-11-29, `docs/decyzje.md`)
+
+Bez paska nad węzłem, jeden „+” (klik = dziecko) ✅; menu podręczne bez emoji, „Dopasuj”, „Zwiń / Rozwiń wszystko”; przełącznik „Zwiń / Rozwiń wszystko” na górnym pasku obok „Dopasuj”; przeciągnięcie z „+” → menu: Dodaj dziecko / brata, Połącz (relacja – najpierw karta formatu, R.5 / 7.2), Wklej jako dziecko. Testy: `nodebar.spec.js`, `menu.spec.js`, `topbar.spec.js`.
+
 ### 3.5 Panel właściwości węzła – tylko jeśli jest w projekcie
 
 **Pominięte** (decyzja 2026-11-27, `docs/decyzje.md`): projekt 3.2 nie przewiduje panelu; notatka, link i zadanie z „⋯” na pasku nad węzłem.

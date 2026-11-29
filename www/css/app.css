@@ -1443,69 +1443,9 @@ body.sr-off #top #srBtn {
   display: none;
 }
 
-/* ===== 3.3 krok 4 – pasek nad węzłem (#nbar) i przyciski „+” (3.4); położenie ustawia nodebar.js (transform) ===== */
-#nbar {
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  padding: 3px;
-  gap: 1px;
-  --ax: 50%; /* strzałka nad środkiem węzła, także gdy pasek dobity do krawędzi */
-}
-#nbar[hidden],
+/* ===== 3.4 – jeden „+” przy zaznaczonym węźle (pasek nad węzłem usunięty 2026-11-29); położenie ustawia nodebar.js ===== */
 .plus[hidden] {
   display: none;
-}
-#nbar button {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-}
-#nbar button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--fg) 10%, transparent);
-}
-#nbar .ic {
-  width: 18px;
-  height: 18px;
-}
-#nbar [data-act='menu'] .ic {
-  stroke-width: 3; /* „⋯” z kropek – przy 2 px ginie obok innych ikon */
-}
-#nbar::after {
-  content: '';
-  position: absolute;
-  left: var(--ax);
-  bottom: -6px;
-  width: 10px;
-  height: 10px;
-  background: var(--card);
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  transform: translateX(-50%) rotate(45deg);
-  pointer-events: none;
-}
-#nbar.below::after {
-  bottom: auto;
-  top: -6px;
-  transform: translateX(-50%) rotate(-135deg);
-}
-/* objaśnienie nad paskiem (pod nim jest zaznaczony węzeł); pasek pod węzłem – objaśnienie pod spodem */
-@media (hover: hover) {
-  #nbar:not(.below) [data-tip]:hover::after {
-    top: auto;
-    bottom: calc(100% + 8px);
-  }
-  #nbar [data-tip]:last-child:hover::after {
-    left: auto;
-    right: 0;
-  }
 }
 .plus {
   position: absolute;
@@ -1549,9 +1489,6 @@ body.sr-off #top #srBtn {
   display: none;
 }
 @media (max-width: 600px) {
-  #nbar {
-    display: none !important;
-  }
   /* pod paskiem stanu, w zwykłym układzie strony: mapa i pasek stanu kończą się nad nim */
   #pbar {
     display: flex;
