@@ -1444,10 +1444,25 @@ body.sr-off #top #srBtn {
 }
 
 /* ===== 3.4 – jeden „+” przy zaznaczonym węźle (pasek nad węzłem usunięty 2026-11-29); położenie ustawia nodebar.js ===== */
-.plus[hidden] {
+.plus[hidden],
+#plusLn[hidden] {
   display: none;
 }
+/* przerywana linia za wskaźnikiem przy przeciąganiu z „+” (nad mapą, poza eksportem) */
+#plusLn {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+#plusLn line {
+  stroke: var(--c, var(--acc));
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  stroke-linecap: round;
+}
 .plus {
+  touch-action: none; /* przeciągnięcie z „+” na dotyku nie przesuwa strony */
   position: absolute;
   left: 0;
   top: 0;

@@ -265,6 +265,7 @@ interface Elements {
   ed: HTMLTextAreaElement;
   edemo: HTMLButtonElement;
   plus: HTMLButtonElement;
+  plusLn: SVGSVGElement;
   pbar: HTMLDivElement;
   help: HTMLDivElement;
   side: HTMLElement;

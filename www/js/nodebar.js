@@ -12,7 +12,8 @@ plusEl.dataset.tip = nbTip(actOf('child'));
 plusEl.setAttribute('aria-label', actOf('child').t);
 /* klik nie zabiera fokusu: klawisze dalej trafiają do mapy */
 plusEl.addEventListener('mousedown', e => e.preventDefault());
-plusEl.addEventListener('click', () => {
+/** nowe dziecko zaznaczonego węzła i od razu edycja */
+function plusChild() {
   if (!sel || editing) return;
   const f = S();
   /* korzeń w „na obie strony”: „+” z prawej, a lewe dzieci to druga połowa listy (layTree) – nowe dziecko na koniec prawej */
@@ -22,7 +23,65 @@ plusEl.addEventListener('click', () => {
     return addChild(sel, n % 2 ? m - 1 : m);
   }
   addChild(sel);
+}
+/** przeciągnięcie z „+” (2026-11-29): przerywana linia za wskaźnikiem, po puszczeniu menu dodawania; `skip` – klik po przeciągnięciu */
+const plusDrag = { id: -1, x0: 0, y0: 0, on: false, skip: false };
+const plusLn = $('plusLn'),
+  plusLine = /** @type {SVGLineElement} */ (plusLn.firstElementChild);
+plusEl.addEventListener('click', () => {
+  if (plusDrag.skip) return void (plusDrag.skip = false);
+  plusChild();
 });
+plusEl.addEventListener('pointerdown', e => {
+  if (!sel || editing || e.button) return;
+  try {
+    plusEl.setPointerCapture(e.pointerId); /* ruch poza „+” dalej trafia tutaj */
+  } catch {
+    /* wskaźnik już nieaktywny – przeciąganie i tak działa, dopóki jest nad „+” */
+  }
+  Object.assign(plusDrag, { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, skip: false });
+});
+plusEl.addEventListener('pointermove', e => {
+  if (e.pointerId !== plusDrag.id) return;
+  if (!plusDrag.on && Math.hypot(e.clientX - plusDrag.x0, e.clientY - plusDrag.y0) < 8) return;
+  plusDrag.on = true;
+  const m = $('main').getBoundingClientRect(),
+    b = plusEl.getBoundingClientRect();
+  plusLine.setAttribute('x1', String(b.left + b.width / 2 - m.left));
+  plusLine.setAttribute('y1', String(b.top + b.height / 2 - m.top));
+  plusLine.setAttribute('x2', String(e.clientX - m.left));
+  plusLine.setAttribute('y2', String(e.clientY - m.top));
+  plusLn.style.setProperty('--c', plusEl.style.getPropertyValue('--c'));
+  plusLn.toggleAttribute('hidden', false);
+});
+/** koniec przeciągania; `menu` – puszczone (nie przerwane): menu w miejscu puszczenia @param {PointerEvent} e @param {boolean} menu */
+function plusEnd(e, menu) {
+  if (e.pointerId !== plusDrag.id) return;
+  plusDrag.id = -1;
+  plusLn.toggleAttribute('hidden', true);
+  if (!plusDrag.on) return; /* zwykły klik – obsłuży go `click` */
+  plusDrag.skip = true;
+  setTimeout(() => (plusDrag.skip = false)); /* `click` przychodzi zaraz po `pointerup` albo wcale */
+  if (menu) plusMenu(e.clientX, e.clientY, e.pointerType === 'touch');
+}
+plusEl.addEventListener('pointerup', e => plusEnd(e, true));
+plusEl.addEventListener('pointercancel', e => plusEnd(e, false));
+/** menu po przeciągnięciu z „+”: dodaj dziecko / brata, wklej jako dziecko @param {number} x @param {number} y @param {boolean} touch */
+function plusMenu(x, y, touch) {
+  const f = S();
+  if (!f) return;
+  openMenu(
+    [
+      { head: 'Węzeł: ' + (f.n.text || '…') },
+      mi('child', { f: plusChild }),
+      mi('sib', { t: f.p === root ? 'Dodaj brata (nowy korzeń)' : 'Dodaj brata' }),
+      mi('paste', { t: 'Wklej jako dziecko', f: () => pasteClip(true, touch), off: false }),
+    ],
+    x,
+    y,
+    touch
+  );
+}
 /* większe „+” po dotyku (ok. 28 px), także na laptopie z ekranem dotykowym */
 document.addEventListener(
   'pointerdown',
@@ -149,6 +208,7 @@ function nbSync() {
   const f = sel && !edId && !editing && !dnd && !tv ? S() : null;
   nbS.on = !!f;
   plusEl.hidden = !f;
+  if (!f) plusLn.toggleAttribute('hidden', true);
   if (!f) return;
   const root1 = f.p === root;
   nbS.s = dir === 'down' ? 0 : root1 ? (dir === 'left' ? -1 : 1) : f.n.s || 1;

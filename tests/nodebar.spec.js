@@ -190,6 +190,69 @@ test.describe('przycisk „+” przy węźle', () => {
     await expect(plus(page)).toBeVisible();
   });
 
+  /** przeciągnięcie z „+” o (dx, dy) myszą */
+  const dragPlus = async (page, dx, dy) => {
+    const c = await plusBox(page);
+    await page.mouse.move(c.cx, c.cy);
+    await page.mouse.down();
+    await page.mouse.move(c.cx + dx / 2, c.cy + dy / 2, { steps: 3 });
+    await page.mouse.move(c.cx + dx, c.cy + dy, { steps: 3 });
+    await expect(page.locator('#plusLn')).toBeVisible(); // przerywana linia za wskaźnikiem
+    await page.mouse.up();
+    return { x: c.cx + dx, y: c.cy + dy };
+  };
+  const menuIds = page => page.$$eval('#menu button', bs => bs.map(b => b.dataset.act));
+
+  test('przeciągnięcie: linia za wskaźnikiem, po puszczeniu menu w tym miejscu; węzeł bez zmian', async ({ page }) => {
+    await loadMap(page, MAP);
+    await select(page, 'b');
+    const before = await texts(page);
+    const p = await dragPlus(page, 80, 60);
+    await expect(page.locator('#plusLn')).toBeHidden();
+    await expect(page.locator('#menu')).toBeVisible();
+    expect(await menuIds(page)).toEqual(['child', 'sib', 'paste']);
+    await expect(page.locator('#menu [data-act="paste"] span')).toHaveText('Wklej jako dziecko');
+    const m = await page.locator('#menu').boundingBox();
+    expect(Math.abs(m.x - p.x)).toBeLessThan(2);
+    expect(await texts(page)).toBe(before); // samo przeciągnięcie niczego nie dodaje
+    await expect(page.locator('#ed')).toBeHidden();
+  });
+
+  test('menu po przeciągnięciu: dziecko, brat, wklej jako dziecko', async ({ page }) => {
+    await loadMap(page, MAP);
+    await select(page, 'b');
+    await dragPlus(page, 60, 40);
+    await page.locator('#menu [data-act="child"]').click();
+    await page.keyboard.type('b1');
+    await page.keyboard.press('Enter');
+    expect(await texts(page)).toContain('- b\n  - b1\n');
+    await select(page, 'b');
+    await dragPlus(page, 60, 40);
+    await page.locator('#menu [data-act="sib"]').click();
+    await page.keyboard.type('b+');
+    await page.keyboard.press('Enter');
+    expect(await texts(page)).toContain('  - b1\n- b+\n- c\n');
+    await select(page, 'a1');
+    await page.keyboard.press('Control+c');
+    await select(page, 'c');
+    await dragPlus(page, 60, 40);
+    await page.evaluate(() => (navigator.clipboard.readText = () => Promise.reject(new Error('brak')))); // tylko gałąź z mapy
+    await page.locator('#menu [data-act="paste"]').click();
+    await expect.poll(() => texts(page)).toContain('- c\n  - a1\n');
+  });
+
+  test('krótki ruch to nadal klik: dodaje dziecko', async ({ page }) => {
+    await loadMap(page, MAP);
+    await select(page, 'b');
+    const c = await plusBox(page);
+    await page.mouse.move(c.cx, c.cy);
+    await page.mouse.down();
+    await page.mouse.move(c.cx + 3, c.cy + 2);
+    await page.mouse.up();
+    await expect(page.locator('#ed')).toBeVisible();
+    await expect(page.locator('#menu')).toBeHidden();
+  });
+
   test('na telefonie (≤ 600 px) też jest', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 700 });
     await loadMap(page, MD);
@@ -205,7 +268,7 @@ test.describe('przycisk „+” przy węźle', () => {
     await page.evaluate(() => exportImg('svg'));
     const s = require('fs').readFileSync(await (await dl).path(), 'utf8');
     expect(s).toContain('>a1<');
-    expect(s).not.toMatch(/plus|data-act/);
+    expect(s).not.toMatch(/plus|data-act|stroke-dasharray/);
   });
 });
 
@@ -223,5 +286,25 @@ test.describe('„+” na dotyku', () => {
     await p.tap();
     await expect(page.locator('#ed')).toBeVisible();
     expect(await texts(page)).toBe('# R\n\n- a\n  - \n');
+  });
+  test('przeciągnięcie palcem otwiera menu dodawania', async ({ page, browserName }) => {
+    test.skip(browserName === 'firefox', 'Firefox: Playwright nie emuluje dotyku (hasTouch)');
+    await loadMap(page, '# R\n- a\n');
+    await select(page, 'a');
+    const c = await plusBox(page),
+      ev = (type, x, y) =>
+        page.dispatchEvent('#plus', type, {
+          pointerId: 7,
+          pointerType: 'touch',
+          clientX: x,
+          clientY: y,
+          button: 0,
+          isPrimary: true,
+        });
+    await ev('pointerdown', c.cx, c.cy);
+    await ev('pointermove', c.cx + 40, c.cy + 30);
+    await ev('pointerup', c.cx + 40, c.cy + 30);
+    await expect(page.locator('#menu')).toBeVisible();
+    expect(await page.$$eval('#menu button', bs => bs.map(b => b.dataset.act))).toEqual(['child', 'sib', 'paste']);
   });
 });
