@@ -125,14 +125,14 @@ const PB = {
     ['foldall', 'Zwiń'],
     ['menu', 'Więcej'],
   ],
-  /* 3.8: Emoji – przycisk 😊 w edycji; Zwiń i Przenieś – w „Więcej” i palecie; Cofnij, bo na telefonie nie ma Ctrl+Z */
+  /* 3.8: Emoji – przycisk 😊 w edycji; Przenieś – w palecie; Cofnij – na górnym pasku */
   węzeł: [
     ['child', 'Dziecko'],
     ['sib', 'Brat'],
     ['edit', 'Edytuj'],
     ['link', 'Połącz'],
     ['del', 'Usuń'],
-    ['undo', 'Cofnij'],
+    ['fold', 'Zwiń'],
     ['menu', 'Więcej'],
   ],
   edycja: [['done', 'Gotowe']],
@@ -168,6 +168,12 @@ function pbSync() {
     if (PB_OWN[id]) continue;
     const a = actOf(id);
     b.disabled = !!(a.off && a.off());
+  }
+  const fb = bar.querySelector('[data-pb="fold"]');
+  if (fb && f) {
+    const c = !!f.n.collapsed;
+    fb.innerHTML = icon(c ? 'unfold' : 'fold') + `<span>${c ? 'Rozwiń' : 'Zwiń'}</span>`;
+    fb.setAttribute('aria-label', c ? 'Rozwiń' : 'Zwiń');
   }
 }
 $('pbar').addEventListener('mousedown', e => e.preventDefault()); /* edycja w węźle nie traci fokusu */
