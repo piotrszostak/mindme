@@ -10,7 +10,7 @@
     "check": "tsc -p tsconfig.json && tsc -p tsconfig.sw.json",
     "verify": "npm run check && prettier --check www types tests playwright.config.js && playwright test && npm run perf",
     "perf": "PERF=1 playwright test tests/perf.spec.js --workers=1",
-    "prepare": "git config core.hooksPath .githooks"
+    "prepare": "git config --get core.hooksPath >/dev/null || git config core.hooksPath .githooks"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

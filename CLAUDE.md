@@ -9,7 +9,7 @@ Bieżąca praca – notatka z `/przekazanie` (lokalna, poza gitem) wczytuje się
 - `npm run serve` – podgląd (http://localhost:3000); w aplikacji desktopowej panel podglądu, serwer `mindme` z `.claude/launch.json`
 - `npx playwright test tests/menu.spec.js` – jeden obszar w trakcie pracy; `-g "nazwa"` – jeden test
 - `npm run check` – TypeScript (JSDoc, tryb strict) – szybki, uruchamiaj po każdej zmianie
-- `npm run format` – Prettier (po edycji robi to automat); `npm run verify` – typy + format + wszystkie testy + pomiar wydajności, uruchamia je bramka `.githooks/pre-commit`
+- `npm run format` – Prettier (uruchamiasz na końcu kroku, przed commitem); `npm run verify` – typy + format + wszystkie testy + pomiar wydajności, uruchamia je bramka `.githooks/pre-commit`
 - `npm run perf` – sam pomiar wydajności (`tests/perf.spec.js`, progi w `docs/decyzje.md`); tylko sam, bez innych testów naraz
 - `npx playwright install --only-shell chromium firefox` – przeglądarki do testów (po zmianie wersji Playwrighta)
 
@@ -73,7 +73,7 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Globalna reguła `svg` w `app.css` (100% szerokości i wysokości) rozdmuchuje każdą wstawioną ikonę (prototypy, porównania) → rozmiar w `style`.
 - Ukryty panel podglądu animuje wolno, zrzut łapie stan pośredni → nakładanie węzłów sprawdzaj liczbowo (pozycje docelowe), nie tylko na zrzucie.
 - Sprawdzanie w podglądzie (`load()`, zmiany na mapie) nadpisuje autozapis użytkownika (`mm.md`) → najpierw kopia `localStorage.getItem('mm.md')`, na koniec przywrócenie i przeładowanie strony.
-- Edycja skryptem (sed, python) omija automatyczny Prettier → przed commitem `npx prettier --write` na zmienionych plikach z `www/`, `tests/`, `types/` (dokumentacji nie – zob. niżej), inaczej bramka zatrzyma commit.
+- Formatowanie nie dzieje się samo → przed commitem `npx prettier --write` na zmienionych plikach z `www/`, `tests/`, `types/` (dokumentacji nie – zob. niżej), inaczej bramka zatrzyma commit.
 - Serwer podglądu (`npm run serve`) przekierowuje `…/x.html` na `…/x` i `…/index.html` na katalog bez ukośnika – gubi przy tym `?parametry`, a ścieżki względne trafiają piętro wyżej → w prototypach pełna ścieżka i adres bez `.html`.
 - Serwer podglądu z poprzedniej sesji może dalej działać na :3000: `preview_start` z `name` się wtedy nie uruchomi – użyj `preview_start` z `url`; dziennik (`preview_logs`) ma tylko serwer uruchomiony w tej sesji.
 - Podgląd bez `reducedMotion`: tuż po `load()` węzły jeszcze jadą – symulowany dotyk trafia w zły węzeł; odczekaj ok. 1 s.
@@ -82,3 +82,9 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Dwie sesje naraz w tym samym katalogu: bramka odrzuca commit, gdy w `www/` albo `tests/` są niezapisane zmiany drugiej sesji (testy sprawdzają dysk) → poczekaj na jej commit; nie rób `git stash` cudzej pracy (także przy pomiarze z linii wyżej) i nie omijaj bramki; `git add` tylko z listą własnych plików.
 - Pomocnicy w osobnych kopiach repozytorium (worktree) startują z `origin/main`, nie z lokalnego `main` → najpierw `git merge --ff-only main`; testy z `PW_PORT=31xx` (inaczej trafią na serwer podglądu na :3000 z innym kodem); bez commitów – zmiany łączy i przepuszcza przez bramkę po kolei sesja główna.
 - Kontener bez roota: biblioteki z `.pw-libs/` dokładane tylko w kontenerze, poza nim psują `/bin/sh` (zob. `tests/README.md`); Firefox ma własne NSS.
+
+# Granice pracy
+
+- Pracujesz w sandboxie: tylko folder projektu, bez katalogu domowego, sieć tylko do domen z `.claude/settings.json`. Odmowa sandboxa albo blokady to informacja, nie przeszkoda do obejścia: powiedz, czego brakuje, i zaproponuj najwęższy wyjątek.
+- `.claude/settings.json` zmienia tylko użytkownik (zapis zablokowany): podajesz mu fragment do wklejenia i przypominasz o restarcie.
+- Przeglądarki Playwrighta leżą w `.pw-browsers/` (zmienna `PLAYWRIGHT_BROWSERS_PATH` z ustawień); po zmianie wersji Playwrighta `npx playwright install chromium-headless-shell firefox`.
