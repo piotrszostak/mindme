@@ -140,6 +140,25 @@ function moreMenu(x, y) {
     y
   );
 }
+/** wybór widoku – na telefonie zamiast przełącznika Mapa / .md w górnym pasku (3.3 krok 6) @param {number} x @param {number} y */
+function viewMenu(x, y) {
+  openMenu(
+    [
+      { head: 'Widok' },
+      { id: 'vmap', ic: 'map', t: 'Mapa', on: !tv, f: () => tv && toggleText() },
+      { id: 'vmd', ic: 'text', t: 'Tekst Markdown (.md)', on: tv, f: () => tv || toggleText() },
+    ],
+    x,
+    y
+  );
+}
+/** menu otwarte przyciskiem dolnego paska telefonu – nad przyciskiem, nie na pasku @param {Element} b @param {(x: number, y: number) => void} open */
+function menuAbove(b, open) {
+  const r = b.getBoundingClientRect(),
+    m = $('menu');
+  open(r.left, r.top);
+  if (menuOpen) m.style.top = Math.max(4, r.top - m.offsetHeight - 6) + 'px';
+}
 /** środek zaznaczonego węzła na ekranie (albo środek widoku) @returns {[number, number]} */
 function nodeScreen() {
   const f = S(),
