@@ -56,25 +56,33 @@ plusEl.addEventListener('pointermove', e => {
 });
 /** koniec przeciągania; `menu` – puszczone (nie przerwane): menu w miejscu puszczenia @param {PointerEvent} e @param {boolean} menu */
 function plusEnd(e, menu) {
+  /* węzeł pod miejscem puszczenia (do „Połącz”); linia i „+” nie zasłaniają (pointer-events) */
+  const hit = asEl(document.elementFromPoint(e.clientX, e.clientY))?.closest('#g .n'),
+    to = hit instanceof SVGElement ? Number(hit.dataset.id) : 0;
   if (e.pointerId !== plusDrag.id) return;
   plusDrag.id = -1;
   plusLn.toggleAttribute('hidden', true);
   if (!plusDrag.on) return; /* zwykły klik – obsłuży go `click` */
   plusDrag.skip = true;
   setTimeout(() => (plusDrag.skip = false)); /* `click` przychodzi zaraz po `pointerup` albo wcale */
-  if (menu) plusMenu(e.clientX, e.clientY, e.pointerType === 'touch');
+  if (menu) plusMenu(e.clientX, e.clientY, e.pointerType === 'touch', to);
 }
 plusEl.addEventListener('pointerup', e => plusEnd(e, true));
 plusEl.addEventListener('pointercancel', e => plusEnd(e, false));
-/** menu po przeciągnięciu z „+”: dodaj dziecko / brata, wklej jako dziecko @param {number} x @param {number} y @param {boolean} touch */
-function plusMenu(x, y, touch) {
-  const f = S();
+/**
+ * menu po przeciągnięciu z „+”: dodaj dziecko / brata, połącz z węzłem pod palcem (relacja), wklej jako dziecko
+ * @param {number} x @param {number} y @param {boolean} touch @param {number} to węzeł w miejscu puszczenia (0 – tło)
+ */
+function plusMenu(x, y, touch, to) {
+  const f = S(),
+    t = to && to !== sel ? find(to) : null;
   if (!f) return;
   openMenu(
     [
       { head: 'Węzeł: ' + (f.n.text || '…') },
       mi('child', { f: plusChild }),
       mi('sib', { t: f.p === root ? 'Dodaj brata (nowy korzeń)' : 'Dodaj brata' }),
+      ...(t ? [{ ic: 'link', t: `Połącz z „${t.n.text.split('\n')[0]}”`, f: () => connect(to) }] : []),
       mi('paste', { t: 'Wklej jako dziecko', f: () => pasteClip(true, touch), off: false }),
     ],
     x,

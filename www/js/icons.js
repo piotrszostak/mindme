@@ -14,6 +14,8 @@ const IC = {
   child: 'M3 9h7v6H3z M10 12h5 M18 9v6 M15 12h6',
   sibdown: 'M6 3h12v6H6z M12 13v8 M8 17h8',
   sibup: 'M6 15h12v6H6z M12 3v8 M8 7h8',
+  link: 'M4 19C6 11 11 7 19 6 M15 3l4 3-3 4',
+  unlink: 'M4 19C6 11 11 7 19 6 M15 3l4 3-3 4 M4 4l16 16',
   del: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6',
   copy: 'M8 8h12v12H8z M4 16V4h12',
   dup: 'M8 8h12v12H8z M4 16V4h12 M14 11v6 M11 14h6',

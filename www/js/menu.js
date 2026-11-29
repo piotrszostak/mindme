@@ -109,6 +109,7 @@ function ctxMenu(x, y, touch) {
         off: false,
       }),
       mi('moveto'),
+      ...(n && relCount(n) ? [{ ic: 'unlink', t: 'Usuń połączenia', f: unlink }] : []),
       mi('del'),
     ],
     x,
