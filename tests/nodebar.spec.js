@@ -34,7 +34,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     expect(await ids(page)).toEqual(['view', 'unfoldall', 'foldall', 'menu']);
     await select(page, 'Jeden');
     await expect(pb(page)).toHaveAttribute('data-mode', 'węzeł');
-    expect(await ids(page)).toEqual(['child', 'sib', 'edit', 'link', 'del', 'undo', 'menu']); // 3.8
+    expect(await ids(page)).toEqual(['child', 'sib', 'edit', 'link', 'del', 'fold', 'menu']); // 3.8
     await expect(pbBtn(page, 'child')).toContainText('Dziecko'); // podpis pod ikoną
     await page.evaluate(() => startEdit(sel));
     await expect(pb(page)).toHaveAttribute('data-mode', 'edycja');
@@ -51,7 +51,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     expect(st.y + st.height).toBeLessThanOrEqual(b.y + 1);
   });
 
-  test('przyciski węzła wykonują czynność: Dziecko, Edytuj, Usuń i Cofnij (Usuń nie zmienia schowka)', async ({
+  test('przyciski węzła wykonują czynność: Dziecko, Edytuj, Usuń (bez schowka, cofa górny pasek), Zwiń / Rozwiń', async ({
     page,
   }) => {
     await select(page, 'Dwa');
@@ -67,8 +67,14 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await pbBtn(page, 'del').click();
     expect(await page.evaluate(() => serialize(root))).not.toContain('Trzy');
     expect(await page.evaluate(() => yank)).toBeFalsy();
-    await pbBtn(page, 'undo').click();
+    await page.locator('#bu').click(); // „Cofnij” na górnym pasku
     expect(await page.evaluate(() => serialize(root))).toBe(before);
+    await select(page, 'Jeden');
+    await pbBtn(page, 'fold').click();
+    expect(await page.evaluate(() => S().n.collapsed)).toBe(true);
+    await expect(pbBtn(page, 'fold')).toContainText('Rozwiń');
+    await select(page, 'Dwa');
+    await expect(pbBtn(page, 'fold')).toBeDisabled();
   });
 
   test('„Połącz”: pasek w trybie „łączenie” z „Anuluj”; stuknięcie w węzeł łączy', async ({ page }) => {

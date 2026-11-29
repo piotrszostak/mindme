@@ -85,7 +85,7 @@ Bez paska nad węzłem, jeden „+” (klik = dziecko) ✅; menu podręczne bez 
 
 ### 3.8 Porządek w menu – ujednolicenie albo okrojenie ✅ (prośba użytkownika 2026-11-29; wynik wywiadu w `docs/decyzje.md`)
 
-**Zrobione 2026-11-29:** menu podręczne 8 pozycji; „Połącz z…” i „Usuń połączenia” w `ACT` (Ctrl+L / `r`, Ctrl+Shift+L / `R`); „+” na węźle łączy od razu; dolny pasek telefonu: Dziecko, Brat, Edytuj, Połącz, Usuń, Cofnij, Więcej. Opis zadania poniżej – dla historii.
+**Zrobione 2026-11-29:** menu podręczne 8 pozycji; „Połącz z…” i „Usuń połączenia” w `ACT` (Ctrl+L / `r`, Ctrl+Shift+L / `R`); „+” na węźle łączy od razu; dolny pasek telefonu: Dziecko, Brat, Edytuj, Połącz, Usuń, Zwiń, Więcej. Opis zadania poniżej – dla historii.
 
 Dziś czynności węzła są w kilku miejscach, każde z trochę innym zestawem i nazwami: menu podręczne, menu po przeciągnięciu z „+”, dolny pasek telefonu (3 tryby), menu ☰, menu układu, menu widoku na telefonie, paleta. Cel: **jedna lista czynności węzła, mniej pozycji na wierzchu**.
 
