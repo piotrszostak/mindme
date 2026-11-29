@@ -264,12 +264,17 @@ function mdMark(h) {
 }
 
 /* ---- budowa paska i pola szukania ---- */
-$('mdBar').innerHTML = mdButtons();
+/* „Widok” tylko na telefonie (CSS): tam przełącznika Mapa / .md nie ma w górnym pasku (3.3 krok 6) */
+$('mdBar').innerHTML =
+  `<button type="button" id="mdView" aria-label="Widok: mapa albo tekst .md">${icon('text')}<span class="ml">Widok</span></button>` +
+  mdButtons();
 $('mdQx').innerHTML = icon('close');
 /* przycisk nie zabiera fokusu z tekstu (na telefonie klawiatura zostaje) */
 $('mdBar').addEventListener('mousedown', e => e.preventDefault());
 $('mdBar').addEventListener('click', e => {
-  const b = asEl(e.target)?.closest('[data-md]');
+  const el = asEl(e.target);
+  if (el?.closest('#mdView')) return menuAbove($('mdView'), viewMenu);
+  const b = el?.closest('[data-md]');
   if (b instanceof HTMLElement && b.dataset.md) mdDo(b.dataset.md);
 });
 $('mdQ').addEventListener('input', () => mdSearch(0));

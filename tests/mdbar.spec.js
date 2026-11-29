@@ -56,8 +56,11 @@ test.describe('widok .md: pasek edycji', () => {
       'Nowy punkt listy',
       'Szukaj w tekście',
     ];
-    await expect(bar.locator('button')).toHaveCount(names.length);
-    for (const [i, b] of (await bar.locator('button').all()).entries()) {
+    // „Widok” (przełącznik Mapa / .md) jest tylko na telefonie – na komputerze przełącznik stoi u góry
+    await expect(page.locator('#mdView')).toBeHidden();
+    await expect(bar.locator('button:visible')).toHaveCount(names.length);
+    await expect(bar.locator('button[data-md]')).toHaveCount(names.length);
+    for (const [i, b] of (await bar.locator('button[data-md]').all()).entries()) {
       await expect(b).toHaveAttribute('aria-label', names[i]);
       expect(await b.getAttribute('data-tip')).toMatch(new RegExp(`^${names[i]} \\(.+\\)$`));
       await expect(b.locator('svg.ic')).toHaveCount(1);

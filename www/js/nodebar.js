@@ -79,8 +79,76 @@ new MutationObserver(() => {
   nbMeasure();
   placeNb();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+/* ---- telefon (≤ 600 px, tylko CSS decyduje, czy go widać): dolny pasek zależny od zaznaczenia (3.3 krok 6) ---- */
+/** tryb → [czynność z `ACT` albo własna, podpis]; nazwa trybu to pionowy napis z boku paska */
+const PB = {
+  mapa: [
+    ['view', 'Widok'],
+    ['unfoldall', 'Rozwiń'],
+    ['foldall', 'Zwiń'],
+    ['menu', 'Więcej'],
+  ],
+  węzeł: [
+    ['child', 'Dziecko'],
+    ['sib', 'Brat'],
+    ['emoji', 'Emoji'],
+    ['fold', 'Zwiń'],
+    ['moveto', 'Przenieś'],
+    ['menu', 'Więcej'],
+  ],
+  edycja: [['done', 'Gotowe']],
+};
+/** przyciski spoza `ACT`: ikona i pełna nazwa */
+const PB_OWN = /** @type {Record<string, [string, string]>} */ ({
+  view: ['map', 'Widok: mapa albo tekst .md'],
+  menu: ['more', 'Więcej czynności'],
+  done: ['close', 'Gotowe – zatwierdź tekst'],
+});
+let pbMode = '';
+/** po `render()` i zmianie widoku: tryb paska, dostępność czynności, „Zwiń” / „Rozwiń” */
+function pbSync() {
+  const bar = $('pbar'),
+    f = S(),
+    mode = edId || editing ? 'edycja' : f ? 'węzeł' : 'mapa';
+  if (mode !== pbMode) {
+    pbMode = mode;
+    bar.dataset.mode = mode;
+    bar.innerHTML =
+      `<span class="pk" aria-hidden="true">${mode}</span>` +
+      PB[/** @type {keyof typeof PB} */ (mode)]
+        .map(([id, l]) => {
+          const [ic, t] = PB_OWN[id] || [actOf(id).ic || '', actOf(id).t];
+          return `<button type="button" data-pb="${id}" aria-label="${esc(t)}">${icon(ic)}<span>${l}</span></button>`;
+        })
+        .join('');
+  }
+  for (const b of bar.querySelectorAll('button')) {
+    const id = b.dataset.pb || '';
+    if (PB_OWN[id]) continue;
+    const a = actOf(id);
+    b.disabled = !!(a.off && a.off());
+  }
+  const fb = bar.querySelector('[data-pb="fold"]');
+  if (fb && f) {
+    const c = !!f.n.collapsed;
+    fb.innerHTML = icon(c ? 'unfold' : 'fold') + `<span>${c ? 'Rozwiń' : 'Zwiń'}</span>`;
+    fb.setAttribute('aria-label', c ? 'Rozwiń' : 'Zwiń');
+  }
+}
+$('pbar').addEventListener('mousedown', e => e.preventDefault()); /* edycja w węźle nie traci fokusu */
+$('pbar').addEventListener('click', e => {
+  const b = asEl(e.target)?.closest('button');
+  if (!(b instanceof HTMLButtonElement) || b.disabled) return;
+  const id = b.dataset.pb || '';
+  if (id === 'view') return menuAbove(b, viewMenu);
+  if (id === 'menu') return menuAbove(b, (x, y) => ctxMenu(x, y));
+  if (id === 'done') return endEdit();
+  actOf(id).f?.();
+});
+
 /** po `render()` i zmianie widoku: co widać, kolor gałęzi, dostępność czynności */
 function nbSync() {
+  pbSync();
   const f = sel && !edId && !editing && !dnd && !tv ? S() : null;
   nbS.on = !!f;
   nbS.gen++;

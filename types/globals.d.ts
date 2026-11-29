@@ -265,6 +265,7 @@ interface Elements {
   ed: HTMLTextAreaElement;
   edemo: HTMLButtonElement;
   nbar: HTMLDivElement;
+  pbar: HTMLDivElement;
   help: HTMLDivElement;
   side: HTMLElement;
   menu: HTMLDivElement;
@@ -300,6 +301,7 @@ interface Elements {
   bt: HTMLButtonElement;
   bp: HTMLButtonElement;
   mdBar: HTMLDivElement;
+  mdView: HTMLButtonElement;
   mdHl: HTMLDivElement;
   mdFind: HTMLDivElement;
   mdQ: HTMLInputElement;

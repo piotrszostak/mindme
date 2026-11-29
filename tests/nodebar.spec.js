@@ -245,6 +245,93 @@ test.describe('pasek nad węzłem', () => {
   });
 });
 
+test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
+  const pb = page => page.locator('#pbar');
+  const pbBtn = (page, id) => page.locator(`#pbar [data-pb="${id}"]`);
+  const ids = page => page.$$eval('#pbar button', bs => bs.map(b => b.dataset.pb));
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await loadMap(page, MD);
+  });
+
+  test('na komputerze go nie ma, a przełącznik widoków jest u góry', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 700 });
+    await expect(pb(page)).toBeHidden();
+    await expect(page.locator('#views')).toBeVisible();
+  });
+
+  test('tryb zależy od zaznaczenia: mapa, węzeł, edycja; przełącznik widoków u góry schowany', async ({ page }) => {
+    await expect(page.locator('#views')).toBeHidden();
+    await page.evaluate(() => deselect());
+    await expect(pb(page)).toHaveAttribute('data-mode', 'mapa');
+    expect(await ids(page)).toEqual(['view', 'unfoldall', 'foldall', 'menu']);
+    await select(page, 'Jeden');
+    await expect(pb(page)).toHaveAttribute('data-mode', 'węzeł');
+    expect(await ids(page)).toEqual(['child', 'sib', 'emoji', 'fold', 'moveto', 'menu']);
+    await expect(pbBtn(page, 'child')).toContainText('Dziecko'); // podpis pod ikoną
+    await page.evaluate(() => startEdit(sel));
+    await expect(pb(page)).toHaveAttribute('data-mode', 'edycja');
+    expect(await ids(page)).toEqual(['done']);
+  });
+
+  test('pasek na dole ekranu; mapa i pasek stanu kończą się nad nim', async ({ page }) => {
+    const b = await pb(page).boundingBox(),
+      sv = await page.locator('#sv').boundingBox(),
+      st = await page.locator('#st').boundingBox();
+    expect(b.y + b.height).toBeGreaterThan(735);
+    expect(b.width).toBe(360);
+    expect(sv.y + sv.height).toBeLessThanOrEqual(b.y + 1);
+    expect(st.y + st.height).toBeLessThanOrEqual(b.y + 1);
+  });
+
+  test('przyciski węzła wykonują czynność; „Zwiń” zmienia się w „Rozwiń”; szare bez dzieci', async ({ page }) => {
+    await select(page, 'Jeden');
+    await pbBtn(page, 'fold').click();
+    expect(await page.evaluate(() => S().n.collapsed)).toBe(true);
+    await expect(pbBtn(page, 'fold')).toContainText('Rozwiń');
+    await select(page, 'Dwa');
+    await expect(pbBtn(page, 'fold')).toBeDisabled();
+    await pbBtn(page, 'child').click();
+    expect(await page.evaluate(() => !!editing && S().p.text)).toBe('Dwa');
+  });
+
+  test('„Gotowe” zatwierdza tekst, a fokus nie ucieka z pola przed kliknięciem', async ({ page }) => {
+    await select(page, 'Dwa');
+    await page.evaluate(() => startEdit(sel));
+    await page.keyboard.type('!');
+    await pbBtn(page, 'done').click();
+    expect(await page.evaluate(() => [!!editing, S().n.text])).toEqual([false, 'Dwa!']);
+    await expect(pb(page)).toHaveAttribute('data-mode', 'węzeł');
+  });
+
+  test('„Więcej” i „Widok” otwierają menu nad paskiem; „Widok” przełącza na .md i z powrotem', async ({ page }) => {
+    await select(page, 'Dwa');
+    await pbBtn(page, 'menu').click();
+    await expect(page.locator('#menu .mh')).toHaveText('Węzeł: Dwa');
+    const top = (await pb(page).boundingBox()).y;
+    let m = await page.locator('#menu').boundingBox();
+    expect(m.y + m.height).toBeLessThanOrEqual(top);
+    await page.evaluate(() => closeMenu());
+    await page.evaluate(() => deselect());
+    await pbBtn(page, 'view').click();
+    m = await page.locator('#menu').boundingBox();
+    expect(m.y + m.height).toBeLessThanOrEqual(top);
+    await page.locator('#menu [data-act="vmd"]').click();
+    expect(await page.evaluate(() => tv)).toBe(true);
+    await expect(pb(page)).toBeHidden(); // w widoku .md własny pasek
+    await page.locator('#mdView').click();
+    await expect(page.locator('#menu [data-act="vmd"]')).toHaveClass(/on/);
+    await page.locator('#menu [data-act="vmap"]').click();
+    expect(await page.evaluate(() => tv)).toBe(false);
+    await expect(pb(page)).toBeVisible();
+  });
+
+  test('otwarty panel wyglądu (cały ekran) chowa pasek', async ({ page }) => {
+    await page.locator('#bp').click();
+    await expect(pb(page)).toBeHidden();
+  });
+});
+
 test.describe('przyciski „+” przy węźle', () => {
   const MAP = '# R\n- a\n  - a1\n- b\n- c\n';
   /** @param {string} d */

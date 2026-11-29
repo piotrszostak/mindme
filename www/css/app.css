@@ -766,17 +766,6 @@ svg.dnd {
     width: 40px;
   }
 }
-/* do kroków 2 i 6 planu 3.3 (układ do panelu, widoki na dolny pasek) u góry jest 8 przycisków – na 360 px mniejsze */
-@media (max-width: 400px) {
-  #top button,
-  #views button {
-    width: 36px;
-    height: 36px;
-  }
-  #bp {
-    width: 38px;
-  }
-}
 
 /* ---- 3.3 krok 2 – panel wyglądu: obok mapy na całą wysokość (od wysp do paska stanu), na telefonie cały ekran ---- */
 #side {
@@ -1554,9 +1543,73 @@ body.sr-off #top #srBtn {
     height: 28px;
   }
 }
-/* telefon: zamiast paska dolny pasek (krok 6) */
+/* ---- 3.3 krok 6 – telefon: zamiast paska nad węzłem dolny pasek zależny od zaznaczenia (mapa / węzeł / edycja) ---- */
+#pbar,
+#mdBar #mdView {
+  display: none;
+}
 @media (max-width: 600px) {
   #nbar {
+    display: none !important;
+  }
+  /* pod paskiem stanu, w zwykłym układzie strony: mapa i pasek stanu kończą się nad nim */
+  #pbar {
+    display: flex;
+    flex: 0 0 60px;
+    align-items: stretch;
+    justify-content: space-around;
+    padding: 0 4px;
+    background: var(--bar);
+    border-top: 1px solid var(--line);
+    color: var(--fg);
+  }
+  /* widok .md ma własny pasek na dole; panel wyglądu – na cały ekran */
+  body.v-md #pbar,
+  body:has(#side.open) #pbar {
+    display: none;
+  }
+  #pbar button {
+    flex: 1;
+    max-width: 76px;
+    min-width: 44px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font:
+      11px system-ui,
+      sans-serif;
+    padding: 0;
+    border-radius: 8px;
+  }
+  #pbar button:disabled {
+    opacity: 0.35;
+  }
+  #pbar button:active {
+    background: color-mix(in srgb, var(--fg) 10%, transparent);
+  }
+  #pbar svg {
+    width: 22px;
+    height: 22px;
+  }
+  /* nazwa trybu: pionowy napis z boku */
+  #pbar .pk {
+    font-size: 11px;
+    color: color-mix(in srgb, var(--fg) 55%, transparent);
+    align-self: center;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    padding: 0 2px;
+  }
+  #mdBar #mdView {
+    display: flex;
+  }
+  /* przełącznik widoków przeszedł na dolny pasek („Widok”) */
+  #views {
     display: none !important;
   }
 }
