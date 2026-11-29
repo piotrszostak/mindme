@@ -86,7 +86,8 @@ function nodeHTML(n, col, extra = '') {
   const cl = col || 'var(--acc)';
   if (n.ph)
     return `<g class="n ph" data-id="-1"><rect x="${n.x}" y="${n.y - n.h / 2}" width="${n.w}" height="${n.h}" rx="${ST.radius}" stroke="${cl}"/></g>`;
-  const cls = 'n' + (n.id === sel ? ' sel' : '') + (n.id === edId ? ' ed' : '') + extra;
+  const cls =
+    'n' + (n.id === sel ? ' sel' : '') + (n.id === pick ? ' pick' : '') + (n.id === edId ? ' ed' : '') + extra;
   const y0 = n.y - ((n.lines.length - 1) * LH) / 2,
     ts = n.lines.map((l, i) => `<tspan x="${n.x + PX}" y="${y0 + i * LH}">${lineHTML(l)}</tspan>`).join('');
   /* wypełnienie inline (wygrywa z CSS i działa w eksporcie); zaznaczenie zostawia styl z CSS */

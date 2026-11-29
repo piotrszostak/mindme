@@ -34,7 +34,7 @@ sv.addEventListener('pointerdown', e => {
 });
 function holdFire() {
   clearTimeout(hold);
-  if (!drag || !drag.touch || moved > 10 || pd || dnd || menuOpen) return;
+  if (!drag || !drag.touch || moved > 10 || pd || dnd || menuOpen || pick) return;
   navigator.vibrate && navigator.vibrate(15);
   const d = drag;
   drag = null;
@@ -51,7 +51,7 @@ sv.addEventListener('pointermove', e => {
   moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
   if (moved <= (drag.touch ? 10 : 4)) return;
   clearTimeout(hold);
-  if (drag.id && dndStart(drag.id, drag.x, drag.y, drag.touch)) return dndMove(e.clientX, e.clientY);
+  if (drag.id && !pick && dndStart(drag.id, drag.x, drag.y, drag.touch)) return dndMove(e.clientX, e.clientY);
   tx = drag.tx + dx;
   ty = drag.ty + dy;
   apply();
@@ -63,6 +63,7 @@ sv.addEventListener('pointerup', e => {
   drag = null;
   if (dnd) return dndEnd(false);
   if (moved > (d.touch ? 10 : 4)) return;
+  if (pick) return pickEnd(d.id); /* „Połącz z…”: węzeł = cel, tło = anuluj */
   /* własne wykrywanie dwukliku/dwustuknięcia: render po 1. kliknięciu usuwa element, więc przeglądarka nie wyśle click/dblclick */
   const now = Date.now(),
     key = d.id || -1,
@@ -100,6 +101,7 @@ sv.addEventListener('contextmenu', e => {
     return holdFire(); /* Android: systemowe „przytrzymanie” przychodzi przed naszym licznikiem */
   clearTimeout(hold);
   if (menuOpen || dnd) return;
+  if (pick) pickEnd(0);
   drag = null;
   if (editing) endEdit();
   const id = nodeAt(e.target);

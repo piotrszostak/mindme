@@ -127,6 +127,24 @@ const PAIRS = [
     },
     [[':', 'm', 'Enter']], // komenda „:m”
   ],
+  [
+    'połącz z… (3.8; Ctrl+L w przeglądarce to pasek adresu – przejmujemy je; cel strzałkami i Enter)',
+    'a1',
+    ['Control+l', 'ArrowDown', 'Enter'],
+    ['r', 'j', 'Enter'],
+    async p => {
+      expect(await md(p)).toMatch(/\n  - a1 <!--id:(k\w+)--> <!--rel:(k\w+)-->\n  - a2 <!--id:\2-->\n/);
+      expect(await selText(p)).toBe('a1');
+    },
+    [[':', 'l', 'i', 'n', 'k', 'Enter', 'ArrowDown', 'Enter']], // komenda „:link”
+  ],
+  [
+    'usuń połączenia (3.8)',
+    'a1',
+    ['Control+l', 'ArrowDown', 'Enter', 'Control+Shift+L'],
+    ['r', 'j', 'Enter', 'R'],
+    async p => expect(await md(p)).toBe(MD.replace('\n', '\n\n')),
+  ],
   ['cofnij', 'b', ['Delete', 'Control+z'], ['x', 'u'], async p => expect(await md(p)).toBe(MD.replace('\n', '\n\n'))],
   [
     'ponów',

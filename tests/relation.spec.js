@@ -144,6 +144,31 @@ test.describe('relacje: „Połącz” i „Usuń połączenia”', () => {
     await expect(page.locator('#g path.rel')).toHaveCount(0);
   });
 
+  test('„Połącz z…” (Ctrl+L): źródło w przerywanej ramce, klik w węzeł łączy; Esc i klik w tło anulują', async ({
+    page,
+  }) => {
+    await loadMap(page, PLAIN);
+    await select(page, 'a');
+    await page.keyboard.press('Control+l');
+    await expect(page.locator('#g .n.pick')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#g .n.pick')).toHaveCount(0);
+    await expect(page.locator('#info')).toContainText('anulowano');
+    await page.keyboard.press('Control+l');
+    const a = await box(page, 'a');
+    await page.mouse.click(a.cx + 300, a.cy + 200); // tło
+    await expect(page.locator('#g .n.pick')).toHaveCount(0);
+    expect(await page.evaluate(() => serialize(root))).toBe(PLAIN);
+    await page.keyboard.press('Control+l');
+    const c = await box(page, 'c');
+    await page.mouse.click(c.cx, c.cy);
+    expect(await page.evaluate(() => serialize(root))).toMatch(
+      /^# R\n\n- a <!--id:k\w+--> <!--rel:(k\w+)-->\n- b\n- c <!--id:\1-->\n$/
+    );
+    expect(await page.evaluate(() => S().n.text)).toBe('a');
+    await expect(page.locator('#g path.rel')).toHaveCount(1);
+  });
+
   test('usunięcie celu usuwa relację (cofnięcie przywraca); wycięcie i wklejenie ją zostawia', async ({ page }) => {
     const md = '# R\n\n- a <!--id:k1--> <!--rel:k2-->\n- b <!--id:k2-->\n- c\n';
     await loadMap(page, md);

@@ -516,6 +516,10 @@ svg {
   fill-opacity: 0.2;
   stroke-width: calc(var(--nb, 2) + 1);
 }
+.n.pick rect {
+  stroke-dasharray: 5 3; /* źródło „Połącz z…” podczas wybierania celu */
+  stroke-width: calc(var(--nb, 2) + 1);
+}
 .n text {
   fill: var(--fg);
   font-size: var(--fs, 14px);
