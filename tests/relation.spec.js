@@ -68,6 +68,21 @@ test.describe('relacje: rysowanie', () => {
     expect(s).toContain('marker id="relA"');
     expect(s).not.toContain('var(--');
   });
+
+  test('eksport: obraz obejmuje wybrzuszenie relacji między skrajnymi węzłami', async ({ page }) => {
+    /* od dołu do góry – łuk w prawo, poza krótkie węzły */
+    await loadMap(page, '# R\n\n- a <!--id:k1-->\n- b\n- c\n- d\n- e\n- f\n- g\n- h\n- i <!--id:k2--> <!--rel:k1-->\n');
+    const { vb, rel } = await page.evaluate(async () => {
+      const { s } = await exportSvg(),
+        v = /viewBox="([-\d. ]+)"/.exec(s)[1].split(' ').map(Number),
+        q = drawR[0].el.getBBox();
+      return { vb: v, rel: [q.x, q.y, q.x + q.width, q.y + q.height] };
+    });
+    expect(rel[0]).toBeGreaterThanOrEqual(vb[0]);
+    expect(rel[1]).toBeGreaterThanOrEqual(vb[1]);
+    expect(rel[2]).toBeLessThanOrEqual(vb[0] + vb[2]);
+    expect(rel[3]).toBeLessThanOrEqual(vb[1] + vb[3]);
+  });
 });
 
 test.describe('relacje: „Połącz” i „Usuń połączenia”', () => {
