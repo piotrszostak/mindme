@@ -150,6 +150,7 @@ test.describe('relacje: „Połącz” i „Usuń połączenia”', () => {
     await select(page, 'a');
     await page.keyboard.press('Control+l');
     await expect(page.locator('#g .n.pick')).toHaveCount(1);
+    await expect(page.locator('#plus')).toBeHidden(); // „+” nie działa obok wybierania celu
     await page.keyboard.press('Escape');
     await expect(page.locator('#g .n.pick')).toHaveCount(0);
     await expect(page.locator('#info')).toContainText('anulowano');

@@ -213,7 +213,7 @@ function bzSync() {
 function nbSync() {
   pbSync();
   bzSync();
-  const f = sel && !edId && !editing && !dnd && !tv ? S() : null;
+  const f = sel && !edId && !editing && !dnd && !tv && !pick ? S() : null; /* 3.8: bez „+” przy wybieraniu celu */
   nbS.on = !!f;
   plusEl.hidden = !f;
   if (!f) plusLn.toggleAttribute('hidden', true);
