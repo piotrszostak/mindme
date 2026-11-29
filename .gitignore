@@ -24,3 +24,7 @@ www/_prototyp/
 key.properties
 # kopie repozytorium pomocników (worktree)
 .claude/worktrees/
+# Ustawienia lokalne Claude Code
+.claude/settings.local.json
+# Przeglądarki Playwrighta dla sandboxa (PLAYWRIGHT_BROWSERS_PATH)
+.pw-browsers/
