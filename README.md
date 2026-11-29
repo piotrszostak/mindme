@@ -42,27 +42,28 @@ Mapa zapisuje się automatycznie w pamięci przeglądarki. _Zapisz_ (Ctrl+S) zap
 
 Każda czynność ma skrót zwykły i skrót vim:
 
-| Czynność                                   | Zwykły                               | vim                                                   |
-| ------------------------------------------ | ------------------------------------ | ----------------------------------------------------- |
-| poruszanie (zgodnie z układem)             | strzałki                             | `h` `j` `k` `l` (z licznikiem, np. `3j`)              |
-| pierwszy węzeł                             | Home                                 | `gg`                                                  |
-| ostatni węzeł                              | End                                  | `G`                                                   |
-| edytuj / od pustego tekstu                 | Spacja                               | `i` lub `e` / `c`                                     |
-| brat poniżej / powyżej                     | Enter / Shift+Enter                  | `o` lub `s` / `O` lub `S`                             |
-| dziecko                                    | Tab                                  | `a`                                                   |
-| duplikuj gałąź (kopia za oryginałem)       | Ctrl+D                               |                                                       |
-| kopiuj / wytnij / usuń (bez kopiowania)    | Ctrl+C / Ctrl+X / Del lub Backspace  | `yy` / `dd` / `x`                                     |
-| wklej jako dziecko / brata                 | Ctrl+V / Ctrl+Shift+V                | `p` / `P`                                             |
-| zwiń / rozwiń                              | Shift+Spacja                         | `za` (wszystko: `zM` / `zR`, do poziomu N: `z1`…`z9`) |
-| przesuń, wsuń, wysuń (zgodnie z układem)   | Alt+strzałki (wysuń także Shift+Tab) | `K` `J`, `L`, `H`                                     |
-| przenieś do… (jako ostatnie dziecko)       | Ctrl+M                               | `m`, komenda `:m`                                     |
-| cofnij / ponów                             | Ctrl+Z / Ctrl+Shift+Z, Ctrl+Y        | `u` / Ctrl+R                                          |
-| szukaj, następne, poprzednie               | Ctrl+F, Ctrl+G, Ctrl+Shift+G         | `/`, `n`, `N`                                         |
-| lista wszystkich trafień (w polu szukania) | Alt+Enter                            | Alt+Enter                                             |
-| dopasuj całą mapę / pokaż zaznaczony węzeł | Shift+1 / Shift+2 (z przybliżeniem)  | `=` / `zz`                                            |
-| menu podręczne / odznacz                   | klawisz Menu / Esc                   |                                                       |
-| emoji / pomoc                              | Ctrl+. / Ctrl+/                      | `?`                                                   |
-| wszystkie polecenia (paleta komend)        | Ctrl+K                               | `:`                                                   |
+| Czynność                                        | Zwykły                               | vim                                                   |
+| ----------------------------------------------- | ------------------------------------ | ----------------------------------------------------- |
+| poruszanie (zgodnie z układem)                  | strzałki                             | `h` `j` `k` `l` (z licznikiem, np. `3j`)              |
+| pierwszy węzeł                                  | Home                                 | `gg`                                                  |
+| ostatni węzeł                                   | End                                  | `G`                                                   |
+| edytuj / od pustego tekstu                      | Spacja                               | `i` lub `e` / `c`                                     |
+| brat poniżej / powyżej                          | Enter / Shift+Enter                  | `o` lub `s` / `O` lub `S`                             |
+| dziecko                                         | Tab                                  | `a`                                                   |
+| duplikuj gałąź (kopia za oryginałem)            | Ctrl+D                               |                                                       |
+| kopiuj / wytnij / usuń (bez kopiowania)         | Ctrl+C / Ctrl+X / Del lub Backspace  | `yy` / `dd` / `x`                                     |
+| wklej jako dziecko / brata                      | Ctrl+V / Ctrl+Shift+V                | `p` / `P`                                             |
+| zwiń / rozwiń                                   | Shift+Spacja                         | `za` (wszystko: `zM` / `zR`, do poziomu N: `z1`…`z9`) |
+| przesuń, wsuń, wysuń (zgodnie z układem)        | Alt+strzałki (wysuń także Shift+Tab) | `K` `J`, `L`, `H`                                     |
+| przenieś do… (jako ostatnie dziecko)            | Ctrl+M                               | `m`, komenda `:m`                                     |
+| połącz z… (strzałka do węzła) / usuń połączenia | Ctrl+L / Ctrl+Shift+L                | `r` / `R`, komendy `:link` / `:unlink`                |
+| cofnij / ponów                                  | Ctrl+Z / Ctrl+Shift+Z, Ctrl+Y        | `u` / Ctrl+R                                          |
+| szukaj, następne, poprzednie                    | Ctrl+F, Ctrl+G, Ctrl+Shift+G         | `/`, `n`, `N`                                         |
+| lista wszystkich trafień (w polu szukania)      | Alt+Enter                            | Alt+Enter                                             |
+| dopasuj całą mapę / pokaż zaznaczony węzeł      | Shift+1 / Shift+2 (z przybliżeniem)  | `=` / `zz`                                            |
+| menu podręczne / odznacz                        | klawisz Menu / Esc                   |                                                       |
+| emoji / pomoc                                   | Ctrl+. / Ctrl+/                      | `?`                                                   |
+| wszystkie polecenia (paleta komend)             | Ctrl+K                               | `:`                                                   |
 
 **Dymek podpowiedzi:** gdy po `z`, `g`, `y`, `d` albo liczbie (np. `3`) przez chwilę nie naciśniesz kolejnego klawisza, w lewym dolnym rogu pojawia się lista dalszych klawiszy z nazwami czynności; kolejny klawisz albo Esc go zamyka.
 
@@ -74,9 +75,11 @@ Gdy nic nie jest zaznaczone, Enter i wklejanie tworzą nową mapę (nowy korzeń
 
 **Paleta komend:** Ctrl+K (albo klik w pole u góry) otwiera to samo pole: puste pokazuje 5 ostatnio użytych poleceń i pozostałe ze skrótami, a wpisany tekst daje dwie grupy – „W mapie” (węzły) i „Czynności”. Po `:` pole przyjmuje komendy jak w vim (np. `:w`, `:layout down`). Wpisany tekst zawęża listę: słowa można podać w dowolnej kolejności, bez polskich znaków (np. „zw wsz” znajdzie „Zwiń wszystko”). Strzałki wybierają, Enter uruchamia, a Esc zamyka. Pasek stanu na dole tylko pokazuje tryb i komunikaty.
 
+**Połącz z…:** Ctrl+L (albo `r`, `:link`, menu podręczne, przycisk „Połącz” na telefonie) zaczyna wybieranie celu: zaznaczony węzeł dostaje przerywaną ramkę, a klik lub dotknięcie innego węzła rysuje do niego przerywaną strzałkę (relację). Z klawiatury: strzałki albo `hjkl` i Enter. Esc, ponowne Ctrl+L albo klik w tło anulują. Przeciągnięcie „+” i puszczenie go na innym węźle łączy od razu. Ctrl+Shift+L (`R`) usuwa połączenia zaznaczonego węzła; Ctrl+Z cofa jedno i drugie.
+
 **Przenieś do…:** Ctrl+M (albo `m`, `:m`, pozycja w menu podręcznym) na zaznaczonej gałęzi otwiera listę węzłów wszystkich map – bez samej gałęzi i jej potomków. Wpisane litery zawężają listę jak w palecie (pasuje tekst węzła), Enter albo klik przenosi gałąź jako ostatnie dziecko wybranego węzła, a zwinięte miejsce docelowe się rozwija. Zaznaczenie zostaje na przeniesionej gałęzi, Ctrl+Z cofa całość jednym krokiem, Esc nic nie zmienia.
 
-`:` otwiera tę samą paletę z wpisanym dwukropkiem, a pełna komenda staje się pierwszą pozycją listy. Komendy: `w`, `e`, `m` (przenieś do…), `new [tytuł]`, `text`, `fit`, `test`, `layout right|left|both|down`, `export svg|png`, `theme dark|light`. Pełna lista skrótów jest w aplikacji pod Ctrl+/ (albo `?`).
+`:` otwiera tę samą paletę z wpisanym dwukropkiem, a pełna komenda staje się pierwszą pozycją listy. Komendy: `w`, `e`, `m` (przenieś do…), `link` / `unlink` (połącz z… / usuń połączenia), `new [tytuł]`, `text`, `fit`, `test`, `layout right|left|both|down`, `export svg|png`, `theme dark|light`. Pełna lista skrótów jest w aplikacji pod Ctrl+/ (albo `?`).
 
 ## Format pliku
 

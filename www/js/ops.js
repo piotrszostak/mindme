@@ -45,6 +45,32 @@ function connect(to) {
   info(`połączono z „${t.n.text.split('\n')[0]}” (Ctrl+Z – cofnij)`);
   changed(true);
 }
+/* „Połącz z…” (3.8): wybór celu – klik / dotknięcie węzła albo strzałki i Enter; Esc, Ctrl+L / `r` albo tło przerywa */
+/** id węzła źródłowego podczas wybierania celu (0 – nie wybieramy) */
+let pick = 0;
+function linkPick() {
+  if (pick) return pickEnd(0);
+  const f = need();
+  if (!f) return;
+  pick = f.n.id;
+  render(true);
+  info(`wybierz węzeł docelowy dla „${f.n.text.split('\n')[0]}” (Enter – połącz z zaznaczonym, Esc – anuluj)`);
+  pbSync();
+}
+/** koniec wybierania: `to` – cel (0 – anuluj) @param {number} to */
+function pickEnd(to) {
+  const from = pick;
+  pick = 0;
+  if (to && to !== from && find(from)) {
+    sel = from;
+    connect(to);
+  } else {
+    if (to === from && to) sel = from;
+    info(to ? 'wybierz inny węzeł niż źródłowy' : 'anulowano łączenie');
+    render(true);
+  }
+  pbSync();
+}
 /** relacje, w których jest węzeł: wychodzące i przychodzące @param {MapNode} n */
 const relCount = n =>
   (n.rel?.length || 0) + (n.key ? allNodes().filter(m => m.rel?.includes(/** @type {string} */ (n.key))).length : 0);

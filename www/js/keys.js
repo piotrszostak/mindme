@@ -15,6 +15,20 @@ function normal(ev) {
     c = sh ? c.toUpperCase() : c.toLowerCase();
   /* sam modyfikator to jeszcze nie klawisz: Shift przed R w „zR” albo J w „3J” nie kasuje prefiksu ani licznika */
   if (c === 'Shift' || c === 'CapsLock' || c === 'AltGraph') return;
+  /* „Połącz z…”: wybieranie celu – strzałki i hjkl wybierają, Enter łączy, Esc, `r` i Ctrl+L przerywają; inny skrót
+     z Ctrl przerywa i działa dalej (Ctrl+S nie może otworzyć „Zapisz stronę”), pozostałe klawisze nic nie robią */
+  if (pick) {
+    const nav = !ctrl && !ev.altKey && (c.startsWith('Arrow') || (c.length === 1 && 'hjkl'.includes(c)));
+    if (!nav) {
+      if (ctrl && c.toLowerCase() !== 'l') pickEnd(0);
+      else {
+        if (c.length === 1 || c === 'Enter' || c === 'Escape' || c === 'Tab' || ctrl) ev.preventDefault();
+        if (c === 'Enter') return pickEnd(sel);
+        if (c === 'Escape' || c === 'r' || ctrl) return pickEnd(0);
+        return;
+      }
+    }
+  }
   if (ctrl && ev.altKey) {
     if (c.length === 1) ev.preventDefault(); /* AltGr (ą ć ę ł ń ó ś ź ż na Windowsie) – w trybie mapy nic nie robi */
     return;
@@ -34,6 +48,7 @@ function normal(ev) {
       f: () => openFind(true),
       k: () => openPal(),
       m: moveList /* Firefox: wyciszanie karty – oddaje je stronie (preventDefault) */,
+      l: sh ? unlink : linkPick /* przeglądarka: pasek adresu – w trybie mapy oddaje skrót stronie (preventDefault) */,
       g: () => jump(sh ? -1 : 1),
       '/': toggleHelp,
       '.': () => {
@@ -206,6 +221,12 @@ function normal(ev) {
     }
     case 'm':
       moveList();
+      break;
+    case 'r':
+      linkPick();
+      break;
+    case 'R':
+      unlink();
       break;
     case 'u':
       for (let i = 0; i < n; i++) undo();
