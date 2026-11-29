@@ -99,13 +99,12 @@ test.describe('relacje: „Połącz” i „Usuń połączenia”', () => {
   };
   const item = (page, name) => page.locator('#menu button', { hasText: name });
 
-  test('puszczenie „+” na innym węźle: „Połącz z…” dodaje relację; cofanie ją zabiera', async ({ page }) => {
+  test('puszczenie „+” na innym węźle od razu łączy (3.8, bez menu); cofanie zabiera relację', async ({ page }) => {
     await loadMap(page, PLAIN);
     await select(page, 'a');
     const c = await box(page, 'c');
     await dragPlusTo(page, c.cx, c.cy);
-    await expect(item(page, 'Połącz z „c”')).toBeVisible();
-    await item(page, 'Połącz z „c”').click();
+    await expect(page.locator('#menu')).toBeHidden();
     await expect(page.locator('#g path.rel')).toHaveCount(1);
     const md = await page.evaluate(() => serialize(root));
     expect(md).toMatch(/^# R\n\n- a <!--id:(k\w+)--> <!--rel:(k\w+)-->\n- b\n- c <!--id:\2-->\n$/);

@@ -35,18 +35,9 @@ test.describe('menu podręczne węzła', () => {
     expect(await selText(page)).toBe('Dwa');
     await expect(page.locator('#menu .mh')).toHaveText('Węzeł: Dwa');
     const it = await items(page);
-    expect(it.map(i => i[0])).toEqual(['sib', 'child', 'fold', 'copy', 'dup', 'cut', 'paste', 'moveto', 'del']); // bez rzędu układów, emoji, „Dopasuj” i „Zwiń / Rozwiń wszystko” (2026-11-29)
-    expect(it.map(i => i[2])).toEqual([
-      'Enter',
-      'Tab',
-      'Shift+Spacja',
-      'Ctrl+C',
-      'Ctrl+D',
-      'Ctrl+X',
-      'Ctrl+V',
-      'Ctrl+M',
-      'Del',
-    ]);
+    // 3.8: 8 pozycji, bez „Duplikuj” i „Przenieś do…” (są w palecie); „Usuń połączenia” tylko przy węźle z relacją
+    expect(it.map(i => i[0])).toEqual(['child', 'sib', 'fold', 'copy', 'cut', 'paste', 'link', 'del']);
+    expect(it.map(i => i[2])).toEqual(['Tab', 'Enter', 'Shift+Spacja', 'Ctrl+C', 'Ctrl+X', 'Ctrl+V', 'Ctrl+L', 'Del']);
     await expect(page.locator('#menu kbd').first()).toBeVisible();
     const m = await menu(page).boundingBox();
     expect(Math.abs(m.x - b.cx)).toBeLessThan(2);
@@ -126,12 +117,16 @@ test.describe('menu podręczne węzła', () => {
     expect(await texts(page)).toContain('- Jeden\n  - 1a\n');
   });
 
-  test('duplikuj gałąź: kopia zaraz za oryginałem (cofalne)', async ({ page }) => {
+  test('duplikuj gałąź: kopia zaraz za oryginałem (cofalne); 3.8 – z palety, nie z menu podręcznego', async ({
+    page,
+  }) => {
     await loadMap(page, MD);
-    await page.evaluate(() => deselect()); // pasek nad zaznaczonym korzeniem zasłania „Jeden”
     const b = await box(page, 'Jeden');
     await page.mouse.click(b.cx, b.cy, { button: 'right' });
-    await act(page, 'dup').click();
+    await expect(act(page, 'dup')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+k');
+    await page.locator('#srL .pi[data-act="dup"]').click();
     expect(await texts(page)).toBe('# Środek\n\n- Jeden\n  - 1a\n  - 1b\n- Jeden\n  - 1a\n  - 1b\n- Dwa\n- Trzy\n');
     await page.keyboard.press('Control+z');
     expect(await texts(page)).toBe('# Środek\n\n- Jeden\n  - 1a\n  - 1b\n- Dwa\n- Trzy\n');
@@ -151,8 +146,10 @@ test.describe('menu podręczne węzła', () => {
     await page.keyboard.press('ArrowRight'); // Jeden
     await page.keyboard.press('ContextMenu');
     await expect(menu(page)).toBeVisible();
-    await expect(act(page, 'sib')).toBeFocused();
+    await expect(act(page, 'child')).toBeFocused();
     await page.keyboard.press('ArrowDown');
+    await expect(act(page, 'sib')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
     await expect(act(page, 'child')).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.locator('#ed')).toBeFocused();
