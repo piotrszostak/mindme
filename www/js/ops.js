@@ -11,9 +11,81 @@ function del(cut) {
   if (cut) clipPut((yank = clone(f.n)));
   const i = p.children.indexOf(f.n);
   p.children.splice(i, 1);
+  if (!cut) dropRels(f.n);
   sel = (p.children[i] || p.children[i - 1] || p).id;
   info(cut ? 'wycięto (Ctrl+V – wklej)' : 'usunięto (Ctrl+Z – cofnij)');
   changed();
+}
+/* ---- relacje (7.2): `n.rel` – identyfikatory celów, `n.key` – identyfikator nadawany przy pierwszym połączeniu ---- */
+/** każdy węzeł mapy @returns {MapNode[]} */
+const allNodes = (n = root, a = /** @type {MapNode[]} */ ([])) => {
+  if (!n.top) a.push(n);
+  n.children.forEach(c => allNodes(c, a));
+  return a;
+};
+/** identyfikator węzła; nowy – krótki, niepowtarzalny w mapie @param {MapNode} n */
+function keyOf(n) {
+  if (n.key) return n.key;
+  const have = new Set(allNodes().map(m => m.key));
+  let k = '';
+  do k = 'k' + Math.random().toString(36).slice(2, 6);
+  while (have.has(k));
+  return (n.key = k);
+}
+/** połącz zaznaczony węzeł z węzłem `to` (przerywana strzałka do niego) @param {number} to */
+function connect(to) {
+  const f = need(),
+    t = find(to);
+  if (!f || !t || t.n === f.n || t.n.top) return;
+  const k = t.n.key;
+  if (k && f.n.rel?.includes(k)) return info('te węzły są już połączone');
+  snap();
+  (f.n.rel ||= []).push(keyOf(t.n));
+  keyOf(f.n);
+  info(`połączono z „${t.n.text.split('\n')[0]}” (Ctrl+Z – cofnij)`);
+  changed(true);
+}
+/** relacje, w których jest węzeł: wychodzące i przychodzące @param {MapNode} n */
+const relCount = n =>
+  (n.rel?.length || 0) + (n.key ? allNodes().filter(m => m.rel?.includes(/** @type {string} */ (n.key))).length : 0);
+/**
+ * Usuń relacje zaznaczonego węzła (wychodzące i przychodzące). Identyfikatory, których już nic nie używa, znikają z pliku
+ * (tylko u węzłów, których dotyczyła zmiana – nieużywane identyfikatory z pliku zostają).
+ */
+function unlink() {
+  const f = need();
+  if (!f || !relCount(f.n)) return;
+  snap();
+  const ns = allNodes(),
+    touched = new Set([f.n]);
+  for (const k of f.n.rel || []) for (const m of ns) if (m.key === k) touched.add(m);
+  delete f.n.rel;
+  for (const m of ns)
+    if (f.n.key && m.rel?.includes(f.n.key)) {
+      touched.add(m);
+      m.rel = m.rel.filter(k => k !== f.n.key);
+      if (!m.rel.length) delete m.rel;
+    }
+  const used = new Set(ns.flatMap(m => m.rel || []));
+  for (const m of touched) if (m.key && !m.rel && !used.has(m.key)) delete m.key;
+  info('usunięto połączenia (Ctrl+Z – cofnij)');
+  changed(true);
+}
+/** po usunięciu gałęzi: relacje do jej węzłów znikają (wycięcie je zostawia – wklejona gałąź łączy się z powrotem)
+ * @param {MapNode} gone */
+function dropRels(gone) {
+  const keys = new Set(
+    allNodes(gone)
+      .map(m => m.key)
+      .concat(gone.key)
+      .filter(Boolean)
+  );
+  if (!keys.size) return;
+  for (const m of allNodes())
+    if (m.rel) {
+      m.rel = m.rel.filter(k => !keys.has(k));
+      if (!m.rel.length) delete m.rel;
+    }
 }
 function cut() {
   del(true);

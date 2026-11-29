@@ -69,3 +69,81 @@ test.describe('relacje: rysowanie', () => {
     expect(s).not.toContain('var(--');
   });
 });
+
+test.describe('relacje: „Połącz” i „Usuń połączenia”', () => {
+  const PLAIN = '# R\n\n- a\n- b\n- c\n';
+  const select = (page, t) => page.evaluate(t => go(vis().find(n => n.text === t).id), t);
+  /** przeciągnij „+” zaznaczonego węzła i puść w punkcie (x, y) */
+  const dragPlusTo = async (page, x, y) => {
+    const r = await page.locator('#plus').boundingBox();
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await page.mouse.down();
+    await page.mouse.move((r.x + x) / 2, (r.y + y) / 2, { steps: 3 });
+    await page.mouse.move(x, y, { steps: 3 });
+    await page.mouse.up();
+  };
+  const item = (page, name) => page.locator('#menu button', { hasText: name });
+
+  test('puszczenie „+” na innym węźle: „Połącz z…” dodaje relację; cofanie ją zabiera', async ({ page }) => {
+    await loadMap(page, PLAIN);
+    await select(page, 'a');
+    const c = await box(page, 'c');
+    await dragPlusTo(page, c.cx, c.cy);
+    await expect(item(page, 'Połącz z „c”')).toBeVisible();
+    await item(page, 'Połącz z „c”').click();
+    await expect(page.locator('#g path.rel')).toHaveCount(1);
+    const md = await page.evaluate(() => serialize(root));
+    expect(md).toMatch(/^# R\n\n- a <!--id:(k\w+)--> <!--rel:(k\w+)-->\n- b\n- c <!--id:\2-->\n$/);
+    await page.keyboard.press('Control+z');
+    expect(await page.evaluate(() => serialize(root))).toBe(PLAIN);
+    await expect(page.locator('#g path.rel')).toHaveCount(0);
+  });
+
+  test('puszczenie na tle albo na tym samym węźle: bez „Połącz”', async ({ page }) => {
+    await loadMap(page, PLAIN);
+    await select(page, 'a');
+    const a = await box(page, 'a');
+    await dragPlusTo(page, a.cx + 300, a.cy + 200);
+    await expect(page.locator('#menu')).toBeVisible();
+    await expect(item(page, 'Połącz')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await dragPlusTo(page, a.cx, a.cy);
+    await expect(item(page, 'Połącz')).toHaveCount(0);
+  });
+
+  test('menu podręczne: „Usuń połączenia” tylko przy węźle z relacją; plik wraca do stanu sprzed połączenia', async ({
+    page,
+  }) => {
+    await loadMap(page, '# R\n\n- a <!--id:k1--> <!--rel:k2-->\n- b <!--id:k2-->\n- c <!--id:k3-->\n');
+    for (const [t, has] of [
+      ['c', false],
+      ['b', true],
+    ]) {
+      const b = await box(page, t);
+      await page.mouse.click(b.cx, b.cy, { button: 'right' });
+      await expect(item(page, 'Usuń połączenia')).toHaveCount(has ? 1 : 0);
+      if (!has) await page.keyboard.press('Escape');
+    }
+    await item(page, 'Usuń połączenia').click(); // przy celu – usuwa też relację przychodzącą
+    expect(await page.evaluate(() => serialize(root))).toBe('# R\n\n- a\n- b\n- c <!--id:k3-->\n'); // k3 z pliku zostaje
+    await expect(page.locator('#g path.rel')).toHaveCount(0);
+  });
+
+  test('usunięcie celu usuwa relację (cofnięcie przywraca); wycięcie i wklejenie ją zostawia', async ({ page }) => {
+    const md = '# R\n\n- a <!--id:k1--> <!--rel:k2-->\n- b <!--id:k2-->\n- c\n';
+    await loadMap(page, md);
+    await select(page, 'b');
+    await page.keyboard.press('Delete');
+    expect(await page.evaluate(() => serialize(root))).toBe('# R\n\n- a <!--id:k1-->\n- c\n');
+    await page.keyboard.press('Control+z');
+    expect(await page.evaluate(() => serialize(root))).toBe(md);
+    await select(page, 'b');
+    await page.keyboard.press('Control+x');
+    await select(page, 'c');
+    await page.evaluate(() => paste(true));
+    expect(await page.evaluate(() => serialize(root))).toBe(
+      '# R\n\n- a <!--id:k1--> <!--rel:k2-->\n- c\n  - b <!--id:k2-->\n'
+    );
+    await expect(page.locator('#g path.rel')).toHaveCount(1);
+  });
+});
