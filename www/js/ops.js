@@ -54,7 +54,14 @@ function linkPick() {
   if (!f) return;
   pick = f.n.id;
   render(true);
-  info(`wybierz węzeł docelowy dla „${f.n.text.split('\n')[0]}” (Enter – połącz z zaznaczonym, Esc – anuluj)`);
+  const t = f.n.text.split('\n')[0],
+    touch = document.documentElement.classList.contains('pt-touch') || matchMedia('(hover: none)').matches;
+  /* na dotyku bez klawiszy – „Anuluj” jest na dolnym pasku */
+  info(
+    touch
+      ? `dotknij węzeł docelowy dla „${t}”`
+      : `wybierz węzeł docelowy dla „${t}” (Enter – połącz z zaznaczonym, Esc – anuluj)`
+  );
   pbSync();
 }
 /** koniec wybierania: `to` – cel (0 – anuluj) @param {number} to */

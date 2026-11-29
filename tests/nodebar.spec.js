@@ -34,7 +34,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     expect(await ids(page)).toEqual(['view', 'unfoldall', 'foldall', 'menu']);
     await select(page, 'Jeden');
     await expect(pb(page)).toHaveAttribute('data-mode', 'węzeł');
-    expect(await ids(page)).toEqual(['child', 'sib', 'emoji', 'fold', 'moveto', 'menu']);
+    expect(await ids(page)).toEqual(['child', 'sib', 'edit', 'link', 'del', 'undo', 'menu']); // 3.8
     await expect(pbBtn(page, 'child')).toContainText('Dziecko'); // podpis pod ikoną
     await page.evaluate(() => startEdit(sel));
     await expect(pb(page)).toHaveAttribute('data-mode', 'edycja');
@@ -51,15 +51,40 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     expect(st.y + st.height).toBeLessThanOrEqual(b.y + 1);
   });
 
-  test('przyciski węzła wykonują czynność; „Zwiń” zmienia się w „Rozwiń”; szare bez dzieci', async ({ page }) => {
-    await select(page, 'Jeden');
-    await pbBtn(page, 'fold').click();
-    expect(await page.evaluate(() => S().n.collapsed)).toBe(true);
-    await expect(pbBtn(page, 'fold')).toContainText('Rozwiń');
+  test('przyciski węzła wykonują czynność: Dziecko, Edytuj, Usuń i Cofnij (Usuń nie zmienia schowka)', async ({
+    page,
+  }) => {
     await select(page, 'Dwa');
-    await expect(pbBtn(page, 'fold')).toBeDisabled();
     await pbBtn(page, 'child').click();
     expect(await page.evaluate(() => !!editing && S().p.text)).toBe('Dwa');
+    await pbBtn(page, 'done').click();
+    await select(page, 'Trzy');
+    await pbBtn(page, 'edit').click();
+    await expect(pb(page)).toHaveAttribute('data-mode', 'edycja');
+    await pbBtn(page, 'done').click();
+    const before = await page.evaluate(() => serialize(root));
+    await select(page, 'Trzy');
+    await pbBtn(page, 'del').click();
+    expect(await page.evaluate(() => serialize(root))).not.toContain('Trzy');
+    expect(await page.evaluate(() => yank)).toBeFalsy();
+    await pbBtn(page, 'undo').click();
+    expect(await page.evaluate(() => serialize(root))).toBe(before);
+  });
+
+  test('„Połącz”: pasek w trybie „łączenie” z „Anuluj”; stuknięcie w węzeł łączy', async ({ page }) => {
+    await select(page, 'Dwa');
+    await pbBtn(page, 'link').click();
+    await expect(pb(page)).toHaveAttribute('data-mode', 'łączenie');
+    expect(await ids(page)).toEqual(['cancel']);
+    await pbBtn(page, 'cancel').click();
+    await expect(pb(page)).toHaveAttribute('data-mode', 'węzeł');
+    await pbBtn(page, 'link').click();
+    const b = await box(page, 'Trzy');
+    await page.mouse.click(b.cx, b.cy);
+    await expect(pb(page)).toHaveAttribute('data-mode', 'węzeł');
+    expect(await page.evaluate(() => serialize(root))).toMatch(
+      /- Dwa <!--id:k\w+--> <!--rel:(k\w+)-->\n- Trzy <!--id:\1-->/
+    );
   });
 
   test('„Gotowe” zatwierdza tekst, a fokus nie ucieka z pola przed kliknięciem', async ({ page }) => {
