@@ -83,6 +83,16 @@ Decyzja 2026-11-26 (wzór: SimpleMind, wariant 1): tylko przy zaznaczonym węźl
 
 Bez paska nad węzłem, jeden „+” (klik = dziecko) ✅; menu podręczne bez emoji, „Dopasuj”, „Zwiń / Rozwiń wszystko” ✅; przełącznik „Zwiń / Rozwiń wszystko” na górnym pasku obok „Dopasuj” ✅; przeciągnięcie z „+” → menu: Dodaj dziecko / brata, Wklej jako dziecko, Połącz (relacja, 2026-11-29) ✅. Testy: `nodebar.spec.js`, `menu.spec.js`, `topbar.spec.js`.
 
+### 3.8 Porządek w menu – ujednolicenie albo okrojenie ⏸ STOP (prośba użytkownika 2026-11-29)
+
+Dziś czynności węzła są w kilku miejscach, każde z trochę innym zestawem i nazwami: menu podręczne, menu po przeciągnięciu z „+”, dolny pasek telefonu (3 tryby), menu ☰, menu układu, menu widoku na telefonie, paleta. Cel: **jedna lista czynności węzła, mniej pozycji na wierzchu**.
+
+1. **Spis** (bez kodu): tabela „czynność × miejsce” – gdzie jest, pod jaką nazwą, czego brakuje; dubli i rzadko używanych szukaj razem z użytkownikiem.
+2. **Karta decyzji:** A – ujednolicenie (wszystkie menu węzła z jednej listy w `ACT`, ta sama kolejność i nazwy, miejsce tylko odcina końcówkę), B – okrojenie (w menu tylko 5–7 najczęstszych, reszta w palecie i pod skrótami), C – połączenie obu. Pokaż „przed i po” na komputerze i telefonie.
+3. Wdrożenie według wyboru, pozycje spoza `ACT` (dziś „Połącz z…”, „Usuń połączenia”) trafiają do `ACT` – razem z resztą 7.2. Zaznaczenie wielu węzłów (7.1) i grupy (7.7) dostaną miejsce w tym samym schemacie, bez osobnego menu.
+
+Testy: `menu.spec.js`, `nodebar.spec.js`, `touch.spec.js`, `topbar.spec.js`; zapis wyboru w `docs/decyzje.md`.
+
 ### 3.5 Panel właściwości węzła – tylko jeśli jest w projekcie
 
 **Pominięte** (decyzja 2026-11-27, `docs/decyzje.md`): projekt 3.2 nie przewiduje panelu; notatka, link i zadanie z „⋯” na pasku nad węzłem.
@@ -214,6 +224,7 @@ Działanie i wygląd bez zmian: istniejące testy przechodzą bez zmian (wolno d
 
 Każde zadanie zaczyna się od sprawdzenia, czy przygotowanie z R jest gotowe; zamiast obejścia – wróć do R.
 
+- **7.7 Grupy węzłów ⏸ 🗳** (prośba użytkownika 2026-11-29; 7.1, R.5, R.7) – zaznaczenie kilku węzłów (7.1) i pokazanie ich razem jako **grupy**: wspólny obrys albo tło za węzłami, opcjonalnie nazwa grupy; klik w grupę zaznacza wszystkie jej węzły. Najpierw wywiad (`/wypytaj`): czy grupa jest trwała (zapis w pliku – karta, np. `<!--grp:g1-->` na końcu linii węzła) czy tylko chwilowa (stan widoku); czy obejmuje dowolne węzły, czy tylko gałąź / sąsiednich braci (dowolne – obrys może nachodzić na inne węzły, układ się nie zmienia); kolor – kolor gałęzi czy własny. Zastępuje „granice (obrys gałęzi)” z etapu 9. To nie „grupowanie według tagu” (odrzucone) – do tego jest filtr tagu 4.4. W eksporcie. Testy: `group.spec.js`, strażnik formatu w `parser.spec.js`.
 - **7.4 Minimapa** (R.7) – podgląd pliku z prostokątem widoku, klik i przeciąganie przesuwa widok; pojawia się sama, gdy mapa się nie mieści; nie na telefonie, nie w pliku, nie w eksporcie.
 - **7.1 Zaznaczanie wielu węzłów** (R.4) – Shift+klik, vim `v` + ruch, lasso Shift+przeciąganie tła; gest na dotyku ustal. Operacje: usuń, kopiuj / wytnij, przeciągnij, zwiń / rozwiń, wsuń / wysuń, przełącz zadanie. `sel` zostaje głównym węzłem, lista (np. `msel`) – do słowniczka w `CLAUDE.md`. Testy: `multiselect.spec.js`, `dnd.spec.js`.
 - **7.5 Motywy Organiczny i Odręczny** (R.6, R.7) – Organiczny: koła malejące od korzenia, grube gałęzie zwężające się, krzywe od środka do środka. Odręczny: drżące podwójne linie (stałe dla węzła, także w eksporcie), kreskowanie, owal / prostokąt / kreska według poziomu. **Karta (czcionka):** darmowa czcionka odręczna (np. Excalifont, OFL) – rozmiar, licencja, plik w `www/` i `sw.js`.
@@ -244,7 +255,7 @@ Zaczynamy dopiero, gdy użytkownik uzna PWA za gotową. **Pierwsza karta decyzji
 - Import notatki Markdown (np. z Obsidiana) jako nowa mapa – nagłówki i listy to węzły, akapity, tabele i kod to notatki (wymaga 4.1); oryginał nietknięty.
 - Eksport mapy jako dokument (nagłówki i akapity; wzór: Gingko Writer).
 - Szybkie wpisywanie pomysłów; eksport i import PDF / OPML / FreeMind / Xmind; AI; historia wersji; współpraca na żywo (zob. 0.10).
-- Układ dla jednej gałęzi (`<!--layout:nazwa-->` na końcu linii węzła); układy oś czasu i ość ryby; granice (obrys gałęzi).
+- Układ dla jednej gałęzi (`<!--layout:nazwa-->` na końcu linii węzła); układy oś czasu i ość ryby; granice (obrys gałęzi) – przeniesione do 7.7.
 - Eksport do Mermaid `mindmap` i do jednego pliku HTML ze zwijaniem (jak Markmap).
 - Z Workflowy: stała ścieżka nad mapą, ukrywanie wykonanych zadań, węzły lustrzane. Z Freeplane i Logseq: style warunkowe, pola `klucz:: wartość`.
 - Własne szablony z wybranego folderu.
@@ -274,6 +285,7 @@ Każde wymaga karty decyzji (🗳) i zasady 0.18. Kolejność znaczników na ko�
 | nowe pola w `<!--style:{…}-->`                                    | motywy mapy                                   | 5.7, 7.5      |
 | `<!--layout:radial-->`                                            | układ radialny                                | 6.4           |
 | `<!--id:k3-->`, `<!--rel:m7-->` na końcu linii (2026-11-29)        | relacje                                       | R.5, 7.2      |
+| przynależność do grupy (do ustalenia, może tylko stan widoku)     | grupa węzłów                                  | 7.7           |
 | klamra przy kilku braciach (do ustalenia)                         | podsumowanie                                  | 7.3           |
 | kartka z miejscem liczonym od korzenia (do ustalenia)             | kartka                                        | 7.6           |
 | `📅 RRRR-MM-DD` (może też `✅ RRRR-MM-DD`)                        | termin zadania (rozszerzenie)                 | 8.3           |
