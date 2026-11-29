@@ -222,6 +222,14 @@ async function exportSvg() {
   if (editing) endEdit();
   settle();
   const b = bounds();
+  /* relacje wybrzuszają się poza węzły – obraz obejmuje też ich krzywe (współrzędne mapy, jak `bounds`) */
+  for (const r of drawR) {
+    const q = r.el.getBBox();
+    b.x0 = Math.min(b.x0, q.x);
+    b.y0 = Math.min(b.y0, q.y);
+    b.x1 = Math.max(b.x1, q.x + q.width);
+    b.y1 = Math.max(b.y1, q.y + q.height);
+  }
   const v = (/** @type {string} */ p) => getComputedStyle(document.documentElement).getPropertyValue(p).trim(),
     P = 20,
     w = b.x1 - b.x0 + 2 * P,
