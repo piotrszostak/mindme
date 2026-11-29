@@ -335,3 +335,99 @@ test('<!--layout--> i <!--style--> pod drugą mapą: pominięte i policzone, uk�
   });
   expect(r).toEqual({ skip: 2, dir: 'right', fs: 14 });
 });
+
+test.describe('znaczniki na końcu linii: identyfikator i relacje (R.5)', () => {
+  const rt = (page, md) => page.evaluate(m => serialize(parse(m)), md);
+  const nodes = (page, md) =>
+    page.evaluate(m => {
+      const a = [];
+      const w = n => {
+        if (!n.top) a.push({ text: n.text, key: n.key, rel: n.rel, c: n.collapsed });
+        n.children.forEach(w);
+      };
+      w(parse(m));
+      return a;
+    }, md);
+
+  test('odczyt w dowolnej kolejności, zapis w stałej: id, rel, c', async ({ page }) => {
+    const md =
+      '# R <!--id:r1-->\n\n- a <!--c--> <!--rel:b2,c3--> <!--id:a1-->\n  - a1\n- b <!--id:b2-->\n- c <!--id:c3-->\n';
+    const ns = await nodes(page, md);
+    expect(ns[1]).toEqual({ text: 'a', key: 'a1', rel: ['b2', 'c3'], c: true });
+    expect(ns[0]).toMatchObject({ text: 'R', key: 'r1' });
+    expect(await rt(page, md)).toBe(
+      '# R <!--id:r1-->\n\n- a <!--id:a1--> <!--rel:b2,c3--> <!--c-->\n  - a1\n- b <!--id:b2-->\n- c <!--id:c3-->\n'
+    );
+  });
+
+  test('stały zapis: drugi zapis bez zmian; relacja do nieznanego węzła zostaje w pliku', async ({ page }) => {
+    const md = '# R\n\n- a <!--id:k1--> <!--rel:k2,zz-->\n- b <!--id:k2-->\n';
+    expect(await rt(page, md)).toBe(md);
+  });
+
+  test('zasada 0.18: tekst wyglądający jak znacznik zapisuje się z <\\!-- i wraca bez zmian', async ({ page }) => {
+    const back = await page.evaluate(() => {
+      const r = parse('# R\n\n- x\n');
+      r.children[0].children[0].text = 'kod <!--id:k9-->';
+      r.children[0].children.push({ id: 999, text: 'zw <!--c-->', children: [], collapsed: false });
+      const s = serialize(r),
+        p = parse(s);
+      return { s, t: p.children[0].children.map(n => [n.text, n.key ?? null, n.collapsed]) };
+    });
+    expect(back.s).toBe('# R\n\n- kod <\\!--id:k9-->\n- zw <\\!--c-->\n');
+    expect(back.t).toEqual([
+      ['kod <!--id:k9-->', null, false],
+      ['zw <!--c-->', null, false],
+    ]);
+  });
+
+  test('strażnik formatu: plik bez nowych znaczników zapisuje się jak dotąd (także <!--c-->)', async ({ page }) => {
+    const md = '# Mapa\n\n- A <!--c-->\n  - A1\n- B\n  dalsza linia\n';
+    expect(await rt(page, md)).toBe(md);
+    expect((await nodes(page, md)).every(n => n.key === undefined && n.rel === undefined)).toBe(true);
+  });
+
+  test(':test – próbka z identyfikatorem, relacją i tekstem jak znacznik przechodzi zapis i odczyt', async ({
+    page,
+  }) => {
+    expect(await page.evaluate(() => selfTest())).toBe(true);
+  });
+
+  test('identyfikator przeżywa przeniesienie, cofanie, ponowienie, wycięcie i wklejenie; kopia go nie dostaje', async ({
+    page,
+  }) => {
+    const md = '# R\n\n- a <!--id:k1--> <!--rel:k2-->\n- b <!--id:k2-->\n- c\n';
+    const out = await page.evaluate(m => {
+      root = parse(m);
+      const by = t => vis().find(n => n.text === t),
+        txt = () => serialize(root),
+        r = {};
+      render();
+      go(by('a').id);
+      moveSib(1); // a pod b
+      r.moved = txt();
+      undo();
+      r.undo = txt();
+      redo();
+      r.redo = txt();
+      go(by('a').id);
+      cut();
+      go(by('c').id);
+      paste(true);
+      r.cutPaste = txt();
+      go(by('c').id);
+      paste(true); // druga kopia – identyfikator już jest w mapie
+      r.second = txt();
+      go(by('b').id);
+      duplicate();
+      r.dup = txt();
+      return r;
+    }, md);
+    expect(out.moved).toBe('# R\n\n- b <!--id:k2-->\n- a <!--id:k1--> <!--rel:k2-->\n- c\n');
+    expect(out.undo).toBe(md);
+    expect(out.redo).toBe(out.moved);
+    expect(out.cutPaste).toBe('# R\n\n- b <!--id:k2-->\n- c\n  - a <!--id:k1--> <!--rel:k2-->\n');
+    expect(out.second).toBe('# R\n\n- b <!--id:k2-->\n- c\n  - a <!--id:k1--> <!--rel:k2-->\n  - a\n');
+    expect(out.dup).toBe('# R\n\n- b <!--id:k2-->\n- b\n- c\n  - a <!--id:k1--> <!--rel:k2-->\n  - a\n');
+  });
+});

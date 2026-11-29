@@ -11,6 +11,10 @@ interface MapNode {
   top?: boolean;
   /** frontmatter pliku (`---` … `---`, bez końcowego znaku nowej linii) – tylko w kontenerze `root` */
   fm?: string;
+  /** trwały identyfikator w pliku (`<!--id:k3-->`), tylko gdy węzeł ma relację (R.5) */
+  key?: string;
+  /** relacje: identyfikatory węzłów docelowych (`<!--rel:m7-->`) */
+  rel?: string[];
   /** liczba linii, których mapa nie pokazuje – tylko w kontenerze zwróconym przez `parse` */
   skip?: number;
   /** miejsce upuszczenia w trakcie przeciągania (id −1) */

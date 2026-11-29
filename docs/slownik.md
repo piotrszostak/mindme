@@ -33,6 +33,7 @@ Jedna nazwa na jedno pojęcie – w interfejsie, w planie (`ROADMAP.md`), w doku
 | Pojęcie             | Znaczenie                                                                                  | Zadanie |
 | ------------------- | ------------------------------------------------------------------------------------------ | ------- |
 | relacja             | przerywana strzałka między dwoma dowolnymi węzłami, z etykietą; w jedną stronę albo w obie | 7.2     |
+| identyfikator węzła | krótka trwała nazwa węzła w pliku (`<!--id:k3-->`), tylko gdy węzeł ma relację; kopia dostaje nowy węzeł bez niej | R.5 |
 | klamra podsumowania | klamra przy kilku sąsiednich braciach z krótkim tekstem, bez dzieci                        | 7.3     |
 | granice             | obrys wokół gałęzi                                                                         | etap 9  |
 | kartka              | swobodna ramka z tekstem (legenda, tl;dr, strona tytułowa); przesuwa się razem z mapą      | 7.6     |
