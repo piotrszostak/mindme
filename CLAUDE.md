@@ -75,6 +75,7 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Sprawdzanie w podglądzie (`load()`, zmiany na mapie) nadpisuje autozapis użytkownika (`mm.md`) → najpierw kopia `localStorage.getItem('mm.md')`, na koniec przywrócenie i przeładowanie strony.
 - Formatowanie nie dzieje się samo → przed commitem `npx prettier --write` na zmienionych plikach z `www/`, `tests/`, `types/` (dokumentacji nie – zob. niżej), inaczej bramka zatrzyma commit.
 - Serwer podglądu (`npm run serve`) przekierowuje `…/x.html` na `…/x` i `…/index.html` na katalog bez ukośnika – gubi przy tym `?parametry`, a ścieżki względne trafiają piętro wyżej → w prototypach pełna ścieżka i adres bez `.html`.
+- Serwer podglądu uruchomiony przez agenta działa w sandboxie – telefon go nie widzi („unable to connect”, choć ufw wyłączone) → sprawdzanie na telefonie przez serwer w terminalu użytkownika: `npx serve www -l tcp://0.0.0.0:3001`, adres `http://10.0.0.222:3001`.
 - Serwer podglądu z poprzedniej sesji może dalej działać na :3000: `preview_start` z `name` się wtedy nie uruchomi – użyj `preview_start` z `url`; dziennik (`preview_logs`) ma tylko serwer uruchomiony w tej sesji.
 - Podgląd bez `reducedMotion`: tuż po `load()` węzły jeszcze jadą – symulowany dotyk trafia w zły węzeł; odczekaj ok. 1 s.
 - `ROADMAP.md` i `docs/*.md` nie przechodzą przez Prettiera (bramka sprawdza kod) – nie formatuj całych plików, diff zrobi się nieczytelny, a blokada gita nie pozwoli cofnąć tego przez `git checkout`.
