@@ -81,7 +81,8 @@
         "cdn.playwright.dev",
         "playwright.download.prss.microsoft.com"
       ]
-    }
+    },
+    "excludedCommands": ["python3 -I .claude/skills/post-mortem/scripts/session_digest.py *"]
   },
   "env": { "PLAYWRIGHT_BROWSERS_PATH": "/home/ps/sandbox/mindmap-project/.pw-browsers" }
 }

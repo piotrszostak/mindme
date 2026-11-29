@@ -28,3 +28,5 @@ key.properties
 .claude/settings.local.json
 # Przeglądarki Playwrighta dla sandboxa (PLAYWRIGHT_BROWSERS_PATH)
 .pw-browsers/
+# Wyniki /post-mortem (zawierają Twoje prompty)
+.post-mortem/
