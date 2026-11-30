@@ -525,3 +525,35 @@ test.describe('„+” na dotyku', () => {
     expect(await page.$$eval('#menu button', bs => bs.map(b => b.dataset.act))).toEqual(['child', 'sib', 'paste']);
   });
 });
+
+test.describe('drugie kliknięcie przycisku zamyka jego menu', () => {
+  test('☰, „Więcej” i „Dodaj” na telefonie oraz ☰ na komputerze', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await loadMap(page, MD);
+    const menu = page.locator('#menu');
+    const twice = async sel => {
+      await page.click(sel);
+      await expect(menu).toBeVisible();
+      await page.click(sel);
+      await expect(menu).toBeHidden();
+      await page.click(sel); // trzecie – znów otwiera
+      await expect(menu).toBeVisible();
+      await page.click(sel);
+      await expect(menu).toBeHidden();
+    };
+    await page.evaluate(() => deselect());
+    await twice('#bm');
+    await twice('#pbar [data-pb="menu"]');
+    await select(page, 'Jeden');
+    await twice('#pbar [data-pb="add"]');
+    await twice('#pbar [data-pb="menu"]');
+    // inny przycisk przy otwartym menu otwiera swoje
+    await page.click('#pbar [data-pb="add"]');
+    await page.click('#pbar [data-pb="menu"]');
+    await expect(menu).toBeVisible();
+    await expect(menu).not.toContainText('Dziecko');
+    await page.setViewportSize({ width: 1000, height: 700 });
+    await page.evaluate(() => closeMenu());
+    await twice('#bm');
+  });
+});

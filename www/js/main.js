@@ -25,10 +25,11 @@ $('bt').onclick = () => tv || toggleText();
 $('bvt').onclick = () => toggleText();
 $('fn').onclick = () => toast(saveDesc()); /* nazwa i kropka zapisu: stuknięcie pokazuje stan zapisu */
 $('bv').onclick = () => tv && toggleText();
-$('bm').onclick = () => {
-  const [x, y] = below($('bm'));
-  moreMenu(x, y);
-};
+$('bm').onclick = () =>
+  menuToggle($('bm'), () => {
+    const [x, y] = below($('bm'));
+    moreMenu(x, y);
+  });
 try {
   const th = localStorage.getItem('mm.theme');
   if (th) document.documentElement.dataset.theme = th;

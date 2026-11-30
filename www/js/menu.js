@@ -51,8 +51,20 @@ function openMenu(items, x, y, touch) {
   if (!(first instanceof HTMLElement)) return;
   if (!touch) first.focus({ preventScroll: true });
 }
+/** przycisk, który otworzył menu; to samo menu zamknięte naciśnięciem tego przycisku (pointer.js) – klik go nie otwiera znów
+ * @type {Element | null} */
+let menuBy = null,
+  menuShut = /** @type {Element | null} */ (null);
+/** otwórz menu przyciskiem `b` – drugie naciśnięcie tego samego przycisku tylko je zamyka
+ * @param {Element} b @param {() => void} open */
+function menuToggle(b, open) {
+  if (menuShut === b) return void (menuShut = null);
+  open();
+  if (menuOpen) menuBy = b;
+}
 function closeMenu() {
   if (!menuOpen) return;
+  menuBy = null;
   menuOpen = false;
   $('menu').style.display = 'none';
 }
@@ -153,8 +165,10 @@ function viewMenu(x, y) {
 function menuAbove(b, open) {
   const r = b.getBoundingClientRect(),
     m = $('menu');
-  open(r.left, r.top);
-  if (menuOpen) m.style.top = Math.max(4, r.top - m.offsetHeight - 6) + 'px';
+  menuToggle(b, () => {
+    open(r.left, r.top);
+    if (menuOpen) m.style.top = Math.max(4, r.top - m.offsetHeight - 6) + 'px';
+  });
 }
 /** środek zaznaczonego węzła na ekranie (albo środek widoku) @returns {[number, number]} */
 function nodeScreen() {

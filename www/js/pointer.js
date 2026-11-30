@@ -12,6 +12,8 @@ document.addEventListener(
   'pointerdown',
   e => {
     const t = e.target instanceof Node ? e.target : null;
+    /* naciśnięcie przycisku, który menu otworzył: zamyka i zapamiętuje, żeby następny klik go nie otworzył */
+    menuShut = menuOpen && menuBy && t && menuBy.contains(t) ? menuBy : null;
     if (menuOpen && !$('menu').contains(t)) closeMenu();
     if (palOpen && !$('srW').contains(t)) closePal();
     if (emoOpen && !$('emo').contains(t) && t !== $('edemo')) closeEmoji();
