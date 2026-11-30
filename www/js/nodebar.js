@@ -221,8 +221,8 @@ function bvtName() {
   const t = (root.children[0]?.text || '').trim();
   return t ? t + '.md' : '.md';
 }
-/** górny pasek telefonu (2026-11-30): nazwa pliku jako napis, a przełącznik widoku pokazuje widok docelowy –
- * na mapie ikona tekstu i „.md”, w .md ikona mapy i „Mapa” */
+/** górny pasek telefonu (2026-11-30): nazwa pliku jako napis na tle mapy, a przełącznik widoku – sama ikona widoku docelowego:
+ * na mapie ikona tekstu, w .md ikona mapy */
 function bvtSync() {
   const n = bvtName();
   if ($('fnT').textContent !== n) $('fnT').textContent = n;
@@ -231,7 +231,7 @@ function bvtSync() {
     to = tv ? 'map' : 'md';
   if (b.dataset.to === to) return;
   b.dataset.to = to;
-  b.innerHTML = icon(tv ? 'map' : 'text') + `<span class="vl">${tv ? 'Mapa' : '.md'}</span>`;
+  b.innerHTML = icon(tv ? 'map' : 'text'); /* sama ikona (2026-11-30) */
   b.dataset.tip = tv ? 'Wróć do mapy (Esc)' : 'Tekst Markdown (:text)';
   b.setAttribute('aria-label', b.dataset.tip);
 }
