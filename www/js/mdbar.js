@@ -148,13 +148,14 @@ function mdApply(p) {
 }
 /** Cofnij / Ponów z górnego paska: historia pola, ta sama co Ctrl+Z (wpisy i czynności paska) @param {'undo' | 'redo'} c */
 function mdHistory(c) {
+  if (mdPv) return;
   $('txt').focus();
   document.execCommand(c);
 }
 /** czynność paska na liniach z kursorem / zaznaczeniem @param {string} id */
 async function mdDo(id) {
   const t = $('txt');
-  if (!tv) return;
+  if (!tv || mdPv) return;
   if (id === 'find') return mdFindOpen();
   if (id === 'paste') {
     let c;
@@ -226,6 +227,7 @@ function textHits(q, v) {
   return r;
 }
 function mdFindOpen() {
+  if (mdPv) return;
   const t = $('txt'),
     q = $('mdQ'),
     sel = t.value.slice(t.selectionStart, t.selectionEnd);
@@ -285,6 +287,7 @@ function mdMark(h) {
     t = $('txt');
   document.body.classList.toggle('md-hl', !!mdHlAt);
   if (!tv) return void (d.textContent = '');
+  if (mdPv) return void (d.textContent = mdPlain(t.value) + '\n');
   const v = t.value,
     a = mdHlAt ? mdHlAt[0] : -1,
     b = mdHlAt ? mdHlAt[1] : -1;
@@ -298,6 +301,30 @@ function mdMark(h) {
 }
 /** komentarz HTML; `\<!--` na początku tekstu węzła to zwykły tekst (zasada 0.18) */
 const MD_CM = /(?<!\\)<!--[\s\S]*?-->/g;
+/** tekst do podglądu: bez znaczników; linia z samymi znacznikami znika @param {string} v */
+const mdPlain = (/** @type {string} */ v) =>
+  v.replace(/^[ \t]*(?:(?<!\\)<!--[\s\S]*?-->[ \t]*)+(?:\n|$)/gm, '').replace(/[ \t]*(?<!\\)<!--[\s\S]*?-->/g, '');
+/** podgląd do czytania (decyzja 2026-11-30): tekst bez znaczników, pole ukryte i tylko do odczytu */
+let mdPv = false;
+/** @param {boolean} on */
+function mdPreview(on) {
+  if (on) mdFindClose(false);
+  mdPv = on;
+  const t = $('txt'),
+    d = $('mdHl');
+  t.readOnly = on;
+  if (!on && document.activeElement === $('bmc') && tv) t.focus();
+  document.body.classList.toggle('md-pv', on);
+  $('bmc').setAttribute('aria-pressed', String(on));
+  $('mdBar')
+    .querySelectorAll('button')
+    .forEach(b => (b.disabled = on));
+  /* cofanie i szukanie w podglądzie nic nie robią */
+  /** @type {const} */ (['bu', 'br', 'srBtn']).forEach(i => ($(i).disabled = on));
+  mdMark();
+  d.scrollTop = on ? 0 : t.scrollTop;
+}
+
 /** HTML warstwy dla kawałka tekstu: komentarze w `.cm`
  * (kawałek przycięty przez trafienie szukania może rozciąć komentarz – wtedy ta część bez szarości) @param {string} x */
 function mdPaint(x) {
@@ -343,6 +370,7 @@ $('mdQ').addEventListener('keydown', e => {
 $('mdQx').addEventListener('click', () => mdFindClose());
 /* tekst się zmienił – wyróżnienie nieaktualne; przewijanie – warstwa jedzie z tekstem */
 $('txt').addEventListener('input', () => mdMark(null));
+$('bmc').addEventListener('click', () => tv && mdPreview(!mdPv));
 $('txt').addEventListener('scroll', () => ($('mdHl').scrollTop = $('txt').scrollTop));
 /** pasek między wyspami górnego paska (na telefonie CSS kładzie go na dole) */
 function mdPlace() {
@@ -363,6 +391,7 @@ function mdView() {
   srAvail(!tv);
   if (tv) mdPlace();
   else mdFindClose(false);
+  if (!tv && mdPv) mdPreview(false);
   mdMark(null);
 }
 window.addEventListener('resize', () => {

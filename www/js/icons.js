@@ -37,6 +37,7 @@ const IC = {
   search: 'M11 18a7 7 0 100-14 7 7 0 000 14z M20 20l-4.5-4.5', // lupa
   text: 'M6 3h8l5 5v13H6z M14 3v5h5 M9 9h2 M9 13h7 M9 17h7', // kartka z zagiętym rogiem i tekstem
   newmap: 'M6 3h8l5 5v13H6z M14 3v5h5 M12.5 11v7 M9 14.5h7', // kartka z zagiętym rogiem i plusem
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 15a3 3 0 100-6 3 3 0 000 6z', // oko: podgląd .md bez znaczników
   image: 'M4 5h16v14H4z M4 15l5-5 5 5 3-3 3 3',
   theme: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z',
   help: 'M12 21a9 9 0 100-18 9 9 0 000 18z M9.5 9.5a2.5 2.5 0 115 0c0 1.7-2.5 2-2.5 3.5 M12 17h.01',
