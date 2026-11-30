@@ -1532,6 +1532,12 @@ body.sr-off #srW,
 body.sr-off #top #srBtn {
   display: none;
 }
+/* telefon (2026-11-30): w widoku .md lupa zostaje i otwiera „Szukaj w tekście” zamiast palety */
+@media (max-width: 600px) {
+  body.sr-off #top #srBtn {
+    display: grid;
+  }
+}
 
 /* ===== 3.4 – jeden „+” przy zaznaczonym węźle (pasek nad węzłem usunięty 2026-11-29); położenie ustawia nodebar.js ===== */
 .plus[hidden],

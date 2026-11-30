@@ -433,7 +433,8 @@ $('sr').addEventListener('focus', () => {
 });
 /* klik obok pola, ale w jego ramce (ikona, „Ctrl+K”) też otwiera */
 $('srBox').addEventListener('click', e => asEl(e.target)?.closest('#srBack') || $('sr').focus());
-$('srBtn').addEventListener('click', () => openPal());
+/* w widoku .md (telefon) lupa szuka w tekście zamiast otwierać paletę (2026-11-30) */
+$('srBtn').addEventListener('click', () => (tv ? mdFindOpen() : openPal()));
 $('srBack').addEventListener('click', closePal);
 $('sr').addEventListener('input', drawPal);
 $('sr').addEventListener('keydown', ev => {
