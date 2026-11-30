@@ -32,12 +32,12 @@ test.describe('górny pasek', () => {
     for (const id of ['bn', 'bc', 'be', 'bd', 'bh']) await expect(page.locator('#' + id)).toHaveCount(0);
   });
 
-  test('przełącznik Mapa / .md: wciśnięty bieżący widok; w .md historia, układ, dopasuj i „Aa” wyszarzone', async ({
+  test('przełącznik Mapa / .md: wciśnięty bieżący widok; w .md układ, dopasuj i „Aa” wyszarzone, historia działa', async ({
     page,
   }) => {
     const bv = page.locator('#bv'),
       bt = page.locator('#bt'),
-      off = ['bu', 'br', 'bf', 'bz', 'bp'];
+      off = ['bf', 'bz', 'bp'];
     await expect(bv).toHaveAttribute('aria-pressed', 'true');
     await expect(bt).toHaveAttribute('aria-pressed', 'false');
     await bt.click();
@@ -45,6 +45,7 @@ test.describe('górny pasek', () => {
     await expect(bt).toHaveAttribute('aria-pressed', 'true');
     await expect(bv).toHaveAttribute('aria-pressed', 'false');
     for (const id of off) await expect(page.locator('#' + id)).toBeDisabled();
+    for (const id of ['bu', 'br']) await expect(page.locator('#' + id)).toBeEnabled(); // cofanie tekstu (mdbar.spec.js)
     await bt.click(); // wciśnięty widok – bez zmiany
     await expect(page.locator('#txt')).toBeVisible();
     await bv.click();

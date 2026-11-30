@@ -146,6 +146,11 @@ function mdApply(p) {
   }
   t.setSelectionRange(p.s, p.e);
 }
+/** Cofnij / Ponów z górnego paska: historia pola, ta sama co Ctrl+Z (wpisy i czynności paska) @param {'undo' | 'redo'} c */
+function mdHistory(c) {
+  $('txt').focus();
+  document.execCommand(c);
+}
 /** czynność paska na liniach z kursorem / zaznaczeniem @param {string} id */
 async function mdDo(id) {
   const t = $('txt');

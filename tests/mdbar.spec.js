@@ -486,3 +486,47 @@ test.describe('czytelność (decyzja 2026-11-30, krok 1)', () => {
     await expect(cm).toHaveCount(3);
   });
 });
+
+test.describe('widok .md: Cofnij i Ponów na górnym pasku', () => {
+  test('przyciski włączone; cofają i ponawiają wpisany tekst, fokus zostaje w polu', async ({ page }) => {
+    await setMd(page, T + '|');
+    const map = await page.evaluate(() => serialize(root));
+    await expect(page.locator('#bu')).toBeEnabled();
+    await expect(page.locator('#br')).toBeEnabled();
+    await page.keyboard.insertText('xyz'); /* jeden krok historii (pisanie znak po znaku Chromium cofa po znaku) */
+    expect(await page.inputValue('#txt')).toBe(T + 'xyz');
+    await page.click('#bu');
+    expect(await page.inputValue('#txt')).toBe(T);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('txt');
+    await page.click('#br');
+    expect(await page.inputValue('#txt')).toBe(T + 'xyz');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('txt');
+    /* mapa nietknięta – przyciski nie poszły do undo/redo mapy */
+    expect(await page.evaluate(() => serialize(root))).toBe(map);
+  });
+
+  test('cofają i ponawiają czynność paska (usuń linię)', async ({ page }) => {
+    await setMd(page, '# R\n\n- a\n  - |b\n- c\n');
+    await btn(page, 'del').click();
+    expect(await state(page)).toBe('# R\n\n- a\n|- c\n');
+    await page.click('#bu');
+    expect(await page.inputValue('#txt')).toBe('# R\n\n- a\n  - b\n- c\n');
+    await page.click('#br');
+    expect(await page.inputValue('#txt')).toBe('# R\n\n- a\n- c\n');
+  });
+
+  test('po powrocie do mapy przyciski cofają mapę', async ({ page }) => {
+    await page.click('#bv');
+    await expect(page.locator('#txt')).toBeHidden();
+    const before = await page.evaluate(() => serialize(root));
+    await page.keyboard.press('Tab'); /* nowe dziecko */
+    await page.keyboard.type('nowy');
+    await page.keyboard.press('Enter');
+    const after = await page.evaluate(() => serialize(root));
+    expect(after).not.toBe(before);
+    await page.click('#bu');
+    expect(await page.evaluate(() => serialize(root))).toBe(before);
+    await page.click('#br');
+    expect(await page.evaluate(() => serialize(root))).toBe(after);
+  });
+});

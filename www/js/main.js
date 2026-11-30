@@ -14,8 +14,11 @@ const below = b => {
   return [r.left, r.bottom + 4];
 };
 $('bp').onclick = toggleSide;
-$('bu').onclick = undo;
-$('br').onclick = redo;
+$('bu').onclick = () => (tv ? mdHistory('undo') : undo());
+$('br').onclick = () => (tv ? mdHistory('redo') : redo());
+/* w widoku .md przycisk nie zabiera fokusu z tekstu (na telefonie klawiatura zostaje) */
+for (const id of /** @type {const} */ (['bu', 'br']))
+  $(id).addEventListener('mousedown', e => tv && e.preventDefault());
 $('bf').onclick = fitView;
 $('bz').onclick = () => actOf($('bz').dataset.act || 'foldall').f?.();
 $('bt').onclick = () => tv || toggleText();
