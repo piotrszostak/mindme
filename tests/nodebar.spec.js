@@ -195,7 +195,16 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     expect(await page.evaluate(() => tv)).toBe(true);
     await expect(pb(page)).toBeHidden(); // w widoku .md własny pasek
     await expect(bvt).toHaveText('');
-    await expect(bvt).toBeVisible(); // w .md lupy nie ma, przełącznik zostaje
+    await expect(bvt).toBeVisible();
+    // w .md lupa zostaje i otwiera szukanie w tekście zamiast palety
+    const sb = page.locator('#srBtn');
+    await expect(sb).toBeVisible();
+    await expect(sb).toHaveAttribute('aria-label', 'Szukaj w tekście (Ctrl+F)');
+    await sb.click();
+    await expect(page.locator('#mdFind')).toBeVisible();
+    await expect(page.locator('#srRes')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#mdFind')).toBeHidden();
     await expect(bvt).toHaveAttribute('aria-label', 'Wróć do mapy (Esc)');
     await expect(name).toHaveText('Środek.md'); // nazwa pliku także w widoku .md
     await bvt.click();

@@ -234,6 +234,10 @@ function bvtSync() {
   b.innerHTML = icon(tv ? 'map' : 'text'); /* sama ikona (2026-11-30) */
   b.dataset.tip = tv ? 'Wróć do mapy (Esc)' : 'Tekst Markdown (:text)';
   b.setAttribute('aria-label', b.dataset.tip);
+  /* lupa: w .md szukanie w tekście, na mapie paleta */
+  const sb = $('srBtn');
+  sb.dataset.tip = tv ? 'Szukaj w tekście (Ctrl+F)' : 'Szukaj w mapie lub wpisz polecenie (Ctrl+K)';
+  sb.setAttribute('aria-label', sb.dataset.tip);
 }
 /** opis stanu zapisu (kropka, dymek po stuknięciu w nazwę) */
 function saveDesc() {
