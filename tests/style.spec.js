@@ -284,7 +284,8 @@ test.describe('panel „Wygląd mapy”', () => {
     test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
     test('panel zajmuje cały ekran pod wyspami', async ({ page }) => {
       await page.evaluate(() => deselect());
-      await page.click('#pbar [data-pb="side"]'); // „Wygląd” na dolnym pasku (2026-11-30), „Aa” u góry tylko na komputerze
+      await page.click('#pbar [data-pb="menu"]'); // „Więcej” → „Wygląd mapy” (2026-11-30), „Aa” u góry tylko na komputerze
+      await page.click('#menu [data-act="side"]');
       await page.waitForTimeout(400);
       const b = await page.locator('#side').boundingBox(),
         tl = await page.locator('#tl').boundingBox();

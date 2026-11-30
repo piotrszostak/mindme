@@ -1642,7 +1642,7 @@ body.sr-off #top #srBtn {
   #pbar button {
     flex: 1;
     max-width: 76px;
-    min-width: 44px;
+    min-width: 0; /* 8 przycisków na 360 px (2026-11-30) */
     border: 0;
     background: transparent;
     color: inherit;
@@ -1666,15 +1666,6 @@ body.sr-off #top #srBtn {
   #pbar svg {
     width: 20px;
     height: 20px;
-  }
-  /* nazwa trybu: pionowy napis z boku */
-  #pbar .pk {
-    font-size: 11px;
-    color: color-mix(in srgb, var(--fg) 55%, transparent);
-    align-self: center;
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    padding: 0 2px;
   }
   /* przełącznik widoków przeszedł na dolny pasek („Widok”) */
   #views {
