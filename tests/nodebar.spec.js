@@ -186,17 +186,21 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     const bvt = page.locator('#bvt'),
       name = page.locator('#fnT');
     await expect(name).toHaveText('Środek.md'); // bez pliku: tytuł pierwszego korzenia
-    await expect(bvt).toHaveText('.md'); // na mapie – widok docelowy
+    await expect(bvt).toHaveText(''); // sama ikona widoku docelowego
+    await expect(bvt).toHaveAttribute('aria-label', 'Tekst Markdown (:text)');
     await expect(bvt.locator('svg.ic')).toHaveCount(1);
+    expect(await page.locator('#fn').evaluate(e => !e.closest('.island'))).toBe(true); // nazwa na tle mapy, poza wyspą
+    expect(await bvt.evaluate(e => e.closest('.island') === $('srBtn').closest('.island'))).toBe(true); // obok lupy
     await bvt.click();
     expect(await page.evaluate(() => tv)).toBe(true);
     await expect(pb(page)).toBeHidden(); // w widoku .md własny pasek
-    await expect(bvt).toHaveText('Mapa');
+    await expect(bvt).toHaveText('');
+    await expect(bvt).toBeVisible(); // w .md lupy nie ma, przełącznik zostaje
     await expect(bvt).toHaveAttribute('aria-label', 'Wróć do mapy (Esc)');
     await expect(name).toHaveText('Środek.md'); // nazwa pliku także w widoku .md
     await bvt.click();
     expect(await page.evaluate(() => tv)).toBe(false);
-    await expect(bvt).toHaveText('.md');
+    await expect(bvt).toHaveAttribute('aria-label', 'Tekst Markdown (:text)');
     await expect(pb(page)).toBeVisible();
     const l = await page.locator('#tl').boundingBox(),
       r = await page.locator('#tr').boundingBox();

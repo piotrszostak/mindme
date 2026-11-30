@@ -21,7 +21,7 @@ test.describe('górny pasek', () => {
   test('ikony z objaśnieniami („Aa” i podpisy widoków to napisy); operacje na węzłach w menu', async ({ page }) => {
     const btns = page.locator('#top button');
     await expect(btns).toHaveCount(11); // z „Wróć”, lupą pola szukania i przełącznikiem widoku (widać je tylko na telefonie)
-    const text = { bv: 'Mapa', bt: '.md', bp: 'Aa', bvt: '.md' }; // bvt – widok docelowy; nazwa pliku to napis obok (#fn)
+    const text = { bv: 'Mapa', bt: '.md', bp: 'Aa' }; // bvt – sama ikona; nazwa pliku to napis na tle mapy (#fn)
     for (const b of await btns.all()) {
       const id = await b.getAttribute('id');
       await expect(b.locator('svg.ic')).toHaveCount(id === 'bp' ? 0 : 1);
@@ -169,7 +169,7 @@ test.describe('pasek: kolejność', () => {
     page,
   }) => {
     const ids = await page.$$eval('#top button', bs => bs.map(b => b.id));
-    expect(ids).toEqual(['bm', 'bu', 'br', 'bvt', 'bf', 'bz', 'srBack', 'bv', 'bt', 'srBtn', 'bp']); // bvt, srBack, srBtn – telefon
+    expect(ids).toEqual(['bm', 'bu', 'br', 'bf', 'bz', 'srBack', 'bv', 'bt', 'bvt', 'srBtn', 'bp']); // srBack, bvt, srBtn – telefon
     await expect(page.locator('#fn')).toBeHidden(); // nazwa pliku z kropką zapisu – tylko telefon
     await expect(page.locator('#bs')).toHaveCount(0);
     const x = async id => (await page.locator('#' + id).boundingBox()).x;
