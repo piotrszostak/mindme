@@ -98,8 +98,8 @@ function mi(id, o) {
     ...o,
   };
 }
-/** jedno menu podręczne – zawsze dla zaznaczonego węzła @param {number} x @param {number} y @param {boolean} [touch] */
-function ctxMenu(x, y, touch) {
+/** jedno menu podręczne – zawsze dla zaznaczonego węzła @param {number} x @param {number} y @param {boolean} [touch] @param {boolean} [bar] z „Więcej” dolnego paska – dochodzi sekcja „Mapa” */
+function ctxMenu(x, y, touch, bar) {
   const f = S(),
     n = f && f.n,
     isRoot = !!f && f.p === root;
@@ -124,6 +124,14 @@ function ctxMenu(x, y, touch) {
       mi('link'),
       ...(n && relCount(n) ? [mi('unlink')] : []),
       mi('del'),
+      /* „Więcej” z dolnego paska telefonu: czynności mapy, których pasek nie ma (decyzja 2026-11-30) */
+      ...(bar
+        ? [
+            { head: 'Mapa' },
+            mi($('bz').dataset.act === 'unfoldall' ? 'unfoldall' : 'foldall', { off: $('bz').disabled }),
+            mi('side', { t: 'Wygląd mapy' }),
+          ]
+        : []),
     ],
     x,
     y,

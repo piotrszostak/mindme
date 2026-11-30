@@ -33,10 +33,14 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await expect(page.locator('#views')).toBeHidden();
     await page.evaluate(() => deselect());
     await expect(pb(page)).toHaveAttribute('data-mode', 'mapa');
-    expect(await ids(page)).toEqual(['new', 'fit', 'all', 'side', 'menu']); // 2026-11-30
+    const BAR = ['add', 'paste', 'edit', 'link', 'del', 'lay', 'fit', 'menu']; // jeden pasek z zaznaczeniem i bez (2026-11-30)
+    expect(await ids(page)).toEqual(BAR);
+    for (const id of ['edit', 'link', 'del']) await expect(pbBtn(page, id)).toBeDisabled();
+    for (const id of ['add', 'paste', 'lay', 'fit', 'menu']) await expect(pbBtn(page, id)).toBeEnabled();
     await select(page, 'Jeden');
     await expect(pb(page)).toHaveAttribute('data-mode', 'węzeł');
-    expect(await ids(page)).toEqual(['add', 'edit', 'link', 'paste', 'del', 'menu']); // bez „Zwiń” węzła
+    expect(await ids(page)).toEqual(BAR); // bez „Zwiń” węzła
+    for (const id of ['edit', 'link', 'del']) await expect(pbBtn(page, id)).toBeEnabled();
     await expect(pbBtn(page, 'add')).toContainText('Dodaj'); // podpis pod ikoną
     const h = (await page.locator('#sv').boundingBox()).height;
     await page.evaluate(() => startEdit(sel));
@@ -63,13 +67,17 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await expect(page.locator('#st')).toBeHidden();
   });
 
-  test('„Dodaj” otwiera nad paskiem menu Dziecko / Brat; oba dodają węzeł i edytują', async ({ page }) => {
+  test('„Dodaj” otwiera nad paskiem menu Korzeń / Dziecko / Brat; dodają węzeł i edytują', async ({ page }) => {
     await select(page, 'Dwa');
     await pbBtn(page, 'add').click();
     const top = (await pb(page).boundingBox()).y,
       m = await page.locator('#menu').boundingBox();
     expect(m.y + m.height).toBeLessThanOrEqual(top);
-    expect(await page.locator('#menu .mi span').allInnerTexts()).toEqual(['Dziecko', 'Brat']);
+    expect(await page.locator('#menu .mi span').allInnerTexts()).toEqual([
+      'Korzeń (nowa mapa obok)',
+      'Dziecko',
+      'Brat',
+    ]);
     await page.locator('#menu [data-act="child"]').click();
     expect(await page.evaluate(() => !!editing && S().p.text)).toBe('Dwa');
     await page.keyboard.type('nowe dziecko');
@@ -101,6 +109,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await select(page, 'Dwa');
     await expect(pbBtn(page, 'paste')).toBeEnabled();
     await pbBtn(page, 'paste').click();
+    await page.locator('#menu [data-act="pb-pchild"]').click(); // menu: jako korzeń / jako dziecko
     await expect.poll(() => page.evaluate(() => vis().filter(n => n.text === 'Trzy').length)).toBe(2);
     expect(await page.evaluate(() => S().p.text)).toBe('Dwa'); // wklejona gałąź jest dzieckiem „Dwa”
     await page.locator('#bu').click();
@@ -114,29 +123,66 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     expect(await page.evaluate(() => serialize(root))).toBe(before);
   });
 
-  test('tryb mapy: Dodaj korzeń, Dopasuj, Wygląd; „Zwiń wsz.” przełącza się na „Rozwiń wsz.”', async ({ page }) => {
+  test('Dodaj i Wklej – menu korzeń / dziecko; Układ; Dopasuj; Więcej → Mapa: Zwiń / Rozwiń wszystko, Wygląd', async ({
+    page,
+  }) => {
+    const m = id => page.locator(`#menu [data-act="${id}"]`);
     await page.evaluate(() => deselect());
-    const all = pbBtn(page, 'all');
-    await expect(all).toContainText('Zwiń wsz.');
-    await all.click();
-    expect(await page.evaluate(() => find(vis().find(n => n.text === 'Jeden').id).n.collapsed)).toBe(true);
-    await expect(all).toContainText('Rozwiń wsz.');
-    await expect(all).toHaveAttribute('aria-label', 'Rozwiń wszystko');
-    await all.click();
-    expect(await page.evaluate(() => vis().some(n => n.text === 'Dwa'))).toBe(true);
-    await expect(all).toContainText('Zwiń wsz.');
-    await page.evaluate(() => (tx = ty = 300));
-    await pbBtn(page, 'fit').click();
-    expect(await page.evaluate(() => tx !== 300 || ty !== 300)).toBe(true);
-    await expect(pbBtn(page, 'new')).toHaveText('Dodaj korzeń');
-    await pbBtn(page, 'new').click(); // nowy korzeń obok obecnego, od razu edycja
+    await pbBtn(page, 'add').click();
+    await expect(m('pb-root')).toBeEnabled();
+    for (const id of ['child', 'sib']) await expect(m(id)).toBeDisabled(); // bez zaznaczenia tylko korzeń
+    await m('pb-root').click(); // nowy korzeń obok obecnego, od razu edycja
     expect(await page.evaluate(() => !!editing && S().p === root && root.children.length)).toBe(2);
     await page.keyboard.type('Drugi');
     await page.keyboard.press('Enter');
     expect(await texts(page)).toMatch(/^# Środek\n[^]*- Trzy\n\n# Drugi\n+$/);
+    await select(page, 'Jeden');
+    await pbBtn(page, 'add').click();
+    for (const id of ['pb-root', 'child', 'sib']) await expect(m(id)).toBeEnabled();
+    await page.evaluate(() => closeMenu());
+    // Wklej: korzeń albo dziecko; bez zaznaczenia dziecko szare
+    await select(page, 'Trzy');
+    await page.evaluate(() => copy());
+    await pbBtn(page, 'paste').click();
+    await expect(m('pb-pchild')).toBeEnabled();
+    await m('pb-proot').click();
+    await expect.poll(() => page.evaluate(() => root.children.map(n => n.text))).toEqual(['Środek', 'Drugi', 'Trzy']);
     await page.evaluate(() => deselect());
-    await pbBtn(page, 'side').click();
+    await pbBtn(page, 'paste').click();
+    await expect(m('pb-pchild')).toBeDisabled();
+    await page.evaluate(() => closeMenu());
+    // Układ: menu z czterema układami, bieżący wyróżniony
+    await pbBtn(page, 'lay').click();
+    await expect(m('lay-right')).toHaveClass(/on/);
+    await m('lay-down').click();
+    expect(await page.evaluate(() => dir)).toBe('down');
+    // Dopasuj
+    await page.evaluate(() => (tx = ty = 300));
+    await pbBtn(page, 'fit').click();
+    expect(await page.evaluate(() => tx !== 300 || ty !== 300)).toBe(true);
+    // Więcej → Mapa: jeden przełącznik Zwiń / Rozwiń wszystko, Wygląd
+    await pbBtn(page, 'menu').click();
+    await expect(page.locator('#menu')).toContainText('Mapa');
+    await expect(m('foldall')).toBeVisible();
+    await m('foldall').click();
+    expect(await page.evaluate(() => find(vis().find(n => n.text === 'Jeden').id).n.collapsed)).toBe(true);
+    await pbBtn(page, 'menu').click();
+    await expect(m('foldall')).toHaveCount(0);
+    await m('unfoldall').click();
+    expect(await page.evaluate(() => vis().some(n => n.text === 'Dwa'))).toBe(true);
+    await pbBtn(page, 'menu').click();
+    await m('side').click();
     await expect(page.locator('#side')).toHaveClass(/open/);
+  });
+
+  test('8 przycisków mieści się na 360 px', async ({ page }) => {
+    const bar = await pb(page).boundingBox();
+    for (const b of await page.locator('#pbar button').all()) {
+      const r = await b.boundingBox();
+      expect(r.x).toBeGreaterThanOrEqual(bar.x);
+      expect(r.x + r.width).toBeLessThanOrEqual(bar.x + bar.width + 0.5);
+      expect(await b.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true); // podpis nie wystaje
+    }
   });
 
   test('„Połącz”: pasek w trybie „łączenie” z „Anuluj”; stuknięcie w węzeł łączy', async ({ page }) => {
@@ -167,7 +213,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
   test('„Więcej” otwiera menu podręczne nad paskiem (tam też Zwiń / Rozwiń węzła)', async ({ page }) => {
     await select(page, 'Jeden');
     await pbBtn(page, 'menu').click();
-    await expect(page.locator('#menu .mh')).toHaveText('Węzeł: Jeden');
+    await expect(page.locator('#menu .mh')).toHaveText(['Węzeł: Jeden', 'Mapa']);
     const top = (await pb(page).boundingBox()).y;
     const m = await page.locator('#menu').boundingBox();
     expect(m.y + m.height).toBeLessThanOrEqual(top);
@@ -311,7 +357,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
 
   test('otwarty panel wyglądu (cały ekran) chowa pasek', async ({ page }) => {
     await page.evaluate(() => deselect());
-    await pbBtn(page, 'side').click();
+    await page.evaluate(() => toggleSide());
     await expect(pb(page)).toBeHidden();
   });
 });

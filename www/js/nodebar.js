@@ -117,34 +117,30 @@ new MutationObserver(() => {
   placeNb();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 /* ---- telefon (≤ 600 px, tylko CSS decyduje, czy go widać): dolny pasek zależny od zaznaczenia (3.3 krok 6, układ 2026-11-30) ---- */
-/** tryb → [czynność z `ACT` albo własna, podpis]; nazwa trybu to pionowy napis z boku paska; w edycji pasek schowany (sama klawiatura) */
+/** tryb → [czynność z `ACT` albo własna, podpis]; w edycji pasek schowany (sama klawiatura) */
+const PB_BAR = /** @type {[string, string][]} */ ([
+  ['add', 'Dodaj'],
+  ['paste', 'Wklej'],
+  ['edit', 'Edytuj'],
+  ['link', 'Połącz'],
+  ['del', 'Usuń'],
+  ['lay', 'Układ'],
+  ['fit', 'Dopasuj'],
+  ['menu', 'Więcej'],
+]);
+/* jeden pasek z zaznaczeniem i bez (decyzja 2026-11-30, druga runda): czynności węzła bez zaznaczenia szare;
+   „Zwiń / Rozwiń wszystko” i „Wygląd” – w „Więcej”, sekcja „Mapa”; „Zwiń / Rozwiń” węzła i „Duplikuj” – w „Więcej” */
 const PB = {
-  /* przełącznik Mapa / .md jest u góry (`#bvt`); „all” – Zwiń / Rozwiń wszystko według mapy (jak `#bz` na komputerze) */
-  mapa: [
-    ['new', 'Dodaj korzeń'],
-    ['fit', 'Dopasuj'],
-    ['all', 'Zwiń wsz.'],
-    ['side', 'Wygląd'],
-    ['menu', 'Więcej'],
-  ],
-  /* „Zwiń / Rozwiń” węzła i „Duplikuj” – w „Więcej” (menu podręczne); Cofnij – na górnym pasku */
-  węzeł: [
-    ['add', 'Dodaj'],
-    ['edit', 'Edytuj'],
-    ['link', 'Połącz'],
-    ['paste', 'Wklej'],
-    ['del', 'Usuń'],
-    ['menu', 'Więcej'],
-  ],
+  mapa: PB_BAR,
+  węzeł: PB_BAR,
   edycja: [],
   łączenie: [['cancel', 'Anuluj']],
 };
 /** przyciski spoza `ACT` (albo z własnym działaniem): ikona i pełna nazwa */
 const PB_OWN = /** @type {Record<string, [string, string]>} */ ({
-  new: ['newmap', 'Dodaj korzeń (nowa mapa obok obecnych)'],
-  add: ['plus', 'Dodaj: dziecko albo brat'],
-  paste: ['paste', 'Wklej jako dziecko'],
-  all: ['fold', 'Zwiń wszystko'],
+  add: ['plus', 'Dodaj: korzeń, dziecko albo brat'],
+  paste: ['paste', 'Wklej jako korzeń albo dziecko'],
+  lay: ['lright', 'Układ mapy'],
   menu: ['more', 'Więcej czynności'],
   cancel: ['close', 'Anuluj łączenie'],
 });
@@ -157,14 +153,12 @@ function pbSync() {
   if (mode !== pbMode) {
     pbMode = mode;
     bar.dataset.mode = mode;
-    bar.innerHTML =
-      `<span class="pk" aria-hidden="true">${mode}</span>` +
-      PB[/** @type {keyof typeof PB} */ (mode)]
-        .map(([id, l]) => {
-          const [ic, t] = PB_OWN[id] || [actOf(id).ic || '', actOf(id).t];
-          return `<button type="button" data-pb="${id}" aria-label="${esc(t)}">${icon(ic)}<span>${l}</span></button>`;
-        })
-        .join('');
+    bar.innerHTML = PB[/** @type {keyof typeof PB} */ (mode)]
+      .map(([id, l]) => {
+        const [ic, t] = PB_OWN[id] || [actOf(id).ic || '', actOf(id).t];
+        return `<button type="button" data-pb="${id}" aria-label="${esc(t)}">${icon(ic)}<span>${l}</span></button>`;
+      })
+      .join('');
   }
   for (const b of bar.querySelectorAll('button')) {
     const id = b.dataset.pb || '';
@@ -172,29 +166,55 @@ function pbSync() {
     const a = actOf(id);
     b.disabled = !!(a.off && a.off());
   }
-  /* „Zwiń wsz.” / „Rozwiń wsz.” – ten sam stan co przełącznik `#bz` (bzSync liczy go wcześniej) */
-  const ab = bar.querySelector('[data-pb="all"]');
-  if (ab instanceof HTMLButtonElement) {
-    const bz = $('bz'),
-      un = bz.dataset.act === 'unfoldall';
-    ab.disabled = bz.disabled;
-    if (ab.dataset.act !== bz.dataset.act) {
-      ab.dataset.act = bz.dataset.act || 'foldall';
-      ab.innerHTML = icon(un ? 'unfold' : 'fold') + `<span>${un ? 'Rozwiń wsz.' : 'Zwiń wsz.'}</span>`;
-      ab.setAttribute('aria-label', un ? 'Rozwiń wszystko' : 'Zwiń wszystko');
-    }
+  /* ikona „Układ” – bieżący układ mapy */
+  const lb = bar.querySelector('[data-pb="lay"]');
+  if (lb instanceof HTMLElement && lb.dataset.dir !== dir) {
+    lb.dataset.dir = dir;
+    lb.querySelector('svg')?.replaceWith(document.createRange().createContextualFragment(icon(LAY[dir][0])));
   }
 }
-/** „Dodaj” z dolnego paska: małe menu Dziecko / Brat (decyzja 2026-11-30) @param {number} x @param {number} y */
+/** „Dodaj” z dolnego paska: menu Korzeń / Dziecko / Brat; bez zaznaczenia tylko korzeń (decyzja 2026-11-30)
+ * @param {number} x @param {number} y */
 function addMenu(x, y) {
   const f = S();
-  if (!f) return;
   openMenu(
-    [{ head: 'Dodaj' }, mi('child', { t: 'Dziecko' }), mi('sib', { t: f.p === root ? 'Brat (nowy korzeń)' : 'Brat' })],
+    [
+      { head: 'Dodaj' },
+      { id: 'pb-root', ic: 'newmap', t: 'Korzeń (nowa mapa obok)', f: () => addChild(root.id) },
+      mi('child', { t: 'Dziecko' }),
+      mi('sib', { t: f && f.p === root ? 'Brat (nowy korzeń)' : 'Brat', off: !f }),
+    ],
     x,
     y,
     true
   );
+}
+/** „Wklej” z dolnego paska: jako korzeń albo jako dziecko zaznaczonego (schowek systemowy jak w menu podręcznym)
+ * @param {number} x @param {number} y */
+function pasteMenu(x, y) {
+  const touch = document.documentElement.classList.contains('pt-touch') || matchMedia('(hover: none)').matches;
+  openMenu(
+    [
+      { head: 'Wklej' },
+      {
+        id: 'pb-proot',
+        ic: 'newmap',
+        t: 'Jako korzeń',
+        f: () => {
+          deselect();
+          pasteClip(true, touch);
+        },
+      },
+      { id: 'pb-pchild', ic: 'child', t: 'Jako dziecko', off: !S(), f: () => pasteClip(true, touch) },
+    ],
+    x,
+    y,
+    true
+  );
+}
+/** menu wyboru układu nad przyciskiem „Układ” @param {number} x @param {number} y */
+function layMenu(x, y) {
+  openMenu([{ head: 'Układ' }, ...Object.keys(LAY).map(d => mi('lay-' + d, { on: d === dir }))], x, y, true);
 }
 $('pbar').addEventListener('mousedown', e => e.preventDefault()); /* klik nie zabiera fokusu mapie */
 $('pbar').addEventListener('click', e => {
@@ -202,17 +222,10 @@ $('pbar').addEventListener('click', e => {
   if (!(b instanceof HTMLButtonElement) || b.disabled) return;
   const id = b.dataset.pb || '';
   if (id === 'add') return menuAbove(b, addMenu);
-  if (id === 'menu') return menuAbove(b, (x, y) => ctxMenu(x, y));
+  if (id === 'paste') return menuAbove(b, pasteMenu);
+  if (id === 'lay') return menuAbove(b, layMenu);
+  if (id === 'menu') return menuAbove(b, (x, y) => ctxMenu(x, y, true, true));
   if (id === 'cancel') return pickEnd(0);
-  if (id === 'all') return actOf(b.dataset.act || 'foldall').f?.();
-  /* „Nowa mapa” na pasku = nowy korzeń obok obecnych i od razu edycja (założenie z decyzji 2026-11-30; `:new` dalej zastępuje mapę) */
-  if (id === 'new') return addChild(root.id);
-  /* jak „Wklej jako dziecko” w menu podręcznym: schowek systemowy, bez dostępu na dotyku okienko „wklej tutaj” */
-  if (id === 'paste')
-    return void pasteClip(
-      true,
-      document.documentElement.classList.contains('pt-touch') || matchMedia('(hover: none)').matches
-    );
   actOf(id).f?.();
 });
 /** nazwa pliku na górnym pasku telefonu: otwarty plik, bez pliku tytuł pierwszego korzenia z „.md”, pusta mapa – „.md” */
