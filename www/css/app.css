@@ -1815,14 +1815,15 @@ body.md-find #txt {
     padding-top: calc(var(--topH) + 64px);
   }
 }
-/* wyróżnienie trafienia: warstwa pod przezroczystym tekstem, ten sam krój i zawijanie co #txt */
+/* warstwa pod polem .md: rysuje tekst (wyszarzone komentarze, wyróżnienie trafienia), pole ma przezroczyste litery;
+   ten sam krój i zawijanie co #txt */
 #mdHl {
   position: absolute;
   inset: 0;
   box-sizing: border-box;
   overflow: hidden;
   background: var(--bg);
-  color: transparent;
+  color: var(--fg);
   font:
     14px ui-monospace,
     monospace;
@@ -1830,14 +1831,23 @@ body.md-find #txt {
   overflow-wrap: break-word;
   display: none;
 }
-body.md-hl.v-md #mdHl {
+#mdHl .cm {
+  color: color-mix(in srgb, var(--fg) 45%, var(--bg));
+}
+body.v-md #mdHl {
   display: block;
 }
-body.md-hl #txt {
+body.v-md #txt {
   background: transparent;
+  color: transparent;
+  caret-color: var(--fg);
+}
+body.v-md #txt::selection {
+  color: transparent;
+  background: color-mix(in srgb, var(--acc) 30%, transparent);
 }
 #mdHl mark {
-  color: transparent;
+  color: inherit;
   background: color-mix(in srgb, var(--acc) 35%, transparent);
   border-radius: 2px;
 }
