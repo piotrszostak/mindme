@@ -56,8 +56,8 @@ test.describe('widok .md: pasek edycji', () => {
       'Nowy punkt listy',
       'Szukaj w tekście',
     ];
-    // „Widok” (przełącznik Mapa / .md) jest tylko na telefonie – na komputerze przełącznik stoi u góry
-    await expect(page.locator('#mdView')).toBeHidden();
+    // „Więcej” tylko na telefonie – na komputerze wszystkie czynności na pasku
+    await expect(page.locator('#mdMore')).toBeHidden();
     await expect(bar.locator('button:visible')).toHaveCount(names.length);
     await expect(bar.locator('button[data-md]')).toHaveCount(names.length);
     for (const [i, b] of (await bar.locator('button[data-md]').all()).entries()) {
@@ -314,7 +314,7 @@ test.describe('widok .md: miejsce paska', () => {
     });
   }
 
-  test('telefon 375 px: pasek na dole, przewijany w bok, tekst i pasek stanu nad nim', async ({ page }) => {
+  test('telefon 375 px: pasek na dole, tekst i pasek stanu nad nim', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
     const bar = await rect(page, '#mdBar'),
       txt = await rect(page, '#txt'),
@@ -324,8 +324,8 @@ test.describe('widok .md: miejsce paska', () => {
     expect(bar.width).toBe(375);
     expect(txt.y + txt.height).toBeLessThanOrEqual(bar.y + 1);
     expect(st.y + st.height).toBeLessThanOrEqual(bar.y + 1);
-    expect(await page.evaluate(() => $('mdBar').scrollWidth > $('mdBar').clientWidth)).toBe(true);
-    expect(await page.evaluate(() => getComputedStyle($('mdBar')).overflowX)).toBe('auto');
+    // wszystkie przyciski telefonu mieszczą się bez przewijania
+    expect(await page.evaluate(() => $('mdBar').scrollWidth <= $('mdBar').clientWidth)).toBe(true);
     // podpisy pod ikonami
     await expect(btn(page, 'del')).toContainText('Usuń');
     await page.keyboard.press('Control+f');
@@ -333,5 +333,118 @@ test.describe('widok .md: miejsce paska', () => {
       tr = await rect(page, '#tr');
     expect(f.y).toBeGreaterThanOrEqual(tr.y + tr.height);
     expect(f.x + f.width).toBeLessThanOrEqual(375);
+  });
+});
+
+test.describe('widok .md na telefonie: przyciski i „Więcej”', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+  });
+
+  test('kolejność: Wcięcie, Wysuń, W górę, W dół, Punkt, Usuń, Więcej; bez „Widok”, Wklej i Szukaj', async ({
+    page,
+  }) => {
+    const vis = await page.evaluate(() =>
+      [...$('mdBar').querySelectorAll('button')]
+        .filter(b => b.getBoundingClientRect().width > 0)
+        .sort((a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x)
+        .map(b => b.textContent)
+    );
+    expect(vis).toEqual(['Wcięcie', 'Wysuń', 'W górę', 'W dół', 'Punkt', 'Usuń', 'Więcej']);
+    await expect(page.locator('#mdBar')).not.toContainText('Widok');
+    await expect(page.locator('#mdView')).toHaveCount(0);
+    await expect(btn(page, 'paste')).toBeHidden();
+    await expect(btn(page, 'find')).toBeHidden();
+  });
+
+  test('„Więcej” → menu nad paskiem z Wklej i Szukaj w tekście; fokus zostaje w tekście', async ({ page }) => {
+    await setMd(page, '# R\n\n- a|\n');
+    await page.locator('#mdMore').click();
+    const m = page.locator('#menu');
+    await expect(m).toBeVisible();
+    await expect(m.locator('button')).toHaveText(['Wklej', 'Szukaj w tekście']);
+    const mb = await m.boundingBox(),
+      bar = await page.locator('#mdBar').boundingBox();
+    expect(mb.y + mb.height).toBeLessThanOrEqual(bar.y);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('txt');
+    // Wklej – tekst ze schowka w miejscu kursora
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { readText: () => Promise.resolve('X') },
+      })
+    );
+    await m.locator('[data-act="md-paste"]').click();
+    await expect(m).toBeHidden();
+    await expect.poll(() => state(page)).toBe('# R\n\n- aX|\n');
+    // Szukaj w tekście – pole szukania z fokusem
+    await page.locator('#mdMore').click();
+    await m.locator('[data-act="md-find"]').click();
+    await expect(page.locator('#mdFind')).toBeVisible();
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('mdQ');
+  });
+});
+
+/* klawiatura telefonu: widoczny obszar maleje (visualViewport) albo całe okno (interactive-widget=resizes-content) */
+test.describe('telefon: dolny pasek nad klawiaturą', () => {
+  const KB = 812 - 330;
+  test.beforeEach(async ({ page }) => {
+    // udawany visualViewport – przeglądarka bez resizes-content (np. Safari): klawiatura zmniejsza tylko widoczny obszar
+    await page.addInitScript(() => {
+      const v = Object.assign(new EventTarget(), { height: innerHeight, offsetTop: 0, scale: 1 });
+      Object.defineProperty(window, 'visualViewport', { get: () => v, configurable: true });
+    });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await open(page); // wspólny beforeEach otworzył stronę przed podmianą visualViewport
+    await page.evaluate(() => tv || toggleText()); // przełącznik widoku na telefonie jest gdzie indziej niż #bt
+    await expect(page.locator('#txt')).toBeVisible();
+  });
+  /** klawiatura zasłania `h` px od dołu */
+  const kb = (page, h) =>
+    page.evaluate(h => {
+      Object.assign(visualViewport, { height: innerHeight - h });
+      visualViewport.dispatchEvent(new Event('resize'));
+    }, h);
+  const bottom = async (page, sel) => {
+    const r = await page.locator(sel).boundingBox();
+    return r.y + r.height;
+  };
+
+  test('widok .md: #mdBar kończy się na dolnej krawędzi widocznego obszaru, tekst nad paskiem', async ({ page }) => {
+    await kb(page, KB);
+    expect(await bottom(page, '#mdBar')).toBeCloseTo(812 - KB, 0);
+    expect(await bottom(page, '#txt')).toBeLessThanOrEqual((await page.locator('#mdBar').boundingBox()).y + 1);
+    await kb(page, 0);
+    expect(await bottom(page, '#mdBar')).toBeCloseTo(812, 0);
+  });
+
+  test('mapa: #pbar kończy się na dolnej krawędzi widocznego obszaru, mapa nad paskiem', async ({ page }) => {
+    await page.keyboard.press('Escape'); // z widoku .md do mapy
+    await expect(page.locator('#pbar')).toBeVisible();
+    await kb(page, KB);
+    expect(await bottom(page, '#pbar')).toBeCloseTo(812 - KB, 0);
+    expect(await bottom(page, '#sv')).toBeLessThanOrEqual((await page.locator('#pbar').boundingBox()).y + 1);
+  });
+
+  test('powiększenie palcami (scale > 1) to nie klawiatura – pasek zostaje na dole', async ({ page }) => {
+    await page.evaluate(() => {
+      Object.assign(visualViewport, { height: innerHeight / 2, scale: 2 });
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+    expect(await bottom(page, '#mdBar')).toBeCloseTo(812, 0);
+  });
+
+  test('przeglądarka z resizes-content: okno maleje – paski dalej na dole okna', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 400 });
+    await page.evaluate(() => visualViewport.dispatchEvent(new Event('resize')));
+    expect(await bottom(page, '#mdBar')).toBeCloseTo(400, 0);
+    await page.keyboard.press('Escape');
+    expect(await bottom(page, '#pbar')).toBeCloseTo(400, 0);
+  });
+
+  test('meta viewport: interactive-widget=resizes-content', async ({ page }) => {
+    expect(await page.locator('meta[name="viewport"]').getAttribute('content')).toContain(
+      'interactive-widget=resizes-content'
+    );
   });
 });

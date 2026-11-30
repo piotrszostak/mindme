@@ -36,7 +36,7 @@ Mapa zapisuje się automatycznie w pamięci przeglądarki. _Zapisz_ (Ctrl+S) zap
 
 **Edycja w węźle:** Enter lub Esc zatwierdza, a kolejny Enter dodaje brata. Tab zatwierdza i dodaje dziecko. Ctrl+Enter wstawia nową linię w tekście węzła. Ctrl+. albo przycisk 😊 wstawia emoji.
 
-**Widok .md:** pasek nad tekstem (na telefonie na dole ekranu) działa na liniach z kursorem albo zaznaczeniem: Ctrl+Shift+K usuwa całą linię, Alt+↑ / Alt+↓ przenoszą ją w górę / w dół, Tab / Shift+Tab robią wcięcie / wysunięcie o 2 spacje, „Wklej” wstawia tekst ze schowka, Enter na linii listy dodaje nowy punkt (na pustym punkcie kończy listę), Ctrl+F szuka w tekście (Enter / Shift+Enter – następne / poprzednie trafienie). Ctrl+Z cofa każdą z tych zmian. Esc wraca do mapy, Ctrl+S zapisuje.
+**Widok .md:** pasek nad tekstem (na telefonie na dole ekranu, nad klawiaturą; „Wklej” i „Szukaj” są tam w „Więcej”) działa na liniach z kursorem albo zaznaczeniem: Ctrl+Shift+K usuwa całą linię, Alt+↑ / Alt+↓ przenoszą ją w górę / w dół, Tab / Shift+Tab robią wcięcie / wysunięcie o 2 spacje, „Wklej” wstawia tekst ze schowka, Enter na linii listy dodaje nowy punkt (na pustym punkcie kończy listę), Ctrl+F szuka w tekście (Enter / Shift+Enter – następne / poprzednie trafienie). Ctrl+Z cofa każdą z tych zmian. Esc wraca do mapy, Ctrl+S zapisuje.
 
 ### Klawiatura
 
@@ -71,7 +71,7 @@ Schowek: kopiowanie i wycinanie zapisują gałąź także w schowku systemowym j
 
 Gdy nic nie jest zaznaczone, Enter i wklejanie tworzą nową mapę (nowy korzeń).
 
-**Szukanie:** wszystko wpisuje się w pole „Szukaj w mapie lub wpisz polecenie…” na środku górnego paska (na telefonie – lupa obok „Aa”). Po Ctrl+F pole zostaje otwarte jak w przeglądarce: Enter i Shift+Enter przechodzą do następnego i poprzedniego trafienia, a Esc zamyka pole. Po `/` Enter szuka i zamyka pole jak w vim, a dalej działają `n` i `N`. Wielkość liter i polskie znaki nie mają znaczenia: „zolw” znajdzie „Żółw”, a „laka” – „łąka”. Trafienia widać od razu pod polem, a Alt+Enter otwiera listę wszystkich trafień: tekst węzła w jednym wierszu (linie złączone „ · ”) i drobna ścieżka od korzenia, np. „Mapa › Projekt”. Enter albo klik przechodzi do węzła (zwinięte gałęzie się rozwijają), Esc zamyka listę, a `n` / `N` idą dalej od wybranego trafienia.
+**Szukanie:** wszystko wpisuje się w pole „Szukaj w mapie lub wpisz polecenie…” na środku górnego paska (na telefonie – lupa w prawym górnym rogu). Po Ctrl+F pole zostaje otwarte jak w przeglądarce: Enter i Shift+Enter przechodzą do następnego i poprzedniego trafienia, a Esc zamyka pole. Po `/` Enter szuka i zamyka pole jak w vim, a dalej działają `n` i `N`. Wielkość liter i polskie znaki nie mają znaczenia: „zolw” znajdzie „Żółw”, a „laka” – „łąka”. Trafienia widać od razu pod polem, a Alt+Enter otwiera listę wszystkich trafień: tekst węzła w jednym wierszu (linie złączone „ · ”) i drobna ścieżka od korzenia, np. „Mapa › Projekt”. Enter albo klik przechodzi do węzła (zwinięte gałęzie się rozwijają), Esc zamyka listę, a `n` / `N` idą dalej od wybranego trafienia.
 
 **Paleta komend:** Ctrl+K (albo klik w pole u góry) otwiera to samo pole: puste pokazuje 5 ostatnio użytych poleceń i pozostałe ze skrótami, a wpisany tekst daje dwie grupy – „W mapie” (węzły) i „Czynności”. Po `:` pole przyjmuje komendy jak w vim (np. `:w`, `:layout down`). Wpisany tekst zawęża listę: słowa można podać w dowolnej kolejności, bez polskich znaków (np. „zw wsz” znajdzie „Zwiń wszystko”). Strzałki wybierają, Enter uruchamia, a Esc zamyka. Pasek stanu na dole tylko pokazuje tryb i komunikaty.
 
