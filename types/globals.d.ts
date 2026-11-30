@@ -314,7 +314,6 @@ interface Elements {
   bt: HTMLButtonElement;
   bp: HTMLButtonElement;
   mdBar: HTMLDivElement;
-  mdMore: HTMLButtonElement;
   mdHl: HTMLDivElement;
   mdFind: HTMLDivElement;
   mdQ: HTMLInputElement;

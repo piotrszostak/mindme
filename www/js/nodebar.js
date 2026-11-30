@@ -121,7 +121,7 @@ new MutationObserver(() => {
 const PB = {
   /* przełącznik Mapa / .md jest u góry (`#bvt`); „all” – Zwiń / Rozwiń wszystko według mapy (jak `#bz` na komputerze) */
   mapa: [
-    ['new', 'Nowa'],
+    ['new', 'Dodaj korzeń'],
     ['fit', 'Dopasuj'],
     ['all', 'Zwiń wsz.'],
     ['side', 'Wygląd'],
@@ -141,7 +141,7 @@ const PB = {
 };
 /** przyciski spoza `ACT` (albo z własnym działaniem): ikona i pełna nazwa */
 const PB_OWN = /** @type {Record<string, [string, string]>} */ ({
-  new: ['newmap', 'Nowa mapa (nowy korzeń)'],
+  new: ['newmap', 'Dodaj korzeń (nowa mapa obok obecnych)'],
   add: ['plus', 'Dodaj: dziecko albo brat'],
   paste: ['paste', 'Wklej jako dziecko'],
   all: ['fold', 'Zwiń wszystko'],

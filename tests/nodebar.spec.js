@@ -114,7 +114,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     expect(await page.evaluate(() => serialize(root))).toBe(before);
   });
 
-  test('tryb mapy: Nowa, Dopasuj, Wygląd; „Zwiń wsz.” przełącza się na „Rozwiń wsz.”', async ({ page }) => {
+  test('tryb mapy: Dodaj korzeń, Dopasuj, Wygląd; „Zwiń wsz.” przełącza się na „Rozwiń wsz.”', async ({ page }) => {
     await page.evaluate(() => deselect());
     const all = pbBtn(page, 'all');
     await expect(all).toContainText('Zwiń wsz.');
@@ -128,6 +128,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await page.evaluate(() => (tx = ty = 300));
     await pbBtn(page, 'fit').click();
     expect(await page.evaluate(() => tx !== 300 || ty !== 300)).toBe(true);
+    await expect(pbBtn(page, 'new')).toHaveText('Dodaj korzeń');
     await pbBtn(page, 'new').click(); // nowy korzeń obok obecnego, od razu edycja
     expect(await page.evaluate(() => !!editing && S().p === root && root.children.length)).toBe(2);
     await page.keyboard.type('Drugi');
