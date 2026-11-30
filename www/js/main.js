@@ -20,6 +20,7 @@ $('bf').onclick = fitView;
 $('bz').onclick = () => actOf($('bz').dataset.act || 'foldall').f?.();
 $('bt').onclick = () => tv || toggleText();
 $('bvt').onclick = () => toggleText();
+$('fn').onclick = () => toast(saveDesc()); /* nazwa i kropka zapisu: stuknięcie pokazuje stan zapisu */
 $('bv').onclick = () => tv && toggleText();
 $('bm').onclick = () => {
   const [x, y] = below($('bm'));
@@ -44,7 +45,8 @@ window.addEventListener('resize', () => {
   render();
 });
 render();
-info(selfTest() ? 'round-trip OK · ? = pomoc' : 'round-trip BŁĄD');
+const selfOk = selfTest();
+info(selfOk ? 'round-trip OK · ? = pomoc' : 'round-trip BŁĄD', selfOk); /* na telefonie tylko błąd */
 hint(
   matchMedia('(hover: none)').matches
     ? 'przytrzymaj – menu (na tle też odznacza) · stuknij 2× – edytuj'

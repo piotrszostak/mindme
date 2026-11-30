@@ -8,6 +8,8 @@ Otwarte sprawy, które nie są zadaniem w planie (`ROADMAP.md`) ani decyzją (`d
 
 ## Do sprawdzenia
 
+- **Układ telefonu 2026-11-30 na prawdziwym telefonie** (sprawdzone przez użytkownika, przeglądarka nieznana): pasek .md nad klawiaturą działa; edycja węzła bez paska – dobrze. Poprawki z tej rundy (górny pasek z nazwą i kropką zapisu, bez linii stanu, „Punkt” na początku i we wcięciu, zaznaczenie treści przy edycji na dotyku) – do ponownego sprawdzenia. Niesprawdzone: druga przeglądarka na Androidzie (Chrome / Firefox), Safari na iOS (tam pasek podnosi tylko zapas `--kb`).
+
 - **Etap 2 na prawdziwych urządzeniach** (2026-11-27, testy przechodzą w Chromium i Firefoksie): Ctrl+M („Przenieś do…”) w prawdziwym Firefoksie nie wycisza karty (testy widzą tylko, że strona dostaje klawisz); na telefonie przycisk „wszystkie” i lista trafień, „Przenieś do…” z menu po przytrzymaniu węzła (wysuwa się klawiatura), dymek podpowiedzi nie przeszkadza.
 - **Ochrona danych z A.7 w prawdziwych warunkach** (2026-11-27, testy przechodzą, w przeglądarce niesprawdzone): w Chrome otwarty plik w folderze Syncthinga zmieniony na drugim urządzeniu przy niezapisanych zmianach → pytanie; mapa otwarta w dwóch kartach (albo w karcie i w zainstalowanej aplikacji) → druga karta wczytuje zmiany sama. Service Worker przy bardzo słabym zasięgu: start z cache po ok. 3 s.
 - **Na telefonie:** wklejanie kilku linii przez „Wklej jako dziecko” dało spację, choć test zachowuje linie. Użytkownik uznał, że działa. Jeśli wróci: najpierw odświeżenie karty (podejrzenie: stary kod w karcie otwartej przed `3166f4b`).

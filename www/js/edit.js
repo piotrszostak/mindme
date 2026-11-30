@@ -29,6 +29,10 @@ function placeEd() {
   eb.style.left = Math.min(mw - bw - 4, (q.x + n.w) * k + tx + 6) + 'px';
   eb.style.top = q.y * k + ty - bw / 2 + 'px';
 } /* 2 px zapasu po prawej; przeglądarka potrafi przewinąć pole do kursora przed powiększeniem */
+/* czy ostatnie wejście to dotyk (pointerdown palcem), a nie mysz / klawisz – po rodzaju wskaźnika, nie szerokości ekranu */
+let edTouch = false;
+document.addEventListener('pointerdown', e => (edTouch = e.pointerType === 'touch'), true);
+document.addEventListener('keydown', () => (edTouch = false), true);
 /**
  * Edycja tekstu w węźle.
  * @param {number} id
@@ -58,8 +62,17 @@ function startEdit(id, isNew, back, blank) {
   edNl = (e.value.match(/\n/g) || []).length;
   e.style.display = 'block';
   e.focus({ preventScroll: true });
-  e.setSelectionRange(e.value.length, e.value.length);
+  /* dotyk + istniejący tekst: zaznacz całość, pisanie zastępuje (decyzja 2026-11-30); inaczej kursor na końcu */
+  const all = edTouch && !isNew && e.value !== '';
+  if (all) e.setSelectionRange(0, e.value.length);
+  else e.setSelectionRange(e.value.length, e.value.length);
   editing = { id, isNew, pre, old, back };
+  /* Android potrafi zwinąć zaznaczenie przy wysuwaniu klawiatury – raz jeszcze w następnej klatce, jeśli nic się nie zmieniło */
+  if (all)
+    requestAnimationFrame(() => {
+      if (editing && editing.id === id && document.activeElement === e && e.value === f.n.text)
+        e.setSelectionRange(0, e.value.length);
+    });
   placeEd();
   hint('Enter / Esc / klik obok – zatwierdź · Tab – zatwierdź i dodaj dziecko · Ctrl+Enter – nowa linia');
 }

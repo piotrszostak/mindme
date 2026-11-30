@@ -386,11 +386,13 @@ function redo() {
   restore(s);
   changed();
 }
-/** komunikat w pasku stanu @param {string} t */
-function info(t) {
+/** komunikat w pasku stanu, na telefonie (bez paska stanu) – dymek nad dolnym paskiem
+ * @param {string} t @param {boolean} [quiet] tylko w pasku stanu (np. licznik vim, wynik testu przy starcie) */
+function info(t, quiet) {
   const e = $('info');
   e.textContent = t;
   e.title = t; /* pełny tekst, gdy pasek go ucina */
+  if (!quiet) toast(t);
 }
 /** podpowiedź w pasku stanu @param {string} t */
 function hint(t) {

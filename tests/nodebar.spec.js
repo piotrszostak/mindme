@@ -49,14 +49,14 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await expect(pb(page)).toBeVisible();
   });
 
-  test('pasek na dole ekranu; mapa i pasek stanu kończą się nad nim', async ({ page }) => {
+  test('pasek na dole ekranu; mapa kończy się tuż nad nim (paska stanu na telefonie nie ma)', async ({ page }) => {
     const b = await pb(page).boundingBox(),
-      sv = await page.locator('#sv').boundingBox(),
-      st = await page.locator('#st').boundingBox();
+      sv = await page.locator('#sv').boundingBox();
     expect(b.y + b.height).toBeGreaterThan(735);
     expect(b.width).toBe(360);
     expect(sv.y + sv.height).toBeLessThanOrEqual(b.y + 1);
-    expect(st.y + st.height).toBeLessThanOrEqual(b.y + 1);
+    expect(sv.y + sv.height).toBeGreaterThan(b.y - 2); // mapa zajmuje miejsce po pasku stanu
+    await expect(page.locator('#st')).toBeHidden();
   });
 
   test('„Dodaj” otwiera nad paskiem menu Dziecko / Brat; oba dodają węzeł i edytują', async ({ page }) => {
@@ -139,6 +139,15 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await pbBtn(page, 'link').click();
     await expect(pb(page)).toHaveAttribute('data-mode', 'łączenie');
     expect(await ids(page)).toEqual(['cancel']);
+    /* bez paska stanu napis „wybierz węzeł docelowy” jest w dymku nad dolnym paskiem – do końca wybierania */
+    const toast = page.locator('#toast');
+    await expect(toast).toBeVisible();
+    await expect(toast).toContainText('węzeł docelowy dla „Dwa”');
+    expect((await toast.boundingBox()).y + (await toast.boundingBox()).height).toBeLessThanOrEqual(
+      (await pb(page).boundingBox()).y
+    );
+    await page.waitForTimeout(3600);
+    await expect(toast).toBeVisible(); // zwykły komunikat znika po 3 s, ten nie
     await pbBtn(page, 'cancel').click();
     await expect(pb(page)).toHaveAttribute('data-mode', 'węzeł');
     await pbBtn(page, 'link').click();
@@ -164,32 +173,95 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     expect((await page.locator('#menu').boundingBox()).y).toBeLessThan(top);
   });
 
-  test('górny pasek: ☰, przełącznik widoku z podpisem, Cofnij, Ponów, Szukaj; bez Dopasuj, Zwiń wszystko i „Aa”', async ({
+  test('górny pasek: ☰ | Cofnij, Ponów | nazwa pliku z kropką | przełącznik widoku | Szukaj; bez Dopasuj, Zwiń wszystko i „Aa”', async ({
     page,
   }) => {
     const shown = await page.$$eval('#top button', bs => bs.filter(b => b.offsetParent).map(b => b.id));
-    expect(shown).toEqual(['bm', 'bvt', 'bu', 'br', 'srBtn']);
-    const bvt = page.locator('#bvt');
-    await expect(bvt).toHaveText('Środek.md'); // bez pliku: tytuł pierwszego korzenia
+    expect(shown).toEqual(['bm', 'bu', 'br', 'bvt', 'srBtn']);
+    const x = async sel => (await page.locator(sel).boundingBox()).x;
+    const order = [];
+    for (const id of ['#bm', '#bu', '#br', '#fn', '#dot', '#bvt', '#srBtn']) order.push(await x(id));
+    expect([...order].sort((a, b) => a - b)).toEqual(order); // kolejność od lewej
+    expect(await x('#srBtn')).toBeGreaterThan(300); // Szukaj przy prawej krawędzi
+    const bvt = page.locator('#bvt'),
+      name = page.locator('#fnT');
+    await expect(name).toHaveText('Środek.md'); // bez pliku: tytuł pierwszego korzenia
+    await expect(bvt).toHaveText('.md'); // na mapie – widok docelowy
     await expect(bvt.locator('svg.ic')).toHaveCount(1);
     await bvt.click();
     expect(await page.evaluate(() => tv)).toBe(true);
     await expect(pb(page)).toBeHidden(); // w widoku .md własny pasek
     await expect(bvt).toHaveText('Mapa');
     await expect(bvt).toHaveAttribute('aria-label', 'Wróć do mapy (Esc)');
+    await expect(name).toHaveText('Środek.md'); // nazwa pliku także w widoku .md
     await bvt.click();
     expect(await page.evaluate(() => tv)).toBe(false);
-    await expect(bvt).toHaveText('Środek.md');
+    await expect(bvt).toHaveText('.md');
     await expect(pb(page)).toBeVisible();
     const l = await page.locator('#tl').boundingBox(),
       r = await page.locator('#tr').boundingBox();
     expect(l.x + l.width).toBeLessThan(r.x); // wyspy się nie nakładają
   });
 
-  test('przełącznik widoku pokazuje nazwę pliku; odświeża się po zmianie tytułu i pliku; długa obcięta', async ({
+  test('nazwa pliku to zwykły napis, nie przycisk; stuknięcie pokazuje stan zapisu', async ({ page }) => {
+    const fn = page.locator('#fn');
+    expect(await fn.evaluate(e => e.tagName)).toBe('SPAN');
+    expect(await fn.evaluate(e => !!e.closest('button') || e.querySelector('button') !== null)).toBe(false);
+    await expect(fn).not.toHaveAttribute('role', 'button');
+    await expect(fn).not.toHaveAttribute('tabindex', /.*/);
+    await expect(page.getByRole('button', { name: /Środek\.md/ })).toHaveCount(0);
+    await page.evaluate(() => info('', true));
+    await fn.click();
+    await expect(page.locator('#toast')).toBeVisible();
+    await expect(page.locator('#toast')).toHaveText(await page.locator('#dot').getAttribute('aria-label'));
+  });
+
+  test('kropka zapisu: zmiana mapy – czeka na zapis, po autozapisie – w przeglądarce, po zapisie do pliku – w pliku', async ({
     page,
   }) => {
-    const bvt = page.locator('#bvt'),
+    const dot = page.locator('#dot');
+    await expect(dot).toBeVisible();
+    await expect(dot).toHaveAttribute('role', 'img');
+    await page.evaluate(() => {
+      snap();
+      root.children[0].text = 'Plan';
+      changed();
+    });
+    await expect(dot).toHaveAttribute('data-k', 'dirty');
+    await expect(dot).toHaveAttribute('aria-label', 'Zmiany czekają na zapis…');
+    const ring = await dot.evaluate(e => getComputedStyle(e).backgroundColor);
+    await expect(dot).toHaveAttribute('data-k', 'local'); // autozapis po 500 ms
+    await expect(dot).toHaveAttribute('aria-label', /Zapisano w przeglądarce/);
+    await expect(page.locator('#fn')).toHaveAttribute('title', /Zapisano w przeglądarce/);
+    const blue = await dot.evaluate(e => getComputedStyle(e).backgroundColor);
+    expect(blue).not.toBe(ring);
+    await page.evaluate(() => {
+      const f = { lastModified: 0, text: async () => '' };
+      fh = /** @type {any} */ ({
+        name: 'Plan.md',
+        getFile: async () => f,
+        createWritable: async () => ({ write: async () => {}, close: async () => {} }),
+      });
+      lastMod = 0;
+      return save();
+    });
+    await expect(dot).toHaveAttribute('data-k', 'file');
+    await expect(dot).toHaveAttribute('aria-label', 'Zapisano w pliku Plan.md');
+    await expect(page.locator('#fnT')).toHaveText('Plan.md');
+    expect(await dot.evaluate(e => getComputedStyle(e).backgroundColor)).not.toBe(blue);
+    await page.evaluate(async () => {
+      dirty = true; // plik zmieniony na dysku przy niezapisanych zmianach – konflikt
+      const prev = askRes;
+      askRes = /** @type {any} */ (() => {}); // inne pytanie otwarte – bez okienka
+      await diskAsk({ t: '# Inny\n', mod: 10 });
+      askRes = prev;
+    });
+    await expect(dot).toHaveAttribute('data-k', 'err');
+    await expect(dot).toHaveAttribute('aria-label', 'Nie zapisano: plik zmieniony na dysku – Ctrl+S');
+  });
+
+  test('nazwa pliku odświeża się po zmianie tytułu i pliku; długa obcięta wielokropkiem', async ({ page }) => {
+    const bvt = page.locator('#fnT'),
       tl = page.locator('#tl'),
       tr = page.locator('#tr');
     await select(page, 'Środek');
@@ -203,8 +275,8 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
       render();
     });
     await expect(bvt).toHaveText('Bardzo długa nazwa pliku z notatkami o remoncie.md');
-    const v = bvt.locator('.vl');
-    expect(await v.evaluate(e => e.scrollWidth > e.clientWidth)).toBe(true); // wielokropek, nie szerszy przycisk
+    const v = bvt;
+    expect(await v.evaluate(e => e.scrollWidth > e.clientWidth)).toBe(true); // wielokropek, nie szerszy pasek
     expect(await v.evaluate(e => getComputedStyle(e).textOverflow)).toBe('ellipsis');
     const l = await tl.boundingBox(),
       r = await tr.boundingBox();
