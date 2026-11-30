@@ -7,6 +7,17 @@ let lastMod = 0;
 /** @type {string | null} autozapis, który ta karta ostatnio zapisała albo wczytała; inny w pamięci = zapis z innej karty */
 let lsLast = null;
 const DISK_Q = 'Plik zmieniono na dysku (np. Syncthing albo inny program), a mapa ma niezapisane zmiany.';
+/** stan zapisu (kropka zapisu na telefonie, 2026-11-30): `file` – zapisano w pliku, `local` – tylko w pamięci przeglądarki,
+ * `dirty` – zmiany czekają na zapis, `err` – nie zapisano (błąd, brak miejsca, zmiana na dysku albo w innej karcie)
+ * @typedef {'file' | 'local' | 'dirty' | 'err'} SaveK */
+/** @type {SaveK} */
+let saveK = 'local';
+/** stan zapisu: napis w pasku stanu i kropka przy nazwie pliku @param {SaveK} k @param {string} t */
+function saveMsg(k, t) {
+  saveK = k;
+  $('save').textContent = t;
+  dotSync();
+}
 /** @returns {Promise<void>} */
 async function autosave() {
   if (dnd) {
@@ -27,18 +38,15 @@ async function autosave() {
       await w.close();
       lastMod = (await fh.getFile()).lastModified;
     } catch (e) {
-      $('save').textContent = '⚠ błąd zapisu pliku';
+      saveMsg('err', '⚠ błąd zapisu pliku');
       return;
     }
   }
   if (toFile || (!fh && ls === 'ok')) dirty = false;
-  $('save').textContent = toFile
-    ? '✓ zapisano w pliku'
-    : ls === 'full'
-      ? '⚠ nie zapisano w przeglądarce – zapisz plik (Ctrl+S)'
-      : fhConflict
-        ? '⚠ plik zmieniony na dysku – Ctrl+S'
-        : '✓ zapisano lokalnie';
+  if (toFile) saveMsg('file', '✓ zapisano w pliku');
+  else if (ls === 'full') saveMsg('err', '⚠ nie zapisano w przeglądarce – zapisz plik (Ctrl+S)');
+  else if (fhConflict) saveMsg('err', '⚠ plik zmieniony na dysku – Ctrl+S');
+  else saveMsg('local', '✓ zapisano lokalnie');
 }
 /**
  * Autozapis w pamięci przeglądarki. Bez otwartego pliku to jedyna kopia mapy, więc zapis z innej karty
@@ -61,7 +69,7 @@ async function toStorage(md) {
         info('wczytano mapę z innej karty · Ctrl+Z przywraca twoją');
       }
       if (c !== 1) {
-        if (c < 0) $('save').textContent = '⚠ mapa zmieniona w innej karcie';
+        if (c < 0) saveMsg('err', '⚠ mapa zmieniona w innej karcie');
         return 'other';
       }
     }
@@ -102,7 +110,7 @@ async function diskAsk(c) {
     return;
   }
   fhConflict = true;
-  $('save').textContent = '⚠ plik zmieniony na dysku – Ctrl+S';
+  saveMsg('err', '⚠ plik zmieniony na dysku – Ctrl+S');
   if (askRes) return; /* inne pytanie otwarte – zapytamy przy Ctrl+S */
   const k = await ask(DISK_Q, ['Zapisz jako nowy plik', 'Wczytaj z dysku', 'Nadpisz plik']);
   if (k < 0 || !fh) return;
@@ -161,7 +169,7 @@ async function saveNew() {
     }
   }
   dl(new Blob([serialize(root)], { type: 'text/markdown' }), 'mapa.md');
-  $('save').textContent = '✓ pobrano mapa.md';
+  saveMsg('local', '✓ pobrano mapa.md');
 }
 /** forma słowa „linia” po liczbie @param {number} n @param {'linia' | 'linię'} one forma dla 1 */
 const lin = (n, one) => pl(n, one, 'linie', 'linii');

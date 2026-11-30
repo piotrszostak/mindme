@@ -21,7 +21,7 @@ test.describe('górny pasek', () => {
   test('ikony z objaśnieniami („Aa” i podpisy widoków to napisy); operacje na węzłach w menu', async ({ page }) => {
     const btns = page.locator('#top button');
     await expect(btns).toHaveCount(11); // z „Wróć”, lupą pola szukania i przełącznikiem widoku (widać je tylko na telefonie)
-    const text = { bv: 'Mapa', bt: '.md', bp: 'Aa', bvt: await page.evaluate(() => root.children[0].text + '.md') };
+    const text = { bv: 'Mapa', bt: '.md', bp: 'Aa', bvt: '.md' }; // bvt – widok docelowy; nazwa pliku to napis obok (#fn)
     for (const b of await btns.all()) {
       const id = await b.getAttribute('id');
       await expect(b.locator('svg.ic')).toHaveCount(id === 'bp' ? 0 : 1);
@@ -169,7 +169,8 @@ test.describe('pasek: kolejność', () => {
     page,
   }) => {
     const ids = await page.$$eval('#top button', bs => bs.map(b => b.id));
-    expect(ids).toEqual(['bm', 'bvt', 'bu', 'br', 'bf', 'bz', 'srBack', 'bv', 'bt', 'srBtn', 'bp']); // bvt, srBack, srBtn – telefon
+    expect(ids).toEqual(['bm', 'bu', 'br', 'bvt', 'bf', 'bz', 'srBack', 'bv', 'bt', 'srBtn', 'bp']); // bvt, srBack, srBtn – telefon
+    await expect(page.locator('#fn')).toBeHidden(); // nazwa pliku z kropką zapisu – tylko telefon
     await expect(page.locator('#bs')).toHaveCount(0);
     const x = async id => (await page.locator('#' + id).boundingBox()).x;
     const w = page.viewportSize().width;
@@ -228,27 +229,39 @@ test.describe('pasek stanu', () => {
     await expect(page.locator('#info')).toHaveAttribute('title', MSG);
   });
 
-  test('telefon: komunikat cały widoczny (osobny wiersz), a bez komunikatu wiersza nie ma', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 812 });
-    await page.evaluate(() => info(''));
-    const h0 = await page.$eval('#st', e => e.offsetHeight);
+  test('komputer: dymka komunikatów nie ma', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 700 });
     await show(page);
-    const [w, sw, sh, ch] = await page.$eval('#info', e => [
+    await expect(page.locator('#st')).toBeVisible();
+    await expect(page.locator('#toast')).toBeHidden();
+  });
+
+  test('telefon: paska stanu nie ma; komunikat cały w dymku nad dolnym paskiem, znika po 3 s', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(page.locator('#st')).toBeHidden();
+    const toast = page.locator('#toast');
+    await expect(toast).toBeHidden(); // wynik testu przy starcie – tylko w pasku stanu
+    await show(page);
+    await expect(toast).toBeVisible();
+    await expect(toast).toHaveText(MSG); // podpowiedź i stan zapisu nie trafiają do dymka
+    const [w, sw, sh, ch] = await page.$eval('#toast', e => [
       e.clientWidth,
       e.scrollWidth,
       e.scrollHeight,
       e.clientHeight,
     ]);
-    expect(w).toBeGreaterThan(300);
-    expect(w).toBeGreaterThanOrEqual(sw);
+    expect(w).toBeGreaterThanOrEqual(sw); // cały tekst, zawinięty
     expect(ch).toBeGreaterThanOrEqual(sh);
-    const mid = id => page.$eval(id, e => (r => r.top + r.height / 2)(e.getBoundingClientRect()));
-    /* tryb, podpowiedź i stan zapisu w jednym wierszu (środki wyrównane), komunikat pod nimi */
-    expect(Math.abs((await mid('#hint')) - (await mid('#mode')))).toBeLessThan(2);
-    expect(Math.abs((await mid('#save')) - (await mid('#mode')))).toBeLessThan(2);
-    expect(await mid('#info')).toBeGreaterThan((await mid('#mode')) + 10);
-    await page.evaluate(() => info(''));
-    expect(await page.$eval('#st', e => e.offsetHeight)).toBe(h0);
+    const t = await toast.boundingBox(),
+      pb = await page.locator('#pbar').boundingBox();
+    expect(t.x).toBeGreaterThanOrEqual(0);
+    expect(t.x + t.width).toBeLessThanOrEqual(375);
+    expect(t.y + t.height).toBeLessThanOrEqual(pb.y);
+    expect(await toast.evaluate(e => getComputedStyle(e).pointerEvents)).toBe('none'); // nie zasłania mapy
+    await expect(toast).toBeHidden({ timeout: 4500 });
+    await page.evaluate(() => info('7', true)); // licznik vim – bez dymka
+    await page.waitForTimeout(200);
+    await expect(toast).toBeHidden();
   });
 });
 

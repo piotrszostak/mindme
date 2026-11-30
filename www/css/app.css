@@ -150,8 +150,11 @@ button:disabled {
 #views button[aria-pressed='true'] {
   font-weight: 600;
 }
-/* przełącznik widoku z podpisem – tylko na telefonie (2026-11-30), na komputerze jest `#views` */
-#top #bvt {
+/* przełącznik widoku z podpisem, nazwa pliku z kropką zapisu i dymek komunikatów – tylko na telefonie (2026-11-30);
+   na komputerze są `#views` i pasek stanu */
+#top #bvt,
+#fn,
+#toast {
   display: none;
 }
 #bp {
@@ -291,20 +294,41 @@ svg {
   font-family: system-ui, sans-serif;
   font-size: 12px;
 }
-/* wąski ekran: komunikat w osobnym wierszu na całą szerokość, zawijany; pusty – wiersza nie ma */
+/* telefon (2026-11-30): bez paska stanu – stan zapisu pokazuje kropka przy nazwie pliku, komunikaty – dymek nad dolnym paskiem */
 @media (max-width: 600px) {
   #st {
-    flex-wrap: wrap;
-    row-gap: 4px;
-  }
-  #info {
-    order: 1;
-    flex-basis: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  #info:empty {
     display: none;
+  }
+  #toast {
+    display: block;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(var(--kb, 0px) + 60px + env(safe-area-inset-bottom, 0px) + 10px);
+    width: fit-content;
+    max-width: calc(100% - 24px);
+    margin: 0 auto;
+    box-sizing: border-box;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: var(--fg);
+    color: var(--bg);
+    box-shadow: 0 2px 10px #0004;
+    font-size: 14px;
+    line-height: 1.35;
+    text-align: center;
+    overflow-wrap: anywhere;
+    pointer-events: none; /* nie zasłania mapy ani paska */
+    z-index: 30;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.15s,
+      visibility 0.15s;
+  }
+  #toast.on {
+    opacity: 1;
+    visibility: visible;
   }
 }
 /* pomoc: na komputerze panel na dolnej połowie, na telefonie pełny ekran */
@@ -773,21 +797,62 @@ svg.dnd {
     padding: 0;
     width: 40px;
   }
-  /* układ 2026-11-30: u góry ☰, przełącznik widoku, Cofnij, Ponów, Szukaj; Dopasuj, Zwiń wszystko i Wygląd – na dolnym pasku */
+  /* układ 2026-11-30: u góry ☰, Cofnij, Ponów, nazwa pliku z kropką zapisu, przełącznik widoku, Szukaj;
+     Dopasuj, Zwiń wszystko i Wygląd – na dolnym pasku */
+  #tl {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-right: 6px;
+  }
+  #tl > button {
+    flex: none; /* przyciski pełnej wielkości – wolne miejsce oddaje tylko nazwa pliku */
+  }
   #top #bvt {
     display: inline-flex;
     align-items: center;
+    flex: none;
     width: auto;
     gap: 4px;
-    padding: 0 8px 0 4px;
+    padding: 0 6px 0 4px;
     font-size: 13px;
   }
-  /* nazwa pliku – długa obcięta wielokropkiem, pasek się nie rozpycha */
-  #top #bvt .vl {
-    max-width: min(32vw, 150px);
+  /* nazwa pliku: zwykły napis, zajmuje wolne miejsce, długa obcięta wielokropkiem; stuknięcie – opis stanu zapisu */
+  #fn {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 40px;
+    gap: 5px;
+    padding: 0 2px 0 4px;
+    font-size: 13px;
+    cursor: default;
+  }
+  #fnT {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* kropka zapisu: barwy o jasności pośredniej – kontrast co najmniej 3:1 na jasnym i ciemnym tle;
+     zmiany czekające na zapis – samo kółko (rozpoznawalne bez koloru) */
+  #dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: #3d7fe0; /* local – tylko w przeglądarce */
+  }
+  #dot[data-k='file'] {
+    background: #2e9e57;
+  }
+  #dot[data-k='dirty'] {
+    background: transparent;
+    border: 2px solid #c08400;
+  }
+  #dot[data-k='err'] {
+    background: #e5484d;
   }
   #top #bf,
   #top #bz,
@@ -1470,6 +1535,12 @@ body.srch #srK {
 body.sr-off #srW,
 body.sr-off #top #srBtn {
   display: none;
+}
+/* telefon: bez lupy prawa wyspa byłaby pustym kółkiem – górny pasek zostaje sam (pełna szerokość) */
+@media (max-width: 600px) {
+  body.sr-off #tr {
+    display: none;
+  }
 }
 
 /* ===== 3.4 – jeden „+” przy zaznaczonym węźle (pasek nad węzłem usunięty 2026-11-29); położenie ustawia nodebar.js ===== */

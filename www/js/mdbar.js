@@ -6,10 +6,10 @@
     `p` – miejsce na pasku telefonu (decyzja 2026-11-30), bez `p` – na telefonie w „Więcej” */
 const MDA = [
   { id: 'del', ic: 'delline', t: 'Usuń całą linię', k: 'Ctrl+Shift+K', l: 'Usuń', p: 6 },
-  { id: 'up', ic: 'up', t: 'Przenieś linię w górę', k: 'Alt+↑', l: 'W górę', p: 3 },
-  { id: 'down', ic: 'down', t: 'Przenieś linię w dół', k: 'Alt+↓', l: 'W dół', p: 4 },
-  { id: 'indent', ic: 'indent', t: 'Wcięcie', k: 'Tab', l: 'Wcięcie', d: '2 spacje', p: 1 },
-  { id: 'outdent', ic: 'outdent', t: 'Wysunięcie', k: 'Shift+Tab', l: 'Wysuń', p: 2 },
+  { id: 'up', ic: 'up', t: 'Przenieś linię w górę', k: 'Alt+↑', l: 'W górę', p: 4 },
+  { id: 'down', ic: 'down', t: 'Przenieś linię w dół', k: 'Alt+↓', l: 'W dół', p: 5 },
+  { id: 'indent', ic: 'indent', t: 'Wcięcie', k: 'Tab', l: 'Wcięcie', d: '2 spacje', p: 2 },
+  { id: 'outdent', ic: 'outdent', t: 'Wysunięcie', k: 'Shift+Tab', l: 'Wysuń', p: 3 },
   { id: 'paste', ic: 'paste', t: 'Wklej', k: 'Ctrl+V', l: 'Wklej', sep: true, d: 'ze schowka systemowego' },
   {
     id: 'item',
@@ -18,7 +18,7 @@ const MDA = [
     k: 'Enter',
     l: 'Punkt',
     d: 'Enter na linii listy, przycisk – pod bieżącą linią',
-    p: 5,
+    p: 1,
   },
   { id: 'find', ic: 'search', t: 'Szukaj w tekście', k: 'Ctrl+F', l: 'Szukaj', sep: true },
 ];
@@ -61,6 +61,19 @@ function mdLines(v, s, e) {
 }
 /** znak listy na początku linii: [całość, wcięcie, znak] @param {string} l */
 const listMark = l => l.match(/^(\s*)([-*+]) /);
+/** szerokość wcięcia (tab = 2 spacje, jak w `parse`) @param {string} l */
+const indW = l => (l.match(/^\s*/)?.[0] ?? '').replace(/\t/g, '  ').length;
+/**
+ * punkt listy, do którego należy linia i: ona sama albo punkt nad nią, gdy to dalszy ciąg jego tekstu
+ * (wcięta linia bez myślnika tuż pod punktem, jak w `parse`); -1 – linia poza listą
+ * @param {string[]} L @param {number} i
+ */
+function itemOf(L, i) {
+  if (listMark(L[i])) return i;
+  if (!L[i].trim() || !indW(L[i])) return -1;
+  for (let j = i - 1; j >= 0 && L[j].trim(); j--) if (listMark(L[j])) return indW(L[j]) < indW(L[i]) ? j : -1;
+  return -1;
+}
 
 /**
  * zmiana tekstu przez czynność: zastąp [from, to) tekstem `text`, potem zaznacz [s, e) (pozycje w nowym tekście);
@@ -108,10 +121,14 @@ function mdEdit(id, v, s, e) {
     return { from: st[a], to: end(b), text, s: map(s, s < e), e: map(e, false) };
   }
   if (id === 'item') {
-    const m = listMark(L[b]),
-      ins = '\n' + (m ? m[1] + m[2] : '-') + ' ',
-      p = end(b) + ins.length;
-    return { from: end(b), to: end(b), text: ins, s: p, e: p };
+    /* pod linią, a na punkcie z dalszym ciągiem tekstu – pod całym tekstem, żeby go nie przejął nowy punkt */
+    const j = itemOf(L, b),
+      m = j < 0 ? null : listMark(L[j]);
+    let k = b;
+    while (m && k + 1 < L.length && L[k + 1].trim() && !listMark(L[k + 1]) && indW(L[k + 1]) > indW(L[j])) k++;
+    const ins = '\n' + (m ? m[1] + m[2] : '-') + ' ',
+      p = end(k) + ins.length;
+    return { from: end(k), to: end(k), text: ins, s: p, e: p };
   }
   if (id === 'enter') {
     /* Enter na linii listy (kursor za znakiem listy): nowy punkt; na pustym punkcie – koniec listy */

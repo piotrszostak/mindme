@@ -306,6 +306,10 @@ interface Elements {
   bf: HTMLButtonElement;
   bz: HTMLButtonElement;
   bvt: HTMLButtonElement;
+  fn: HTMLSpanElement;
+  fnT: HTMLSpanElement;
+  dot: HTMLSpanElement;
+  toast: HTMLDivElement;
   bv: HTMLButtonElement;
   bt: HTMLButtonElement;
   bp: HTMLButtonElement;

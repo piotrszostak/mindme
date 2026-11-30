@@ -114,6 +114,56 @@ test.describe('dotyk', () => {
     await expect(menu(page)).toBeHidden();
   });
 
+  const edSel = page =>
+    page.evaluate(() => {
+      const e = /** @type {HTMLTextAreaElement} */ (document.getElementById('ed'));
+      return [e.selectionStart, e.selectionEnd, e.value.length];
+    });
+
+  test('podwójne stuknięcie istniejącego węzła → cała treść zaznaczona, pisanie ją zastępuje', async ({ page }) => {
+    await loadMap(page, MD);
+    const b = await box(page, 'Trzy');
+    await tap(page, b.cx, b.cy);
+    await tap(page, b.cx, b.cy);
+    await expect(page.locator('#ed')).toBeFocused();
+    expect(await edSel(page)).toEqual([0, 4, 4]);
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    expect(await edSel(page)).toEqual([0, 4, 4]); // ponowne zaznaczenie w następnej klatce niczego nie psuje
+    await page.keyboard.type('Cztery');
+    await page.keyboard.press('Escape');
+    expect(await texts(page)).toContain('- Cztery\n');
+    expect(await texts(page)).not.toContain('Trzy');
+  });
+
+  test('„Edytuj” z dolnego paska po dotyku → cała treść zaznaczona', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await loadMap(page, MD);
+    await page.evaluate(() => go(find(vis().find(n => n.text === 'Dwa').id).n.id));
+    const b = await page.locator('#pbar [data-pb="edit"]').boundingBox();
+    await touch(page, 'pointerdown', b.x + b.width / 2, b.y + b.height / 2);
+    await page.locator('#pbar [data-pb="edit"]').dispatchEvent('click');
+    await expect(page.locator('#ed')).toBeFocused();
+    expect(await edSel(page)).toEqual([0, 3, 3]);
+  });
+
+  test('dotyk, potem klawisz Spacja (klawiatura przy tablecie) → kursor na końcu', async ({ page }) => {
+    await loadMap(page, MD);
+    const b = await box(page, 'Trzy');
+    await tap(page, b.cx, b.cy);
+    await page.keyboard.press(' ');
+    await expect(page.locator('#ed')).toBeFocused();
+    expect(await edSel(page)).toEqual([4, 4, 4]);
+  });
+
+  test('nowy węzeł po dotyku → puste pole, nic do zaznaczenia', async ({ page }) => {
+    await loadMap(page, MD);
+    const b = await box(page, 'Trzy');
+    await tap(page, b.cx, b.cy);
+    await page.evaluate(() => addChild(sel));
+    await expect(page.locator('#ed')).toBeFocused();
+    expect(await edSel(page)).toEqual([0, 0, 0]);
+  });
+
   test('podwójne stuknięcie tła → to samo menu co PPM, dla zaznaczonego węzła', async ({ page }) => {
     await loadMap(page, MD);
     const b = await box(page, 'Dwa');

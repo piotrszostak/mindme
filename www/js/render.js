@@ -377,7 +377,7 @@ function centerSel(zoom) {
 function changed(keepView) {
   render(keepView);
   dirty = true;
-  $('save').textContent = '● zmiany…';
+  saveMsg('dirty', '● zmiany…');
   clearTimeout(timer);
   timer = setTimeout(autosave, 500);
 }

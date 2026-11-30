@@ -136,6 +136,36 @@ test.describe('widok .md: pasek edycji', () => {
     expect(await state(page)).toBe('# R\n- |\n');
   });
 
+  test('nowy punkt listy: wcięcie, zaznaczenie, dalszy ciąg tekstu, znaczniki, pusta linia, akapit', async ({
+    page,
+  }) => {
+    const item = async (from, to) => {
+      await setMd(page, from);
+      await btn(page, 'item').click();
+      expect(await state(page), JSON.stringify(from)).toBe(to);
+    };
+    // wcięty punkt – nowy w tym samym wcięciu i z tym samym znakiem listy
+    await item('# R\n\n- a\n    - |Szczegół\n- c\n', '# R\n\n- a\n    - Szczegół\n    - |\n- c\n');
+    await item('  * |x\n', '  * x\n  * |\n');
+    // kilka linii zaznaczonych – pod ostatnią, z jej wcięciem
+    await item('# R\n\n«- a\n    - b»\n- c\n', '# R\n\n- a\n    - b\n    - |\n- c\n');
+    // dalszy ciąg tekstu punktu (wcięta linia bez myślnika) – nowy punkt obok jego punktu, pod całym tekstem
+    await item(
+      '- a\n    - b\n      dalej|\n      jeszcze\n- c\n',
+      '- a\n    - b\n      dalej\n      jeszcze\n    - |\n- c\n'
+    );
+    await item('- |a\n  druga linia\n- c\n', '- a\n  druga linia\n- |\n- c\n');
+    // znaczniki na końcu linii (identyfikator, zwinięcie) nie przechodzą na nowy punkt
+    await item('- a <!--id:k3--> <!--c-->|\n  - b\n', '- a <!--id:k3--> <!--c-->\n- |\n  - b\n');
+    // pusta linia, akapit i wcięty tekst po pustej linii – punkt na poziomie głównym
+    await item('# R\n|\n- a\n', '# R\n\n- |\n- a\n');
+    await item('# R\n\nAkapit|\n', '# R\n\nAkapit\n- |\n');
+    await item('- a\n\n  tekst|\n', '- a\n\n  tekst\n- |\n');
+    // Ctrl+Z cofa wstawiony punkt
+    await page.keyboard.press('Control+z');
+    expect(await page.inputValue('#txt')).toBe('- a\n\n  tekst\n');
+  });
+
   test('Enter na linii listy: nowy punkt (dzieli linię); na pustym punkcie kończy listę; poza listą zwykła linia', async ({
     page,
   }) => {
@@ -314,24 +344,23 @@ test.describe('widok .md: miejsce paska', () => {
     });
   }
 
-  test('telefon 375 px: pasek na dole, tekst i pasek stanu nad nim', async ({ page }) => {
+  test('telefon 375 px: pasek na dole, tekst nad nim, bez paska stanu', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
     const bar = await rect(page, '#mdBar'),
-      txt = await rect(page, '#txt'),
-      st = await rect(page, '#st');
+      txt = await rect(page, '#txt');
     expect(bar.y + bar.height).toBeGreaterThan(735);
     expect(bar.x).toBe(0);
     expect(bar.width).toBe(375);
     expect(txt.y + txt.height).toBeLessThanOrEqual(bar.y + 1);
-    expect(st.y + st.height).toBeLessThanOrEqual(bar.y + 1);
+    await expect(page.locator('#st')).toBeHidden();
     // wszystkie przyciski telefonu mieszczą się bez przewijania
     expect(await page.evaluate(() => $('mdBar').scrollWidth <= $('mdBar').clientWidth)).toBe(true);
     // podpisy pod ikonami
     await expect(btn(page, 'del')).toContainText('Usuń');
     await page.keyboard.press('Control+f');
     const f = await rect(page, '#mdFind'),
-      tr = await rect(page, '#tr');
-    expect(f.y).toBeGreaterThanOrEqual(tr.y + tr.height);
+      tl = await rect(page, '#tl');
+    expect(f.y).toBeGreaterThanOrEqual(tl.y + tl.height);
     expect(f.x + f.width).toBeLessThanOrEqual(375);
   });
 });
@@ -341,7 +370,7 @@ test.describe('widok .md na telefonie: przyciski i „Więcej”', () => {
     await page.setViewportSize({ width: 375, height: 812 });
   });
 
-  test('kolejność: Wcięcie, Wysuń, W górę, W dół, Punkt, Usuń, Więcej; bez „Widok”, Wklej i Szukaj', async ({
+  test('kolejność: Punkt, Wcięcie, Wysuń, W górę, W dół, Usuń, Więcej; bez „Widok”, Wklej i Szukaj', async ({
     page,
   }) => {
     const vis = await page.evaluate(() =>
@@ -350,7 +379,7 @@ test.describe('widok .md na telefonie: przyciski i „Więcej”', () => {
         .sort((a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x)
         .map(b => b.textContent)
     );
-    expect(vis).toEqual(['Wcięcie', 'Wysuń', 'W górę', 'W dół', 'Punkt', 'Usuń', 'Więcej']);
+    expect(vis).toEqual(['Punkt', 'Wcięcie', 'Wysuń', 'W górę', 'W dół', 'Usuń', 'Więcej']);
     await expect(page.locator('#mdBar')).not.toContainText('Widok');
     await expect(page.locator('#mdView')).toHaveCount(0);
     await expect(btn(page, 'paste')).toBeHidden();

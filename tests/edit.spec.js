@@ -18,11 +18,22 @@ const {
 test.beforeEach(async ({ page }) => open(page));
 
 test.describe('edycja w węźle', () => {
+  test('Spacja na komputerze → kursor na końcu, bez zaznaczenia (zaznaczanie całości tylko po dotyku)', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    const b = await box(page, 'Dwa');
+    await page.mouse.click(b.cx, b.cy);
+    await page.keyboard.press(' ');
+    await expect(page.locator('#ed')).toBeFocused();
+    expect(await page.evaluate(() => [$('ed').selectionStart, $('ed').selectionEnd])).toEqual([3, 3]);
+  });
   test('dwuklik → pole edycji leży dokładnie na węźle, kursor na końcu', async ({ page }) => {
     await loadMap(page, MD);
     const b = await box(page, 'Dwa');
     await page.mouse.dblclick(b.cx, b.cy);
     await expect(page.locator('#ed')).toBeVisible();
+    expect(await page.evaluate(() => [$('ed').selectionStart, $('ed').selectionEnd])).toEqual([3, 3]);
     await expectEditorOver(page, 'Dwa');
     await page.keyboard.type(' i pół');
     await page.keyboard.press('Escape');

@@ -215,22 +215,54 @@ $('pbar').addEventListener('click', e => {
     );
   actOf(id).f?.();
 });
-/** nazwa na przełączniku widoku: otwarty plik, bez pliku tytuł pierwszego korzenia z „.md”, pusta mapa – „.md” */
+/** nazwa pliku na górnym pasku telefonu: otwarty plik, bez pliku tytuł pierwszego korzenia z „.md”, pusta mapa – „.md” */
 function bvtName() {
   if (fh && fh.name) return fh.name;
   const t = (root.children[0]?.text || '').trim();
   return t ? t + '.md' : '.md';
 }
-/** przełącznik widoku na górnym pasku telefonu (2026-11-30): na mapie ikona tekstu i nazwa pliku, w .md – „Mapa” */
+/** górny pasek telefonu (2026-11-30): nazwa pliku jako napis, a przełącznik widoku pokazuje widok docelowy –
+ * na mapie ikona tekstu i „.md”, w .md ikona mapy i „Mapa” */
 function bvtSync() {
+  const n = bvtName();
+  if ($('fnT').textContent !== n) $('fnT').textContent = n;
+  dotSync();
   const b = $('bvt'),
-    l = tv ? 'Mapa' : bvtName();
-  if (b.dataset.to === (tv ? 'map' : 'md') && b.dataset.lbl === l) return;
-  b.dataset.to = tv ? 'map' : 'md';
-  b.dataset.lbl = l;
-  b.innerHTML = icon(tv ? 'map' : 'text') + `<span class="vl">${esc(l)}</span>`;
-  b.dataset.tip = tv ? 'Wróć do mapy (Esc)' : `Tekst Markdown: ${l} (:text)`;
+    to = tv ? 'map' : 'md';
+  if (b.dataset.to === to) return;
+  b.dataset.to = to;
+  b.innerHTML = icon(tv ? 'map' : 'text') + `<span class="vl">${tv ? 'Mapa' : '.md'}</span>`;
+  b.dataset.tip = tv ? 'Wróć do mapy (Esc)' : 'Tekst Markdown (:text)';
   b.setAttribute('aria-label', b.dataset.tip);
+}
+/** opis stanu zapisu (kropka, dymek po stuknięciu w nazwę) */
+function saveDesc() {
+  if (saveK === 'file') return 'Zapisano w pliku ' + bvtName();
+  if (saveK === 'dirty') return 'Zmiany czekają na zapis…';
+  if (saveK === 'err') return 'Nie zapisano: ' + $('save').textContent.replace(/^⚠\s*/, '');
+  return fh
+    ? 'Zapisano tylko w przeglądarce – plik czeka na zapis (☰ → Zapisz)'
+    : 'Zapisano w przeglądarce, bez pliku (☰ → Zapisz tworzy plik)';
+}
+/** kropka zapisu przy nazwie pliku: kolor według stanu (`saveK`), opis w objaśnieniu */
+function dotSync() {
+  const d = $('dot'),
+    t = saveDesc();
+  d.dataset.k = saveK;
+  if (d.getAttribute('aria-label') === t) return;
+  d.setAttribute('aria-label', t);
+  $('fn').title = t;
+}
+/** komunikat na telefonie (2026-11-30, bez paska stanu): dymek nad dolnym paskiem na 3 s, podczas łączenia do końca wybierania */
+let toastT = 0;
+/** @param {string} t pusty – chowa dymek */
+function toast(t) {
+  const e = $('toast');
+  clearTimeout(toastT);
+  e.textContent = t;
+  e.classList.toggle('on', !!t);
+  const hide = () => (pick ? (toastT = setTimeout(hide, 500)) : e.classList.remove('on'));
+  if (t) toastT = setTimeout(hide, 3000);
 }
 
 /**

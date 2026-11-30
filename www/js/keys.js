@@ -103,12 +103,12 @@ function normal(ev) {
   }
   if (/^[0-9]$/.test(c) && (c !== '0' || cnt)) {
     cnt = cnt * 10 + +c;
-    info(cnt + '');
+    info(cnt + '', true); /* licznik vim – tylko w pasku stanu */
     return;
   }
   if (c === 'Escape' && cnt && !pend) {
     cnt = 0; /* Esc po liczniku tylko go kasuje (jak po prefiksie) – nie odznacza */
-    return info('');
+    return info('', true);
   }
   const n = cnt || 1,
     f = S();
