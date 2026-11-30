@@ -157,6 +157,24 @@ button:disabled {
 #toast {
   display: none;
 }
+/* podgląd .md (decyzja 2026-11-30): przycisk tylko w widoku .md; włączony – tekst bez znaczników, tylko do czytania */
+#top #bmc {
+  display: none;
+}
+body.v-md #top #bmc {
+  display: grid;
+}
+#bmc[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--acc) 22%, transparent);
+  color: var(--acc);
+}
+body.md-pv #txt {
+  visibility: hidden;
+}
+body.md-pv #mdHl {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
 #bp {
   width: 40px;
   font:
@@ -1832,7 +1850,7 @@ body.md-find #txt {
   display: none;
 }
 #mdHl .cm {
-  color: color-mix(in srgb, var(--fg) 45%, var(--bg));
+  color: color-mix(in srgb, var(--fg) 30%, var(--bg));
 }
 body.v-md #mdHl {
   display: block;
