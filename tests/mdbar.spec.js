@@ -462,3 +462,27 @@ test.describe('telefon: dolny pasek nad klawiaturą', () => {
     );
   });
 });
+
+test.describe('czytelność (decyzja 2026-11-30, krok 1)', () => {
+  test('komentarze <!--…--> wyszarzone, zwykły tekst nie; warstwa nadąża za pisaniem', async ({ page }) => {
+    await setMd(page, '# R\n<!--layout:down-->\n\n- a <!--id:k1--> <!--rel:k2-->\n- \\<!--tekst-->\n- c|\n');
+    const cm = page.locator('#mdHl .cm');
+    await expect(cm).toHaveText(['<!--layout:down-->', '<!--id:k1-->', '<!--rel:k2-->']); // `\<!--` to tekst węzła
+    const col = loc => loc.evaluate(e => getComputedStyle(e).color);
+    expect(await col(cm.first())).not.toBe(await col(page.locator('#mdHl')));
+    // tekst rysuje warstwa pod polem, pole ma przezroczyste litery i widoczny kursor
+    expect(await col(page.locator('#txt'))).toBe('rgba(0, 0, 0, 0)');
+    await expect(page.locator('#mdHl')).toBeVisible();
+    // komentarz w tym samym miejscu co w polu: druga linia
+    const b = await cm.first().boundingBox(),
+      lh = await page.evaluate(() => parseFloat(getComputedStyle($('txt')).lineHeight) || 17),
+      top = await page.evaluate(
+        () => $('txt').getBoundingClientRect().top + parseFloat(getComputedStyle($('txt')).paddingTop)
+      );
+    expect(Math.abs(b.y - (top + lh))).toBeLessThan(lh / 2);
+    await page.keyboard.type(' <!--c-->');
+    await expect(cm).toHaveCount(4);
+    await page.click('[data-md="del"]'); // czynność paska (execCommand) też odświeża warstwę
+    await expect(cm).toHaveCount(3);
+  });
+});

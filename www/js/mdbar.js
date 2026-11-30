@@ -228,6 +228,7 @@ function mdFindOpen() {
   if (sel && !sel.includes('\n')) q.value = sel;
   $('mdFind').hidden = false;
   document.body.classList.add('md-find');
+  mdMark(); /* pole szukania zmienia górny odstęp tekstu */
   q.focus();
   q.select();
   if (q.value) mdSearch(0);
@@ -265,22 +266,44 @@ function mdSearch(d) {
   q.focus({ preventScroll: true });
   mdMark([a, b]);
 }
+/** bieżące wyróżnione trafienie szukania (null – brak) @type {[number, number] | null} */
+let mdHlAt = null;
 /**
- * wyróżnienie trafienia pod tekstem – zaznaczenia w polu bez fokusu przeglądarka nie pokazuje (fokus jest w polu
- * szukania); warstwa `#mdHl` ma ten sam krój, odstępy i zawijanie co `#txt`, a tekst – przezroczysty
- * @param {[number, number] | null} h
+ * warstwa `#mdHl` pod polem `#txt` (pole ma przezroczyste litery): ten sam krój, odstępy i zawijanie, rysuje tekst
+ * z wyszarzonymi komentarzami `<!--…-->` (decyzja 2026-11-30 „Czytelność pliku .md”) i wyróżnienie trafienia –
+ * zaznaczenia w polu bez fokusu przeglądarka nie pokazuje (fokus jest w polu szukania)
+ * @param {[number, number] | null} [h] trafienie; bez argumentu – to samo co ostatnio
  */
 function mdMark(h) {
+  if (h !== undefined) mdHlAt = h;
   const d = $('mdHl'),
     t = $('txt');
-  document.body.classList.toggle('md-hl', !!h);
-  if (!h) return void (d.textContent = '');
+  document.body.classList.toggle('md-hl', !!mdHlAt);
+  if (!tv) return void (d.textContent = '');
   const v = t.value,
-    esc = (/** @type {string} */ x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    a = mdHlAt ? mdHlAt[0] : -1,
+    b = mdHlAt ? mdHlAt[1] : -1;
   d.style.padding = getComputedStyle(t).padding;
   d.style.paddingRight = parseFloat(getComputedStyle(t).paddingRight) + t.offsetWidth - t.clientWidth + 'px';
-  d.innerHTML = `${esc(v.slice(0, h[0]))}<mark>${esc(v.slice(h[0], h[1]))}</mark>${esc(v.slice(h[1]))}\n`;
+  d.innerHTML =
+    mdPaint(v.slice(0, a < 0 ? v.length : a)) +
+    (a < 0 ? '' : `<mark>${mdPaint(v.slice(a, b))}</mark>${mdPaint(v.slice(b))}`) +
+    '\n';
   d.scrollTop = t.scrollTop;
+}
+/** komentarz HTML; `\<!--` na początku tekstu węzła to zwykły tekst (zasada 0.18) */
+const MD_CM = /(?<!\\)<!--[\s\S]*?-->/g;
+/** HTML warstwy dla kawałka tekstu: komentarze w `.cm`
+ * (kawałek przycięty przez trafienie szukania może rozciąć komentarz – wtedy ta część bez szarości) @param {string} x */
+function mdPaint(x) {
+  const esc = (/** @type {string} */ y) => y.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  let o = '',
+    i = 0;
+  for (const m of x.matchAll(MD_CM)) {
+    o += esc(x.slice(i, m.index)) + `<span class="cm">${esc(m[0])}</span>`;
+    i = (m.index || 0) + m[0].length;
+  }
+  return o + esc(x.slice(i));
 }
 
 /* ---- budowa paska i pola szukania ---- */
@@ -335,11 +358,12 @@ function mdView() {
   srAvail(!tv);
   if (tv) mdPlace();
   else mdFindClose(false);
+  mdMark(null);
 }
 window.addEventListener('resize', () => {
   if (!tv) return;
   mdPlace();
-  if (document.body.classList.contains('md-hl') && mdHits[mdHi]) mdMark(mdHits[mdHi]);
+  mdMark();
 });
 
 /* ---- klawiatura telefonu (decyzja 2026-11-30): dolny pasek (#pbar, #mdBar) stoi nad nią ----
