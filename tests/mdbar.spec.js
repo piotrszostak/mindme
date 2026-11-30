@@ -348,9 +348,10 @@ test.describe('widok .md: miejsce paska', () => {
     await page.setViewportSize({ width: 375, height: 740 });
     const bar = await rect(page, '#mdBar'),
       txt = await rect(page, '#txt');
-    expect(bar.y + bar.height).toBeGreaterThan(735);
-    expect(bar.x).toBe(0);
-    expect(bar.width).toBe(375);
+    // wyspa jak górne: 6 px od krawędzi ekranu
+    expect(bar.y + bar.height).toBeCloseTo(740 - 6, 0);
+    expect(bar.x).toBeCloseTo(6, 0);
+    expect(bar.width).toBeCloseTo(375 - 12, 0);
     expect(txt.y + txt.height).toBeLessThanOrEqual(bar.y + 1);
     await expect(page.locator('#st')).toBeHidden();
     // wszystkie przyciski telefonu mieszczą się bez przewijania
@@ -416,7 +417,8 @@ test.describe('widok .md na telefonie: przyciski i „Więcej”', () => {
 
 /* klawiatura telefonu: widoczny obszar maleje (visualViewport) albo całe okno (interactive-widget=resizes-content) */
 test.describe('telefon: dolny pasek nad klawiaturą', () => {
-  const KB = 812 - 330;
+  const KB = 812 - 330,
+    GAP = 6; /* pasek – wyspa 6 px nad dolną krawędzią widocznego obszaru */
   test.beforeEach(async ({ page }) => {
     // udawany visualViewport – przeglądarka bez resizes-content (np. Safari): klawiatura zmniejsza tylko widoczny obszar
     await page.addInitScript(() => {
@@ -439,19 +441,19 @@ test.describe('telefon: dolny pasek nad klawiaturą', () => {
     return r.y + r.height;
   };
 
-  test('widok .md: #mdBar kończy się na dolnej krawędzi widocznego obszaru, tekst nad paskiem', async ({ page }) => {
+  test('widok .md: #mdBar 6 px nad dolną krawędzią widocznego obszaru, tekst nad paskiem', async ({ page }) => {
     await kb(page, KB);
-    expect(await bottom(page, '#mdBar')).toBeCloseTo(812 - KB, 0);
+    expect(await bottom(page, '#mdBar')).toBeCloseTo(812 - KB - GAP, 0);
     expect(await bottom(page, '#txt')).toBeLessThanOrEqual((await page.locator('#mdBar').boundingBox()).y + 1);
     await kb(page, 0);
-    expect(await bottom(page, '#mdBar')).toBeCloseTo(812, 0);
+    expect(await bottom(page, '#mdBar')).toBeCloseTo(812 - GAP, 0);
   });
 
-  test('mapa: #pbar kończy się na dolnej krawędzi widocznego obszaru, mapa nad paskiem', async ({ page }) => {
+  test('mapa: #pbar 6 px nad dolną krawędzią widocznego obszaru, mapa nad paskiem', async ({ page }) => {
     await page.keyboard.press('Escape'); // z widoku .md do mapy
     await expect(page.locator('#pbar')).toBeVisible();
     await kb(page, KB);
-    expect(await bottom(page, '#pbar')).toBeCloseTo(812 - KB, 0);
+    expect(await bottom(page, '#pbar')).toBeCloseTo(812 - KB - GAP, 0);
     expect(await bottom(page, '#sv')).toBeLessThanOrEqual((await page.locator('#pbar').boundingBox()).y + 1);
   });
 
@@ -460,15 +462,15 @@ test.describe('telefon: dolny pasek nad klawiaturą', () => {
       Object.assign(visualViewport, { height: innerHeight / 2, scale: 2 });
       visualViewport.dispatchEvent(new Event('resize'));
     });
-    expect(await bottom(page, '#mdBar')).toBeCloseTo(812, 0);
+    expect(await bottom(page, '#mdBar')).toBeCloseTo(812 - GAP, 0);
   });
 
   test('przeglądarka z resizes-content: okno maleje – paski dalej na dole okna', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 400 });
     await page.evaluate(() => visualViewport.dispatchEvent(new Event('resize')));
-    expect(await bottom(page, '#mdBar')).toBeCloseTo(400, 0);
+    expect(await bottom(page, '#mdBar')).toBeCloseTo(400 - GAP, 0);
     await page.keyboard.press('Escape');
-    expect(await bottom(page, '#pbar')).toBeCloseTo(400, 0);
+    expect(await bottom(page, '#pbar')).toBeCloseTo(400 - GAP, 0);
   });
 
   test('meta viewport: interactive-widget=resizes-content', async ({ page }) => {

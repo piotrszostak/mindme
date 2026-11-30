@@ -49,11 +49,15 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await expect(pb(page)).toBeVisible();
   });
 
-  test('pasek na dole ekranu; mapa kończy się tuż nad nim (paska stanu na telefonie nie ma)', async ({ page }) => {
+  test('pasek – wyspa na dole ekranu; mapa kończy się tuż nad nim (paska stanu na telefonie nie ma)', async ({
+    page,
+  }) => {
     const b = await pb(page).boundingBox(),
       sv = await page.locator('#sv').boundingBox();
-    expect(b.y + b.height).toBeGreaterThan(735);
-    expect(b.width).toBe(360);
+    // wyspa jak górne: 6 px od krawędzi ekranu z każdej strony
+    expect(b.y + b.height).toBeCloseTo(page.viewportSize().height - 6, 0);
+    expect(b.x).toBeCloseTo(6, 0);
+    expect(b.width).toBeCloseTo(360 - 12, 0);
     expect(sv.y + sv.height).toBeLessThanOrEqual(b.y + 1);
     expect(sv.y + sv.height).toBeGreaterThan(b.y - 2); // mapa zajmuje miejsce po pasku stanu
     await expect(page.locator('#st')).toBeHidden();
