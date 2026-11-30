@@ -283,16 +283,19 @@ test.describe('panel „Wygląd mapy”', () => {
   test.describe('telefon', () => {
     test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
     test('panel zajmuje cały ekran pod wyspami', async ({ page }) => {
-      await page.click('#bp');
+      await page.evaluate(() => deselect());
+      await page.click('#pbar [data-pb="side"]'); // „Wygląd” na dolnym pasku (2026-11-30), „Aa” u góry tylko na komputerze
       await page.waitForTimeout(400);
       const b = await page.locator('#side').boundingBox(),
         tl = await page.locator('#tl').boundingBox();
       expect(b.x).toBeCloseTo(0, 0);
       expect(b.width).toBeCloseTo(390, 0);
       expect(b.y).toBeGreaterThanOrEqual(tl.y + tl.height);
-      await expect(page.locator('#bp')).toBeVisible(); // „Aa” zamyka panel
       const sb = await page.locator('#side .sb').evaluate(e => e.scrollWidth <= e.clientWidth);
       expect(sb).toBe(true); // nic nie wystaje w bok
+      await page.click('#sx'); // × zamyka panel
+      await expect(page.locator('#side')).not.toHaveClass(/open/);
+      await expect(page.locator('#pbar')).toBeVisible();
     });
   });
 });

@@ -116,33 +116,36 @@ new MutationObserver(() => {
   nbMeasure();
   placeNb();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-/* ---- telefon (≤ 600 px, tylko CSS decyduje, czy go widać): dolny pasek zależny od zaznaczenia (3.3 krok 6) ---- */
-/** tryb → [czynność z `ACT` albo własna, podpis]; nazwa trybu to pionowy napis z boku paska */
+/* ---- telefon (≤ 600 px, tylko CSS decyduje, czy go widać): dolny pasek zależny od zaznaczenia (3.3 krok 6, układ 2026-11-30) ---- */
+/** tryb → [czynność z `ACT` albo własna, podpis]; nazwa trybu to pionowy napis z boku paska; w edycji pasek schowany (sama klawiatura) */
 const PB = {
+  /* przełącznik Mapa / .md jest u góry (`#bvt`); „all” – Zwiń / Rozwiń wszystko według mapy (jak `#bz` na komputerze) */
   mapa: [
-    ['view', 'Widok'],
-    ['unfoldall', 'Rozwiń'],
-    ['foldall', 'Zwiń'],
+    ['new', 'Nowa'],
+    ['fit', 'Dopasuj'],
+    ['all', 'Zwiń wsz.'],
+    ['side', 'Wygląd'],
     ['menu', 'Więcej'],
   ],
-  /* 3.8: Emoji – przycisk 😊 w edycji; Przenieś – w palecie; Cofnij – na górnym pasku */
+  /* „Zwiń / Rozwiń” węzła i „Duplikuj” – w „Więcej” (menu podręczne); Cofnij – na górnym pasku */
   węzeł: [
-    ['child', 'Dziecko'],
-    ['sib', 'Brat'],
+    ['add', 'Dodaj'],
     ['edit', 'Edytuj'],
     ['link', 'Połącz'],
+    ['paste', 'Wklej'],
     ['del', 'Usuń'],
-    ['fold', 'Zwiń'],
     ['menu', 'Więcej'],
   ],
-  edycja: [['done', 'Gotowe']],
+  edycja: [],
   łączenie: [['cancel', 'Anuluj']],
 };
-/** przyciski spoza `ACT`: ikona i pełna nazwa */
+/** przyciski spoza `ACT` (albo z własnym działaniem): ikona i pełna nazwa */
 const PB_OWN = /** @type {Record<string, [string, string]>} */ ({
-  view: ['map', 'Widok: mapa albo tekst .md'],
+  new: ['newmap', 'Nowa mapa (nowy korzeń)'],
+  add: ['plus', 'Dodaj: dziecko albo brat'],
+  paste: ['paste', 'Wklej jako dziecko'],
+  all: ['fold', 'Zwiń wszystko'],
   menu: ['more', 'Więcej czynności'],
-  done: ['close', 'Gotowe – zatwierdź tekst'],
   cancel: ['close', 'Anuluj łączenie'],
 });
 let pbMode = '';
@@ -169,24 +172,66 @@ function pbSync() {
     const a = actOf(id);
     b.disabled = !!(a.off && a.off());
   }
-  const fb = bar.querySelector('[data-pb="fold"]');
-  if (fb && f) {
-    const c = !!f.n.collapsed;
-    fb.innerHTML = icon(c ? 'unfold' : 'fold') + `<span>${c ? 'Rozwiń' : 'Zwiń'}</span>`;
-    fb.setAttribute('aria-label', c ? 'Rozwiń' : 'Zwiń');
+  /* „Zwiń wsz.” / „Rozwiń wsz.” – ten sam stan co przełącznik `#bz` (bzSync liczy go wcześniej) */
+  const ab = bar.querySelector('[data-pb="all"]');
+  if (ab instanceof HTMLButtonElement) {
+    const bz = $('bz'),
+      un = bz.dataset.act === 'unfoldall';
+    ab.disabled = bz.disabled;
+    if (ab.dataset.act !== bz.dataset.act) {
+      ab.dataset.act = bz.dataset.act || 'foldall';
+      ab.innerHTML = icon(un ? 'unfold' : 'fold') + `<span>${un ? 'Rozwiń wsz.' : 'Zwiń wsz.'}</span>`;
+      ab.setAttribute('aria-label', un ? 'Rozwiń wszystko' : 'Zwiń wszystko');
+    }
   }
 }
-$('pbar').addEventListener('mousedown', e => e.preventDefault()); /* edycja w węźle nie traci fokusu */
+/** „Dodaj” z dolnego paska: małe menu Dziecko / Brat (decyzja 2026-11-30) @param {number} x @param {number} y */
+function addMenu(x, y) {
+  const f = S();
+  if (!f) return;
+  openMenu(
+    [{ head: 'Dodaj' }, mi('child', { t: 'Dziecko' }), mi('sib', { t: f.p === root ? 'Brat (nowy korzeń)' : 'Brat' })],
+    x,
+    y,
+    true
+  );
+}
+$('pbar').addEventListener('mousedown', e => e.preventDefault()); /* klik nie zabiera fokusu mapie */
 $('pbar').addEventListener('click', e => {
   const b = asEl(e.target)?.closest('button');
   if (!(b instanceof HTMLButtonElement) || b.disabled) return;
   const id = b.dataset.pb || '';
-  if (id === 'view') return menuAbove(b, viewMenu);
+  if (id === 'add') return menuAbove(b, addMenu);
   if (id === 'menu') return menuAbove(b, (x, y) => ctxMenu(x, y));
-  if (id === 'done') return endEdit();
   if (id === 'cancel') return pickEnd(0);
+  if (id === 'all') return actOf(b.dataset.act || 'foldall').f?.();
+  /* „Nowa mapa” na pasku = nowy korzeń obok obecnych i od razu edycja (założenie z decyzji 2026-11-30; `:new` dalej zastępuje mapę) */
+  if (id === 'new') return addChild(root.id);
+  /* jak „Wklej jako dziecko” w menu podręcznym: schowek systemowy, bez dostępu na dotyku okienko „wklej tutaj” */
+  if (id === 'paste')
+    return void pasteClip(
+      true,
+      document.documentElement.classList.contains('pt-touch') || matchMedia('(hover: none)').matches
+    );
   actOf(id).f?.();
 });
+/** nazwa na przełączniku widoku: otwarty plik, bez pliku tytuł pierwszego korzenia z „.md”, pusta mapa – „.md” */
+function bvtName() {
+  if (fh && fh.name) return fh.name;
+  const t = (root.children[0]?.text || '').trim();
+  return t ? t + '.md' : '.md';
+}
+/** przełącznik widoku na górnym pasku telefonu (2026-11-30): na mapie ikona tekstu i nazwa pliku, w .md – „Mapa” */
+function bvtSync() {
+  const b = $('bvt'),
+    l = tv ? 'Mapa' : bvtName();
+  if (b.dataset.to === (tv ? 'map' : 'md') && b.dataset.lbl === l) return;
+  b.dataset.to = tv ? 'map' : 'md';
+  b.dataset.lbl = l;
+  b.innerHTML = icon(tv ? 'map' : 'text') + `<span class="vl">${esc(l)}</span>`;
+  b.dataset.tip = tv ? 'Wróć do mapy (Esc)' : `Tekst Markdown: ${l} (:text)`;
+  b.setAttribute('aria-label', b.dataset.tip);
+}
 
 /**
  * Przełącznik na górnym pasku (2026-11-29): „Zwiń wszystko”, gdy widać rozwinięty węzeł poniżej korzeni (to zwija `foldAll`),
@@ -217,8 +262,9 @@ function bzSync() {
 }
 /** po `render()` i zmianie widoku: czy widać „+” i w kolorze gałęzi */
 function nbSync() {
-  pbSync();
   bzSync();
+  pbSync();
+  bvtSync();
   const f = sel && !edId && !editing && !dnd && !tv && !pick ? S() : null; /* 3.8: bez „+” przy wybieraniu celu */
   nbS.on = !!f;
   plusEl.hidden = !f;

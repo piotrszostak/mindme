@@ -19,6 +19,7 @@ $('br').onclick = redo;
 $('bf').onclick = fitView;
 $('bz').onclick = () => actOf($('bz').dataset.act || 'foldall').f?.();
 $('bt').onclick = () => tv || toggleText();
+$('bvt').onclick = () => toggleText();
 $('bv').onclick = () => tv && toggleText();
 $('bm').onclick = () => {
   const [x, y] = below($('bm'));

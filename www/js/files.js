@@ -154,6 +154,7 @@ async function saveNew() {
       });
       fhSkip = 0;
       fhConflict = false;
+      bvtSync(); /* nazwa nowego pliku na przełączniku widoku (telefon) */
       return autosave();
     } catch (e) {
       if (isAbort(e)) return;

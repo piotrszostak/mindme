@@ -150,6 +150,10 @@ button:disabled {
 #views button[aria-pressed='true'] {
   font-weight: 600;
 }
+/* przełącznik widoku z podpisem – tylko na telefonie (2026-11-30), na komputerze jest `#views` */
+#top #bvt {
+  display: none;
+}
 #bp {
   width: 40px;
   font:
@@ -768,6 +772,27 @@ svg.dnd {
   #views button {
     padding: 0;
     width: 40px;
+  }
+  /* układ 2026-11-30: u góry ☰, przełącznik widoku, Cofnij, Ponów, Szukaj; Dopasuj, Zwiń wszystko i Wygląd – na dolnym pasku */
+  #top #bvt {
+    display: inline-flex;
+    align-items: center;
+    width: auto;
+    gap: 4px;
+    padding: 0 8px 0 4px;
+    font-size: 13px;
+  }
+  /* nazwa pliku – długa obcięta wielokropkiem, pasek się nie rozpycha */
+  #top #bvt .vl {
+    max-width: min(32vw, 150px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #top #bf,
+  #top #bz,
+  #top #bp {
+    display: none;
   }
 }
 
@@ -1504,7 +1529,7 @@ body.sr-off #top #srBtn {
 }
 /* ---- 3.3 krok 6 – telefon: zamiast paska nad węzłem dolny pasek zależny od zaznaczenia (mapa / węzeł / edycja) ---- */
 #pbar,
-#mdBar #mdView {
+#mdBar #mdMore {
   display: none;
 }
 @media (max-width: 600px) {
@@ -1521,7 +1546,8 @@ body.sr-off #top #srBtn {
   }
   /* widok .md ma własny pasek na dole; panel wyglądu – na cały ekran */
   body.v-md #pbar,
-  body:has(#side.open) #pbar {
+  body:has(#side.open) #pbar,
+  #pbar[data-mode='edycja'] {
     display: none;
   }
   #pbar button {
@@ -1560,9 +1586,6 @@ body.sr-off #top #srBtn {
     writing-mode: vertical-rl;
     transform: rotate(180deg);
     padding: 0 2px;
-  }
-  #mdBar #mdView {
-    display: flex;
   }
   /* przełącznik widoków przeszedł na dolny pasek („Widok”) */
   #views {
@@ -1652,13 +1675,17 @@ body.md-find #txt {
 }
 /* telefon: pasek na dole ekranu, przewijany w bok, ikona nad podpisem; pole szukania pod górnym paskiem */
 @media (max-width: 600px) {
-  body.v-md {
+  /* klawiatura: --kb (mdbar.js, kbFit) – wysokość zasłonięta pod widocznym obszarem; dolny pasek nad nią */
+  body {
     box-sizing: border-box;
-    padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: var(--kb, 0px);
+  }
+  body.v-md {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px) + var(--kb, 0px));
   }
   #mdBar {
     top: auto;
-    bottom: 0;
+    bottom: var(--kb, 0px);
     left: 0;
     right: 0;
     width: auto;
@@ -1674,8 +1701,12 @@ body.md-find #txt {
   #mdBar.fits {
     overflow-x: auto;
   }
+  /* telefon (2026-11-30): Wcięcie, Wysuń, W górę, W dół, Punkt, Usuń, Więcej; reszta w „Więcej” */
   #mdBar button {
-    flex: 0 0 62px;
+    order: var(--p, 99);
+    flex: 1 1 0;
+    min-width: 44px;
+    max-width: 76px;
     height: 56px;
     display: flex;
     flex-direction: column;
@@ -1687,9 +1718,12 @@ body.md-find #txt {
   #mdBar .ml {
     display: block;
   }
-  #mdBar .sep {
-    height: 32px;
-    align-self: center;
+  #mdBar .sep,
+  #mdBar .pm {
+    display: none;
+  }
+  #mdBar #mdMore {
+    display: flex;
   }
   #mdFind {
     left: 8px;

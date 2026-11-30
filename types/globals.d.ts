@@ -251,6 +251,8 @@ interface MdAct {
   d?: string;
   /** kreska przed przyciskiem */
   sep?: boolean;
+  /** miejsce na pasku telefonu (1…); brak – na telefonie w menu „Więcej” */
+  p?: number;
 }
 /** zmiana tekstu w widoku .md: zastąp [from, to) tekstem `text`, potem zaznacz [s, e) */
 interface MdEdit {
@@ -303,11 +305,12 @@ interface Elements {
   br: HTMLButtonElement;
   bf: HTMLButtonElement;
   bz: HTMLButtonElement;
+  bvt: HTMLButtonElement;
   bv: HTMLButtonElement;
   bt: HTMLButtonElement;
   bp: HTMLButtonElement;
   mdBar: HTMLDivElement;
-  mdView: HTMLButtonElement;
+  mdMore: HTMLButtonElement;
   mdHl: HTMLDivElement;
   mdFind: HTMLDivElement;
   mdQ: HTMLInputElement;

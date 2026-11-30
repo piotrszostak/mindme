@@ -20,8 +20,8 @@ test.beforeEach(async ({ page }) => open(page));
 test.describe('górny pasek', () => {
   test('ikony z objaśnieniami („Aa” i podpisy widoków to napisy); operacje na węzłach w menu', async ({ page }) => {
     const btns = page.locator('#top button');
-    await expect(btns).toHaveCount(10); // z „Wróć” i lupą pola szukania (widać je tylko na telefonie)
-    const text = { bv: 'Mapa', bt: '.md', bp: 'Aa' };
+    await expect(btns).toHaveCount(11); // z „Wróć”, lupą pola szukania i przełącznikiem widoku (widać je tylko na telefonie)
+    const text = { bv: 'Mapa', bt: '.md', bp: 'Aa', bvt: await page.evaluate(() => root.children[0].text + '.md') };
     for (const b of await btns.all()) {
       const id = await b.getAttribute('id');
       await expect(b.locator('svg.ic')).toHaveCount(id === 'bp' ? 0 : 1);
@@ -169,7 +169,7 @@ test.describe('pasek: kolejność', () => {
     page,
   }) => {
     const ids = await page.$$eval('#top button', bs => bs.map(b => b.id));
-    expect(ids).toEqual(['bm', 'bu', 'br', 'bf', 'bz', 'srBack', 'bv', 'bt', 'srBtn', 'bp']); // srBack, srBtn – telefon
+    expect(ids).toEqual(['bm', 'bvt', 'bu', 'br', 'bf', 'bz', 'srBack', 'bv', 'bt', 'srBtn', 'bp']); // bvt, srBack, srBtn – telefon
     await expect(page.locator('#bs')).toHaveCount(0);
     const x = async id => (await page.locator('#' + id).boundingBox()).x;
     const w = page.viewportSize().width;

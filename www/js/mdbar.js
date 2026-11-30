@@ -2,13 +2,14 @@
    Czynności działają na liniach z kursorem albo zaznaczeniem i idą przez execCommand('insertText'),
    więc Ctrl+Z w polu tekstowym je cofa (historia przeglądarki). Szukanie w tekście – małe pole pod paskiem. */
 
-/** @type {MdAct[]} czynności paska – jedna tabela dla paska, pomocy i (krok 6) dolnego paska telefonu */
+/** @type {MdAct[]} czynności paska – jedna tabela dla paska, pomocy i menu „Więcej” telefonu;
+    `p` – miejsce na pasku telefonu (decyzja 2026-11-30), bez `p` – na telefonie w „Więcej” */
 const MDA = [
-  { id: 'del', ic: 'delline', t: 'Usuń całą linię', k: 'Ctrl+Shift+K', l: 'Usuń' },
-  { id: 'up', ic: 'up', t: 'Przenieś linię w górę', k: 'Alt+↑', l: 'W górę' },
-  { id: 'down', ic: 'down', t: 'Przenieś linię w dół', k: 'Alt+↓', l: 'W dół' },
-  { id: 'indent', ic: 'indent', t: 'Wcięcie', k: 'Tab', l: 'Wcięcie', d: '2 spacje' },
-  { id: 'outdent', ic: 'outdent', t: 'Wysunięcie', k: 'Shift+Tab', l: 'Wysuń' },
+  { id: 'del', ic: 'delline', t: 'Usuń całą linię', k: 'Ctrl+Shift+K', l: 'Usuń', p: 6 },
+  { id: 'up', ic: 'up', t: 'Przenieś linię w górę', k: 'Alt+↑', l: 'W górę', p: 3 },
+  { id: 'down', ic: 'down', t: 'Przenieś linię w dół', k: 'Alt+↓', l: 'W dół', p: 4 },
+  { id: 'indent', ic: 'indent', t: 'Wcięcie', k: 'Tab', l: 'Wcięcie', d: '2 spacje', p: 1 },
+  { id: 'outdent', ic: 'outdent', t: 'Wysunięcie', k: 'Shift+Tab', l: 'Wysuń', p: 2 },
   { id: 'paste', ic: 'paste', t: 'Wklej', k: 'Ctrl+V', l: 'Wklej', sep: true, d: 'ze schowka systemowego' },
   {
     id: 'item',
@@ -17,17 +18,30 @@ const MDA = [
     k: 'Enter',
     l: 'Punkt',
     d: 'Enter na linii listy, przycisk – pod bieżącą linią',
+    p: 5,
   },
   { id: 'find', ic: 'search', t: 'Szukaj w tekście', k: 'Ctrl+F', l: 'Szukaj', sep: true },
 ];
-/** przyciski czynności (pasek u góry albo – później – dolny pasek telefonu) */
+/** przyciski czynności; na telefonie CSS ustawia je w kolejności `p` (--p), resztę chowa (klasa `pm`) */
 const mdButtons = () =>
   MDA.map(
     a =>
       (a.sep ? '<span class="sep"></span>' : '') +
-      `<button type="button" data-md="${a.id}" data-tip="${a.t} (${a.k})" ` +
-      `aria-label="${a.t}">${icon(a.ic)}<span class="ml">${a.l}</span></button>`
+      `<button type="button" data-md="${a.id}" data-tip="${a.t} (${a.k})" aria-label="${a.t}"` +
+      (a.p ? ` style="--p:${a.p}"` : ' class="pm"') +
+      `>${icon(a.ic)}<span class="ml">${a.l}</span></button>`
   ).join('');
+/** menu „Więcej” paska telefonu: czynności bez miejsca na pasku @param {number} x @param {number} y */
+function mdMoreMenu(x, y) {
+  const back = document.activeElement === $('txt');
+  openMenu(
+    MDA.filter(a => !a.p).map(a => ({ id: 'md-' + a.id, ic: a.ic, t: a.t, f: () => mdDo(a.id) })),
+    x,
+    y
+  );
+  /* fokus zostaje w tekście – na telefonie klawiatura się nie chowa */
+  if (back) $('txt').focus({ preventScroll: true });
+}
 
 /** numer linii pozycji @param {string} v @param {number} p */
 const lineAt = (v, p) => v.slice(0, p).split('\n').length - 1;
@@ -264,16 +278,18 @@ function mdMark(h) {
 }
 
 /* ---- budowa paska i pola szukania ---- */
-/* „Widok” tylko na telefonie (CSS): tam przełącznika Mapa / .md nie ma w górnym pasku (3.3 krok 6) */
+/* „Więcej” tylko na telefonie (CSS); przełącznik Mapa / .md jest na górnym pasku */
 $('mdBar').innerHTML =
-  `<button type="button" id="mdView" aria-label="Widok: mapa albo tekst .md">${icon('text')}<span class="ml">Widok</span></button>` +
-  mdButtons();
+  mdButtons() +
+  `<button type="button" id="mdMore" aria-label="Więcej: wklej, szukaj w tekście">${icon('more')}<span class="ml">Więcej</span></button>`;
 $('mdQx').innerHTML = icon('close');
 /* przycisk nie zabiera fokusu z tekstu (na telefonie klawiatura zostaje) */
 $('mdBar').addEventListener('mousedown', e => e.preventDefault());
+/* menu „Więcej” w widoku .md też nie zabiera fokusu z tekstu */
+$('menu').addEventListener('mousedown', e => tv && e.preventDefault());
 $('mdBar').addEventListener('click', e => {
   const el = asEl(e.target);
-  if (el?.closest('#mdView')) return menuAbove($('mdView'), viewMenu);
+  if (el?.closest('#mdMore')) return menuAbove($('mdMore'), mdMoreMenu);
   const b = el?.closest('[data-md]');
   if (b instanceof HTMLElement && b.dataset.md) mdDo(b.dataset.md);
 });
@@ -324,3 +340,17 @@ window.addEventListener('resize', () => {
   mdPlace();
   if (document.body.classList.contains('md-hl') && mdHits[mdHi]) mdMark(mdHits[mdHi]);
 });
+
+/* ---- klawiatura telefonu (decyzja 2026-11-30): dolny pasek (#pbar, #mdBar) stoi nad nią ----
+   Chrome i Firefox na Androidzie: `interactive-widget=resizes-content` w index.html – okno maleje razem z klawiaturą.
+   Zapas dla przeglądarek, które tylko zmniejszają widoczny obszar (Safari, starsze): --kb = wysokość pod nim. */
+function kbFit() {
+  const v = window.visualViewport,
+    /* przy powiększeniu palcami widoczny obszar też maleje – to nie klawiatura */
+    kb = v && v.scale < 1.05 ? Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) : 0;
+  document.documentElement.style.setProperty('--kb', kb + 'px');
+}
+window.visualViewport?.addEventListener('resize', kbFit);
+window.visualViewport?.addEventListener('scroll', kbFit);
+window.addEventListener('resize', kbFit);
+kbFit();

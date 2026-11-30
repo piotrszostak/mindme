@@ -15,7 +15,7 @@ Wpis: data, decyzja, powód, odrzucone opcje. Założenia agenta oznaczone jako 
   - Założenia agenta: nazwa i dokładny kształt bloku (`<!--mindme`, linie `klucz: wartość`) do potwierdzenia przy wdrożeniu; przy wielu korzeniach blok dotyczy całego pliku.
 
 - **2026-11-30 – Układ na telefonie: stałe u góry, tryb na dole** (karta po makietach `www/_prototyp/mobile/`, wariant A z uwagami użytkownika; zmienia dolny pasek z 2026-11-29). Zgłoszone problemy: pasek chowa się pod klawiaturą, brak przełącznika Mapa / .md, pomieszane górny i dolny pasek.
-  - **Górny pasek, zawsze:** ☰, jeden przycisk przełączający widok (pokazuje widok docelowy: „.md” na mapie, „Mapa” w .md), Cofnij, Ponów, Szukaj. Dopasuj, Zwiń wszystko i Wygląd (Aa) schodzą na dolny pasek (dotyczą tylko mapy).
+  - **Górny pasek, zawsze:** ☰, jeden przycisk przełączający widok (pokazuje widok docelowy: na mapie nazwa pliku, np. „Projekt domu.md”, w .md „Mapa”), Cofnij, Ponów, Szukaj. Dopasuj, Zwiń wszystko i Wygląd (Aa) schodzą na dolny pasek (dotyczą tylko mapy).
   - **Dolny pasek, mapa bez zaznaczenia:** Nowa mapa, Dopasuj, Zwiń / Rozwiń wszystko (jeden przycisk), Wygląd, Więcej.
   - **Dolny pasek, węzeł:** Dodaj (rozwija Dziecko / Brat), Edytuj, Połącz, Wklej jako dziecko, Usuń, Więcej.
   - **Edycja węzła:** bez paska, sama klawiatura.
