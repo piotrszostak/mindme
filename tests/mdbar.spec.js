@@ -56,8 +56,6 @@ test.describe('widok .md: pasek edycji', () => {
       'Nowy punkt listy',
       'Szukaj w tekście',
     ];
-    // „Więcej” tylko na telefonie – na komputerze wszystkie czynności na pasku
-    await expect(page.locator('#mdMore')).toBeHidden();
     await expect(bar.locator('button:visible')).toHaveCount(names.length);
     await expect(bar.locator('button[data-md]')).toHaveCount(names.length);
     for (const [i, b] of (await bar.locator('button[data-md]').all()).entries()) {
@@ -366,12 +364,12 @@ test.describe('widok .md: miejsce paska', () => {
   });
 });
 
-test.describe('widok .md na telefonie: przyciski i „Więcej”', () => {
+test.describe('widok .md na telefonie: przyciski', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
   });
 
-  test('kolejność: Punkt, Wcięcie, Wysuń, W górę, W dół, Usuń, Więcej; bez „Widok”, Wklej i Szukaj', async ({
+  test('kolejność: Punkt, Wcięcie, Wysuń, W górę, W dół, Usuń, Wklej; bez „Widok”, „Więcej” i Szukaj (lupa u góry)', async ({
     page,
   }) => {
     const vis = await page.evaluate(() =>
@@ -380,38 +378,23 @@ test.describe('widok .md na telefonie: przyciski i „Więcej”', () => {
         .sort((a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x)
         .map(b => b.textContent)
     );
-    expect(vis).toEqual(['Punkt', 'Wcięcie', 'Wysuń', 'W górę', 'W dół', 'Usuń', 'Więcej']);
+    expect(vis).toEqual(['Punkt', 'Wcięcie', 'Wysuń', 'W górę', 'W dół', 'Usuń', 'Wklej']);
     await expect(page.locator('#mdBar')).not.toContainText('Widok');
-    await expect(page.locator('#mdView')).toHaveCount(0);
-    await expect(btn(page, 'paste')).toBeHidden();
+    await expect(page.locator('#mdBar')).not.toContainText('Więcej');
     await expect(btn(page, 'find')).toBeHidden();
   });
 
-  test('„Więcej” → menu nad paskiem z Wklej i Szukaj w tekście; fokus zostaje w tekście', async ({ page }) => {
+  test('Wklej na pasku: tekst ze schowka w miejscu kursora, fokus zostaje w tekście', async ({ page }) => {
     await setMd(page, '# R\n\n- a|\n');
-    await page.locator('#mdMore').click();
-    const m = page.locator('#menu');
-    await expect(m).toBeVisible();
-    await expect(m.locator('button')).toHaveText(['Wklej', 'Szukaj w tekście']);
-    const mb = await m.boundingBox(),
-      bar = await page.locator('#mdBar').boundingBox();
-    expect(mb.y + mb.height).toBeLessThanOrEqual(bar.y);
-    expect(await page.evaluate(() => document.activeElement?.id)).toBe('txt');
-    // Wklej – tekst ze schowka w miejscu kursora
     await page.evaluate(() =>
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,
         value: { readText: () => Promise.resolve('X') },
       })
     );
-    await m.locator('[data-act="md-paste"]').click();
-    await expect(m).toBeHidden();
+    await btn(page, 'paste').click();
     await expect.poll(() => state(page)).toBe('# R\n\n- aX|\n');
-    // Szukaj w tekście – pole szukania z fokusem
-    await page.locator('#mdMore').click();
-    await m.locator('[data-act="md-find"]').click();
-    await expect(page.locator('#mdFind')).toBeVisible();
-    expect(await page.evaluate(() => document.activeElement?.id)).toBe('mdQ');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('txt');
   });
 });
 

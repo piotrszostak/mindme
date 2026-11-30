@@ -2,15 +2,15 @@
    Czynności działają na liniach z kursorem albo zaznaczeniem i idą przez execCommand('insertText'),
    więc Ctrl+Z w polu tekstowym je cofa (historia przeglądarki). Szukanie w tekście – małe pole pod paskiem. */
 
-/** @type {MdAct[]} czynności paska – jedna tabela dla paska, pomocy i menu „Więcej” telefonu;
-    `p` – miejsce na pasku telefonu (decyzja 2026-11-30), bez `p` – na telefonie w „Więcej” */
+/** @type {MdAct[]} czynności paska – jedna tabela dla paska i pomocy;
+    `p` – miejsce na pasku telefonu (decyzja 2026-11-30), bez `p` – na telefonie schowane (szukanie – pod lupą u góry) */
 const MDA = [
   { id: 'del', ic: 'delline', t: 'Usuń całą linię', k: 'Ctrl+Shift+K', l: 'Usuń', p: 6 },
   { id: 'up', ic: 'up', t: 'Przenieś linię w górę', k: 'Alt+↑', l: 'W górę', p: 4 },
   { id: 'down', ic: 'down', t: 'Przenieś linię w dół', k: 'Alt+↓', l: 'W dół', p: 5 },
   { id: 'indent', ic: 'indent', t: 'Wcięcie', k: 'Tab', l: 'Wcięcie', d: '2 spacje', p: 2 },
   { id: 'outdent', ic: 'outdent', t: 'Wysunięcie', k: 'Shift+Tab', l: 'Wysuń', p: 3 },
-  { id: 'paste', ic: 'paste', t: 'Wklej', k: 'Ctrl+V', l: 'Wklej', sep: true, d: 'ze schowka systemowego' },
+  { id: 'paste', ic: 'paste', t: 'Wklej', k: 'Ctrl+V', l: 'Wklej', sep: true, d: 'ze schowka systemowego', p: 7 },
   {
     id: 'item',
     ic: 'newitem',
@@ -31,17 +31,6 @@ const mdButtons = () =>
       (a.p ? ` style="--p:${a.p}"` : ' class="pm"') +
       `>${icon(a.ic)}<span class="ml">${a.l}</span></button>`
   ).join('');
-/** menu „Więcej” paska telefonu: czynności bez miejsca na pasku @param {number} x @param {number} y */
-function mdMoreMenu(x, y) {
-  const back = document.activeElement === $('txt');
-  openMenu(
-    MDA.filter(a => !a.p).map(a => ({ id: 'md-' + a.id, ic: a.ic, t: a.t, f: () => mdDo(a.id) })),
-    x,
-    y
-  );
-  /* fokus zostaje w tekście – na telefonie klawiatura się nie chowa */
-  if (back) $('txt').focus({ preventScroll: true });
-}
 
 /** numer linii pozycji @param {string} v @param {number} p */
 const lineAt = (v, p) => v.slice(0, p).split('\n').length - 1;
@@ -295,18 +284,13 @@ function mdMark(h) {
 }
 
 /* ---- budowa paska i pola szukania ---- */
-/* „Więcej” tylko na telefonie (CSS); przełącznik Mapa / .md jest na górnym pasku */
-$('mdBar').innerHTML =
-  mdButtons() +
-  `<button type="button" id="mdMore" aria-label="Więcej: wklej, szukaj w tekście">${icon('more')}<span class="ml">Więcej</span></button>`;
+/* przełącznik Mapa / .md i lupa (szukanie w tekście) – na górnym pasku */
+$('mdBar').innerHTML = mdButtons();
 $('mdQx').innerHTML = icon('close');
 /* przycisk nie zabiera fokusu z tekstu (na telefonie klawiatura zostaje) */
 $('mdBar').addEventListener('mousedown', e => e.preventDefault());
-/* menu „Więcej” w widoku .md też nie zabiera fokusu z tekstu */
-$('menu').addEventListener('mousedown', e => tv && e.preventDefault());
 $('mdBar').addEventListener('click', e => {
   const el = asEl(e.target);
-  if (el?.closest('#mdMore')) return menuAbove($('mdMore'), mdMoreMenu);
   const b = el?.closest('[data-md]');
   if (b instanceof HTMLElement && b.dataset.md) mdDo(b.dataset.md);
 });
