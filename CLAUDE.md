@@ -82,6 +82,9 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Bramka zawodzi na pomiarze wydajności (`npm run perf`), gdy komputer jest zajęty (np. gra) → najpierw `uptime` i `ps -eo pcpu,comm --sort=-pcpu | head`, potem pomiar poprzedniego commitu (`git stash`, `npm run perf`, `git stash pop`); bramki nie omijasz – commit po zwolnieniu komputera.
 - Dwie sesje naraz w tym samym katalogu: bramka odrzuca commit, gdy w `www/` albo `tests/` są niezapisane zmiany drugiej sesji (testy sprawdzają dysk) → poczekaj na jej commit; nie rób `git stash` cudzej pracy (także przy pomiarze z linii wyżej) i nie omijaj bramki; `git add` tylko z listą własnych plików.
 - Pomocnicy w osobnych kopiach repozytorium (worktree) startują z `origin/main`, nie z lokalnego `main` → najpierw `git merge --ff-only main`; testy z `PW_PORT=31xx` (inaczej trafią na serwer podglądu na :3000 z innym kodem); bez commitów – zmiany łączy i przepuszcza przez bramkę po kolei sesja główna.
+- Subagenci równolegle w tym samym katalogu: każdy dostaje swoje pliki (w `app.css` tylko swoje reguły), własny `PW_PORT=31xx` i zakaz commitów; ich testy potrafią paść na cudzej, niedokończonej pracy (np. `ReferenceError` funkcji z drugiego pliku) – powtórz po zakończeniu wszystkich; commituje sesja główna po przejrzeniu całości.
+- `#top` ma `pointer-events: none` (mapa między wyspami dostaje dotyk) → element poza wyspą (np. nazwa pliku `#fn`) potrzebuje `pointer-events: auto`, inaczej stuknięcie trafia w mapę.
+- Panel podglądu bywa wąski (ok. 520 px) – bez emulacji pokazuje już układ telefonu (≤ 600 px); wygląd komputera sprawdzają testy, nie zrzut z wąskiego panelu.
 - Kontener bez roota: biblioteki z `.pw-libs/` dokładane tylko w kontenerze, poza nim psują `/bin/sh` (zob. `tests/README.md`); Firefox ma własne NSS.
 
 # Granice pracy
