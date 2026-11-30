@@ -8,6 +8,16 @@ Wpis: data, decyzja, powód, odrzucone opcje. Założenia agenta oznaczone jako 
 
 ## Podjęte
 
+- **2026-11-30 – Układ na telefonie: stałe u góry, tryb na dole** (karta po makietach `www/_prototyp/mobile/`, wariant A z uwagami użytkownika; zmienia dolny pasek z 2026-11-29). Zgłoszone problemy: pasek chowa się pod klawiaturą, brak przełącznika Mapa / .md, pomieszane górny i dolny pasek.
+  - **Górny pasek, zawsze:** ☰, jeden przycisk przełączający widok (pokazuje widok docelowy: „.md” na mapie, „Mapa” w .md), Cofnij, Ponów, Szukaj. Dopasuj, Zwiń wszystko i Wygląd (Aa) schodzą na dolny pasek (dotyczą tylko mapy).
+  - **Dolny pasek, mapa bez zaznaczenia:** Nowa mapa, Dopasuj, Zwiń / Rozwiń wszystko (jeden przycisk), Wygląd, Więcej.
+  - **Dolny pasek, węzeł:** Dodaj (rozwija Dziecko / Brat), Edytuj, Połącz, Wklej jako dziecko, Usuń, Więcej.
+  - **Edycja węzła:** bez paska, sama klawiatura.
+  - **Widok .md:** pasek edycji linii (Wcięcie, Wysuń, W górę, W dół, Punkt, Usuń linię, Więcej) na dole, nad klawiaturą.
+  - Dolny pasek zawsze nad klawiaturą (mapa i .md). Linia stanu „NORMAL…” na telefonie znika; stan zapisu gdzie indziej (do ustalenia przy wdrożeniu).
+  - Odrzucone: B – karty na dole (dwa rzędy, przy klawiaturze bez przełącznika), C – wszystko w jednym rzędzie na dole (Ponów i Szukaj schowane).
+  - Założenia agenta: „Zwiń / Rozwiń” węzła i „Duplikuj” przechodzą do „Więcej”; „Nowa mapa” = nowy korzeń; podczas edycji węzła Enter zatwierdza, stuknięcie w tło kończy edycję.
+
 - **2026-11-29 – 3.8 Porządek w menu: ujednolicenie i okrojenie** (wywiad z użytkownikiem, 3 rundy kart; zmienia decyzje 2026-11-24 „Duplikuj w menu podręcznym” i 2026-11-29 o dolnym pasku i menu z „+”).
   - **Menu podręczne węzła – 8 pozycji:** Dodaj dziecko, Dodaj brata, Zwiń / Rozwiń | Kopiuj gałąź, Wytnij gałąź, Wklej jako dziecko | Połącz z…, Usuń połączenia (tylko gdy węzeł je ma), Usuń. Wypadają „Duplikuj” i „Przenieś do…” – zostają w palecie i pod skrótami. Menu bez zaznaczenia (cała mapa) bez zmian.
   - **„Połącz z…”** (Ctrl+L, vim `r`) i **„Usuń połączenia”** (Ctrl+Shift+L, vim `R`) w `ACT` – w pomocy, palecie i menu; koniec wyjątku od zasady skrótów. „Połącz z…”: napis „wybierz węzeł docelowy”, klik albo dotknięcie węzła tworzy relację, Esc albo „Anuluj” przerywa (odrzucone: lista z szukaniem jak „Przenieś do…”).
