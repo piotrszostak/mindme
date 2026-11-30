@@ -8,6 +8,12 @@ Wpis: data, decyzja, powód, odrzucone opcje. Założenia agenta oznaczone jako 
 
 ## Podjęte
 
+- **2026-11-30 – Czytelność pliku .md: wyszarzone znaczniki, parametry mapy na końcu pliku** (karta po analizie wariantów, przykłady w `www/_prototyp/mobile/`).
+  - **Krok 1 (bez zmiany formatu):** w widoku .md aplikacji komentarze `<!--…-->` wyszarzone.
+  - **Krok 2 (zmiana formatu):** `layout` i `style` w jednym bloku `<!--mindme … -->` na końcu pliku zamiast pod tytułem. Stary zapis pod tytułem dalej się wczytuje (strażnik formatu, nowa stała obok starych). Znaczniki przy węzłach (`id`, `rel`, `c`) zostają na końcu linii – tylko one przeżywają ręczną edycję i Syncthing (decyzja 2026-11-29).
+  - Odrzucone: tylko wyszarzenie (w Obsidianie dalej długa linia stylu na górze); dwa pliki (treść + parametry) i wszystko w bloku na dole – połączenia trzymane po nazwie węzła giną po cichu przy edycji poza aplikacją albo synchronizacji jednego pliku; frontmatter YAML (trzeba by przepisywać metadane użytkownika).
+  - Założenia agenta: nazwa i dokładny kształt bloku (`<!--mindme`, linie `klucz: wartość`) do potwierdzenia przy wdrożeniu; przy wielu korzeniach blok dotyczy całego pliku.
+
 - **2026-11-30 – Układ na telefonie: stałe u góry, tryb na dole** (karta po makietach `www/_prototyp/mobile/`, wariant A z uwagami użytkownika; zmienia dolny pasek z 2026-11-29). Zgłoszone problemy: pasek chowa się pod klawiaturą, brak przełącznika Mapa / .md, pomieszane górny i dolny pasek.
   - **Górny pasek, zawsze:** ☰, jeden przycisk przełączający widok (pokazuje widok docelowy: „.md” na mapie, „Mapa” w .md), Cofnij, Ponów, Szukaj. Dopasuj, Zwiń wszystko i Wygląd (Aa) schodzą na dolny pasek (dotyczą tylko mapy).
   - **Dolny pasek, mapa bez zaznaczenia:** Nowa mapa, Dopasuj, Zwiń / Rozwiń wszystko (jeden przycisk), Wygląd, Więcej.
