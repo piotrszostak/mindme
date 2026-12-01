@@ -215,6 +215,7 @@ function buildSide() {
     `<div class="acts"><button type="button" id="sdef" class="pri">Ustaw jako domyślny wygląd nowych map</button>` +
     `<button type="button" id="sreset">Przywróć domyślny wygląd</button></div></div>`;
   $('sx').onclick = toggleSide;
+  sideDrag();
   for (const r of sideAll('input[type=range]')) {
     const el = /** @type {HTMLInputElement} */ (r),
       k = styleKey(el);
@@ -311,6 +312,40 @@ function syncSide() {
   for (const c of sideAll('input[type=color]'))
     /** @type {HTMLInputElement} */ (c).value = ST.colors[Number(c.dataset.ci)] || '#888888';
 }
+/* telefon: panel od dołu do połowy ekranu; nagłówek z uchwytem przeciąga go w górę (cały ekran) albo w dół (połowa, zamknięcie);
+   stuknięcie w nagłówek przełącza połowę i cały ekran */
+const sheet = () => $('side').offsetWidth >= $('main').clientWidth;
+function sideDrag() {
+  const s = $('side'),
+    hh = /** @type {HTMLElement} */ (s.querySelector('.hh'));
+  hh.onpointerdown = ev => {
+    if (!sheet() || asEl(ev.target)?.closest('button')) return;
+    const H = $('main').clientHeight,
+      y0 = ev.clientY,
+      h0 = s.offsetHeight,
+      max = H - parseFloat(getComputedStyle(s).getPropertyValue('--topH')),
+      half = H * 0.5;
+    let moved = false;
+    hh.setPointerCapture(ev.pointerId);
+    s.classList.add('drag');
+    hh.onpointermove = e => {
+      const dy = e.clientY - y0;
+      if (Math.abs(dy) > 6) moved = true;
+      if (moved) s.style.height = Math.max(80, Math.min(max, h0 - dy)) + 'px';
+    };
+    hh.onpointerup = hh.onpointercancel = e => {
+      hh.onpointermove = hh.onpointerup = hh.onpointercancel = null;
+      s.classList.remove('drag');
+      s.style.height = '';
+      const h = h0 - (e.clientY - y0);
+      if (!moved) s.classList.toggle('full');
+      else if (h < half * 0.6) toggleSide();
+      else s.classList.toggle('full', h > (half + max) / 2);
+      ensureVisible();
+      apply();
+    };
+  };
+}
 function toggleSide() {
   closeMenu();
   const o = $('side').classList.toggle('open');
@@ -321,17 +356,24 @@ function toggleSide() {
     for (const op of sideAll('#st-font option'))
       op.style.fontFamily = (FONTS[/** @type {HTMLOptionElement} */ (op).value] || FONTS.system)[1];
     syncSide();
-    /* panel stoi obok mapy: mapa jedzie w lewo tylko tyle, żeby nie wejść pod panel (lewa krawędź zostaje na ekranie) */
+    /* panel obok mapy (od dołu na telefonie): mapa jedzie w lewo (w górę) tylko tyle, żeby nie wejść pod panel;
+       lewa (górna) krawędź zostaje na ekranie */
     const r = $('sv').getBoundingClientRect(),
       b = bounds(),
       W = r.width - rightIn(r),
+      H = r.height - bottomIn(r),
+      T = topIn(r),
       x0 = b.x0 * k + tx,
-      x1 = b.x1 * k + tx;
+      x1 = b.x1 * k + tx,
+      y0 = b.y0 * k + ty,
+      y1 = b.y1 * k + ty;
     if (x1 > W - 30) tx -= Math.max(0, Math.min(x1 - (W - 30), x0 - 30));
+    if (y1 > H - 30) ty -= Math.max(0, Math.min(y1 - (H - 30), y0 - T - 30));
     ensureVisible();
     apply();
     return;
   }
+  $('side').classList.remove('full'); /* następne otwarcie znów do połowy */
   /* fokus nie może zostać w ukrytym panelu (połykałby skróty) */
   const a = document.activeElement;
   if (a instanceof HTMLElement && $('side').contains(a)) a.blur();

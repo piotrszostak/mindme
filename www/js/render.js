@@ -340,6 +340,13 @@ function rightIn(r) {
   const s = $('side');
   return s.classList.contains('open') && s.offsetWidth < r.width ? s.offsetWidth : 0;
 }
+/** ile dołu mapy zasłania panel wyglądu wysunięty od dołu (telefon, do połowy ekranu; px) @param {DOMRect} r */
+function bottomIn(r) {
+  const s = $('side');
+  return s.classList.contains('open') && !s.classList.contains('full') && s.offsetWidth >= r.width
+    ? Math.min(s.offsetHeight, r.height / 2)
+    : 0;
+}
 function ensureVisible() {
   const f = S();
   if (!f) return;
@@ -347,10 +354,11 @@ function ensureVisible() {
     r = $('sv').getBoundingClientRect(),
     T = topIn(r),
     W = r.width - rightIn(r),
+    H = r.height - bottomIn(r),
     sx = n.x * k + tx,
     sy = n.y * k + ty;
   if (sx < 30 || sx + n.w * k > W - 30) tx = W / 2 - (n.x + n.w / 2) * k;
-  if (sy < T + 30 || sy > r.height - 30 || ty === 0) ty = (T + r.height) / 2 - n.y * k;
+  if (sy < T + 30 || sy > H - 30 || ty === 0) ty = (T + H) / 2 - n.y * k;
 }
 function bounds(v = vis()) {
   return v.reduce(
@@ -369,10 +377,11 @@ function fitView() {
     r = $('sv').getBoundingClientRect(),
     T = topIn(r),
     W = r.width - rightIn(r),
+    H = r.height - bottomIn(r),
     P = 30;
-  k = Math.max(0.2, Math.min(1.5, (W - 2 * P) / (b.x1 - b.x0), (r.height - T - 2 * P) / (b.y1 - b.y0)));
+  k = Math.max(0.2, Math.min(1.5, (W - 2 * P) / (b.x1 - b.x0), (H - T - 2 * P) / (b.y1 - b.y0)));
   tx = W / 2 - ((b.x0 + b.x1) / 2) * k;
-  ty = (T + r.height) / 2 - ((b.y0 + b.y1) / 2) * k;
+  ty = (T + H) / 2 - ((b.y0 + b.y1) / 2) * k;
   apply();
 }
 /** zaznaczony węzeł na środku widoku; `zoom` – przybliż co najmniej do 100% @param {boolean} [zoom] */
@@ -384,7 +393,7 @@ function centerSel(zoom) {
     r = $('sv').getBoundingClientRect();
   if (zoom) k = Math.max(k, 1);
   tx = (r.width - rightIn(r)) / 2 - (n.x + n.w / 2) * k;
-  ty = (topIn(r) + r.height) / 2 - n.y * k;
+  ty = (topIn(r) + r.height - bottomIn(r)) / 2 - n.y * k;
   apply();
 }
 /** po zmianie modelu: render + autozapis @param {boolean} [keepView] */
