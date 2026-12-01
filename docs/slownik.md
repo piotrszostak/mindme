@@ -14,7 +14,7 @@ Jedna nazwa na jedno pojęcie – w interfejsie, w planie (`ROADMAP.md`), w doku
 | kolor gałęzi          | kolor głównej gałęzi (poziom 1), dziedziczony przez jej potomków                                     | `COL`                                                       |
 | rodzic, dziecko, brat | brat to węzeł o tym samym rodzicu; wszyscy razem to rodzeństwo („Między rodzeństwem”)                |                                                             |
 | poziom                | odległość od korzenia: korzeń = 0, główne gałęzie = 1 (`z1`…`z9`)                                    |                                                             |
-| linia                 | połączenie rodzica z dzieckiem („Grubość linii”, „Kształt linii”); w planie i kodzie także „krawędź” | `edgeD`                                                     |
+| linia                 | połączenie rodzica z dzieckiem („Grubość linii”, „Kształt linii” w grupie „Połączenia” panelu wyglądu); w planie i kodzie także „krawędź” | `edgeD`                                                     |
 | układ                 | rozmieszczenie mapy: w prawo, w lewo, na obie strony, w dół; później radialny (6.4)                  | `dir`, `LAY`                                                |
 
 ## Treść węzła
@@ -45,7 +45,7 @@ Jedna nazwa na jedno pojęcie – w interfejsie, w planie (`ROADMAP.md`), w doku
 | styl mapy           | wszystkie ustawienia z panelu „Wygląd mapy”; plik zapisuje tylko różnice od domyślnych (`<!--style:…-->`)                                                           | `ST`, `DEF`      |
 | motyw mapy          | gotowy zestaw wartości stylu, wygląd według poziomów: Klasyczny, Minimalistyczny, Czytelny (5.7), Organiczny, Odręczny (7.5); samo „motyw” znaczy zawsze motyw mapy |                  |
 | tryb jasny / ciemny | wygląd całej aplikacji („Tryb jasny / ciemny”, `:theme`); nie zapisuje się w pliku mapy; nie nazywaj go „motywem”                                                   | `mm.theme`       |
-| paleta kolorów      | zestaw kolorów gałęzi („Kolory gałęzi” w panelu); zawsze z dopowiedzeniem „kolorów”, bo samo „paleta” myli się z paletą komend                                      | `PAL0`, `mm.pal` |
+| paleta kolorów      | zestaw kolorów gałęzi (grupa „Kolory” w panelu); zawsze z dopowiedzeniem „kolorów”, bo samo „paleta” myli się z paletą komend                                      | `PAL0`, `mm.pal` |
 
 ## Ekran i obsługa
 
@@ -67,7 +67,7 @@ Jedna nazwa na jedno pojęcie – w interfejsie, w planie (`ROADMAP.md`), w doku
 | dymek komunikatu                        | na telefonie komunikat z paska stanu na ok. 3 s nad dolnym paskiem; napis łączenia zostaje do końca wybierania celu | `toast` |
 | dolny pasek telefonu  | czynności zaznaczonego węzła na telefonie (≤ 600 px): pasek u dołu ekranu w trzech trybach – mapa, węzeł, łączenie; podczas edycji węzła schowany (3.3 krok 6, 3.8, układ 2026-11-30); „Dodaj” rozwija Dziecko / Brat; pasek nad węzłem na komputerze usunięty 2026-11-29 | `pbar` |
 | menu ☰, menu podręczne, menu układu     | menu aplikacji (dawniej „…”: plik, eksport, tryb, pomoc); menu węzła albo tła (prawy przycisk, przytrzymanie, klawisz Menu); wybór układu                                                          | `moreMenu`, `ctxMenu` |
-| panel „Wygląd mapy”                     | wysuwany z prawej panel stylu mapy                                                                                                                                               | `side.js`             |
+| panel „Wygląd mapy”                     | panel stylu mapy w grupach (Tekst, Węzły, Połączenia, Odstępy, Kolory; później Motyw): na komputerze z prawej, na telefonie od dołu do połowy ekranu, nagłówkiem przeciągany na cały ekran                                                                                                                                               | `side.js`             |
 | polecenie / czynność                    | jedna rzecz do zrobienia z nazwą, skrótami i komendą; w interfejsie „polecenie”, w kodzie i planie „czynność”                                                                    | `ACT`                 |
 | paleta komend                           | pole „Szukaj w mapie lub wpisz polecenie…” w górnym pasku (Ctrl+K, `/`, Ctrl+F, `:`; od 3.3) – węzły i czynności; czynność `pal` nadal nazywa się „Wszystkie polecenia…”                | `openPal`             |
 | komenda „:”                             | polecenie wpisane w palecie po dwukropku, np. `:w`, `:layout down`                                                                                                               | `exec`                |
