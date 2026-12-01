@@ -759,6 +759,9 @@ svg {
   #wk.open {
     animation: none;
   }
+  #side {
+    transition: none;
+  }
 }
 @media (hover: none) {
   #emo .grid button {
@@ -1177,6 +1180,41 @@ svg.dnd {
 @media (max-width: 600px) {
   #side .glay {
     display: none;
+  }
+  /* od dołu do połowy ekranu (mapa nad panelem widać i reaguje); .full – cały ekran pod wyspami */
+  #side {
+    top: auto;
+    height: 50%;
+    border-top-right-radius: 14px;
+    border-top-left-radius: 14px;
+    box-shadow: 0 -4px 16px #0003;
+    transform: translateY(105%);
+  }
+  #side.full {
+    height: calc(100% - var(--topH));
+  }
+  #side.drag {
+    transition: none;
+  }
+  #side .hh {
+    position: relative;
+    padding-top: 12px;
+    touch-action: none; /* przeciąganie palcem nie przewija strony */
+    cursor: grab;
+  }
+  #side .grip {
+    display: block;
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  #side .sb {
+    overscroll-behavior: contain;
   }
   #side .glay + h3 {
     margin-top: 6px;

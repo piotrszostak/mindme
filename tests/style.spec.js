@@ -285,22 +285,60 @@ test.describe('panel „Wygląd mapy”', () => {
 
   test.describe('telefon', () => {
     test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
-    test('panel zajmuje cały ekran pod wyspami', async ({ page }) => {
+    const openSide = async page => {
       await page.evaluate(() => deselect());
       await page.click('#pbar [data-pb="menu"]'); // „Więcej” → „Wygląd mapy” (2026-11-30), „Aa” u góry tylko na komputerze
       await page.click('#menu [data-act="side"]');
       await page.waitForTimeout(400);
-      const b = await page.locator('#side').boundingBox(),
-        tl = await page.locator('#tl').boundingBox();
+    };
+    const sideBox = page => page.locator('#side').boundingBox();
+    /** przeciągnięcie nagłówka panelu w pionie o `dy` px */
+    const dragHead = async (page, dy) => {
+      const h = await page.locator('#side .hh b').boundingBox();
+      await page.mouse.move(h.x + 10, h.y + 5);
+      await page.mouse.down();
+      await page.mouse.move(h.x + 10, h.y + 5 + dy / 2);
+      await page.mouse.move(h.x + 10, h.y + 5 + dy);
+      await page.mouse.up();
+      await page.waitForTimeout(400);
+    };
+
+    test('panel od dołu do połowy ekranu; mapa nad nim widoczna; bez układów; × zamyka', async ({ page }) => {
+      await openSide(page);
+      const b = await sideBox(page);
       expect(b.x).toBeCloseTo(0, 0);
       expect(b.width).toBeCloseTo(390, 0);
-      expect(b.y).toBeGreaterThanOrEqual(tl.y + tl.height);
+      expect(b.y + b.height).toBeCloseTo(780, 0);
+      expect(b.height).toBeCloseTo(390, -1);
       const sb = await page.locator('#side .sb').evaluate(e => e.scrollWidth <= e.clientWidth);
       expect(sb).toBe(true); // nic nie wystaje w bok
       await expect(page.locator('#side .lays')).toBeHidden(); // układ jest na dolnym pasku
+      for (const t of ['Mapa myśli', 'Pomysł C'])
+        expect((await box(page, t)).y + (await box(page, t)).h).toBeLessThan(b.y);
       await page.click('#sx'); // × zamyka panel
       await expect(page.locator('#side')).not.toHaveClass(/open/);
       await expect(page.locator('#pbar')).toBeVisible();
+    });
+
+    test('nagłówek: w górę – cały ekran, w dół – połowa, dalej w dół – zamknięcie; stuknięcie przełącza', async ({
+      page,
+    }) => {
+      await openSide(page);
+      await dragHead(page, -300);
+      await expect(page.locator('#side')).toHaveClass(/full/);
+      const tl = await page.locator('#tl').boundingBox();
+      expect((await sideBox(page)).y).toBeGreaterThanOrEqual(tl.y + tl.height);
+      await dragHead(page, 300);
+      await expect(page.locator('#side')).not.toHaveClass(/full/);
+      expect((await sideBox(page)).height).toBeCloseTo(390, -1);
+      await page.locator('#side .hh b').click();
+      await expect(page.locator('#side')).toHaveClass(/full/);
+      await page.locator('#side .hh b').click();
+      await expect(page.locator('#side')).not.toHaveClass(/full/);
+      await dragHead(page, 250);
+      await expect(page.locator('#side')).not.toHaveClass(/open/);
+      await openSide(page); // znowu do połowy
+      await expect(page.locator('#side')).not.toHaveClass(/full/);
     });
   });
 });
