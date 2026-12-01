@@ -21,6 +21,13 @@ Wpis: data, decyzja, powód, odrzucone opcje. Założenia agenta oznaczone jako 
   - Odrzucone: zaznaczanie wszędzie (na komputerze psuje dopisywanie na końcu); zaznaczenie + osobny skrót (więcej do zapamiętania).
   - Założenia agenta: „dotyk” = rodzaj wskaźnika ostatniego `pointerdown` (jak klasa `pt-touch`), nie szerokość ekranu; klawisz wciśnięty po dotyku przywraca kursor na końcu (tablet z klawiaturą); zaznaczenie ustawiane jeszcze raz w następnej klatce na wypadek Androida.
 
+- **2026-11-30 – Tryb vim w edytorze .md (tylko komputer)** (wywiad `/wypytaj`, 3 karty i streszczenie potwierdzone przez użytkownika).
+  - **Wejście i wyjście:** po wejściu w .md pisanie jak dotąd (INSERT); Esc → tryb vim (NORMAL), drugi Esc → mapa. Telefon bez zmian. Odrzucone: start w trybie vim (litera nie wpisuje tekstu), włącznik w ustawieniach (nowy klucz pamięci).
+  - **Zakres (własny kod, bez biblioteki):** ruch h j k l, w b e, 0 ^ $, gg G, liczniki; pisanie i a I A o O; edycja x, dd, yy, p P, u, Ctrl+R, operatory d / c / y z ruchem (dw, cw, d$); szukanie / n N; zaznaczanie v (znaki) i V (linie) z d / y / > / <. Odrzucone: samo poruszanie; biblioteka (CodeMirror z vimem – wymiana pola tekstowego, ok. 300–500 KB, projekt bez budowania).
+  - **Wygląd:** w trybie vim kursor-blok na literze (na warstwie pod polem), pasek stanu „TEKST · VIM / INSERT / VISUAL”. Odrzucone: sam napis na pasku.
+  - **Komendy „:”:** `:w` zapis, `:q` mapa, `:wq` i `:x` zapis + mapa (`:x` – dopisek użytkownika); Ctrl+S jak dotąd. Odrzucone: wszystkie komendy aplikacji, brak komend.
+  - Założenia agenta (potwierdzone w streszczeniu): y / p – własny rejestr jak w vimie, Ctrl+V dalej ze schowka systemowego; u / Ctrl+R – historia pola (ta sama co Ctrl+Z i Cofnij / Ponów); w podglądzie do czytania vim wyłączony; klik myszą w trybie vim przesuwa kursor-blok, trybu nie zmienia.
+
 - **2026-11-30 – Czytelność pliku .md: wyszarzone znaczniki, parametry mapy na końcu pliku** (karta po analizie wariantów, przykłady w `www/_prototyp/mobile/`).
   - **Krok 1 (bez zmiany formatu):** w widoku .md aplikacji komentarze `<!--…-->` wyszarzone.
   - **Krok 2 (zmiana formatu):** `layout` i `style` w jednym bloku `<!--mindme … -->` na końcu pliku zamiast pod tytułem. Stary zapis pod tytułem dalej się wczytuje (strażnik formatu, nowa stała obok starych). Znaczniki przy węzłach (`id`, `rel`, `c`) zostają na końcu linii – tylko one przeżywają ręczną edycję i Syncthing (decyzja 2026-11-29).

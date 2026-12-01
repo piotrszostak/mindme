@@ -288,15 +288,11 @@ function mdMark(h) {
   document.body.classList.toggle('md-hl', !!mdHlAt);
   if (!tv) return void (d.textContent = '');
   if (mdPv) return void (d.textContent = mdPlain(t.value) + '\n');
-  const v = t.value,
-    a = mdHlAt ? mdHlAt[0] : -1,
-    b = mdHlAt ? mdHlAt[1] : -1;
+  /** @type {[number, number, string][]} */
+  const r = mdHlAt ? [[mdHlAt[0], mdHlAt[1], 'hl']] : [];
   d.style.padding = getComputedStyle(t).padding;
   d.style.paddingRight = parseFloat(getComputedStyle(t).paddingRight) + t.offsetWidth - t.clientWidth + 'px';
-  d.innerHTML =
-    mdPaint(v.slice(0, a < 0 ? v.length : a)) +
-    (a < 0 ? '' : `<mark>${mdPaint(v.slice(a, b))}</mark>${mdPaint(v.slice(b))}`) +
-    '\n';
+  d.innerHTML = mdPaint(t.value, r.concat(vimMarks())) + '\n';
   d.scrollTop = t.scrollTop;
 }
 /** komentarz HTML; `\<!--` na początku tekstu węzła to zwykły tekst (zasada 0.18) */
@@ -310,6 +306,7 @@ let mdPv = false;
 function mdPreview(on) {
   if (on) mdFindClose(false);
   mdPv = on;
+  vimReset();
   const t = $('txt'),
     d = $('mdHl');
   t.readOnly = on;
@@ -325,17 +322,37 @@ function mdPreview(on) {
   d.scrollTop = on ? 0 : t.scrollTop;
 }
 
-/** HTML warstwy dla kawałka tekstu: komentarze w `.cm`
- * (kawałek przycięty przez trafienie szukania może rozciąć komentarz – wtedy ta część bez szarości) @param {string} x */
-function mdPaint(x) {
+/**
+ * HTML warstwy: tekst pocięty w miejscach, gdzie zaczyna się albo kończy komentarz (`.cm`) albo zakres z `r`
+ * (`hl` – trafienie szukania, jako `<mark>`; `vc` – kursor-blok vima, mdvim.js); kursor na końcu linii albo tekstu
+ * stoi na dodanej spacji
+ * @param {string} v @param {[number, number, string][]} r [od, do), klasa
+ */
+function mdPaint(v, r) {
   const esc = (/** @type {string} */ y) => y.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  let o = '',
-    i = 0;
-  for (const m of x.matchAll(MD_CM)) {
-    o += esc(x.slice(i, m.index)) + `<span class="cm">${esc(m[0])}</span>`;
-    i = (m.index || 0) + m[0].length;
+  /** @type {[number, number, string][]} */
+  const all = [...v.matchAll(MD_CM)].map(m => [m.index || 0, (m.index || 0) + m[0].length, 'cm']);
+  /* kursor na `\n` albo za tekstem: blok na spacji przed końcem linii */
+  const at = new Set([0, v.length]);
+  for (const x of r) {
+    if (x[2] === 'vc' && (x[0] >= v.length || v[x[0]] === '\n')) x[1] = x[0];
+    all.push(x);
   }
-  return o + esc(x.slice(i));
+  for (const x of all) at.add(x[0]).add(x[1]);
+  const cut = [...at].filter(i => i >= 0 && i <= v.length).sort((a, b) => a - b);
+  let o = '';
+  for (let i = 0; i < cut.length; i++) {
+    const a = cut[i],
+      b = cut[i + 1] ?? a;
+    const cls = all.filter(x => x[0] < b && x[1] > a).map(x => x[2]);
+    if (all.some(x => x[2] === 'vc' && x[0] === a && x[1] === a)) o += '<span class="vc"> </span>';
+    if (b <= a) continue;
+    const s = esc(v.slice(a, b));
+    if (!cls.length) o += s;
+    else if (cls.includes('hl')) o += `<mark class="${cls.join(' ')}">${s}</mark>`;
+    else o += `<span class="${cls.join(' ')}">${s}</span>`;
+  }
+  return o;
 }
 
 /* ---- budowa paska i pola szukania ---- */
@@ -392,6 +409,7 @@ function mdView() {
   if (tv) mdPlace();
   else mdFindClose(false);
   if (!tv && mdPv) mdPreview(false);
+  vimReset();
   mdMark(null);
 }
 window.addEventListener('resize', () => {
