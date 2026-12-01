@@ -44,8 +44,13 @@ function closeEmoji() {
   emoOpen = false;
   $('emo').classList.remove('open');
 }
-/* w edycji: w miejscu kursora; poza edycją: na początku tekstu zaznaczonego węzła */
-/** w edycji – w miejscu kursora; poza nią – na końcu tekstu węzła @param {string} em */
+/** tekst z emoji `em` na początku: zastępuje emoji, od którego tekst się zaczyna (najwyżej jedno z wyboru),
+ * emoji w środku zostają; między emoji a tekstem jedna spacja @param {string} t @param {string} em */
+const withLeadEmoji = (t, em) => {
+  const rest = t.slice(leadEmo(t).length).replace(/^[ \t]+/, '');
+  return rest ? em + ' ' + rest : em;
+};
+/** emoji na początek tekstu węzła; w edycji kursor staje za emoji i spacją @param {string} em */
 function insertEmoji(em) {
   emoRecent = [em].concat(emoRecent.filter(x => x !== em)).slice(0, 16);
   try {
@@ -55,14 +60,17 @@ function insertEmoji(em) {
   if (editing) {
     const e = $('ed');
     e.focus();
-    e.setRangeText(em, e.selectionStart, e.selectionEnd, 'end');
+    const v = withLeadEmoji(e.value, em),
+      at = v.length > em.length ? em.length + 1 : em.length;
+    e.setRangeText(v, 0, e.value.length, 'end');
+    e.setSelectionRange(at, at);
     e.dispatchEvent(new Event('input'));
     return;
   }
   const f = need();
   if (!f) return;
   snap();
-  f.n.text = (f.n.text ? f.n.text + ' ' : '') + em;
+  f.n.text = withLeadEmoji(f.n.text, em);
   changed();
   info('dodano emoji');
 }

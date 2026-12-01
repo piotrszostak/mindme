@@ -34,6 +34,7 @@ const IC = {
   down: 'M12 5v14 M6 13l6 6 6-6',
   delline: 'M3 12h10 M16 9l5 6 M21 9l-5 6', // linia z krzyżykiem: usuń całą linię (widok .md)
   newitem: 'M4 6h.01 M8 6h12 M4 12h.01 M8 12h12 M14 18h6 M17 15v6', // lista z plusem: nowy punkt
+  bullets: 'M4 6h.01 M9 6h11 M4 12h.01 M9 12h11 M4 18h.01 M9 18h11', // lista punktowana: punkt (widok .md)
   search: 'M11 18a7 7 0 100-14 7 7 0 000 14z M20 20l-4.5-4.5', // lupa
   text: 'M6 3h8l5 5v13H6z M14 3v5h5 M9 9h2 M9 13h7 M9 17h7', // kartka z zagiętym rogiem i tekstem
   newmap: 'M6 3h8l5 5v13H6z M14 3v5h5 M12.5 11v7 M9 14.5h7', // kartka z zagiętym rogiem i plusem

@@ -13,7 +13,9 @@ function del(cut) {
   p.children.splice(i, 1);
   if (!cut) dropRels(f.n);
   sel = (p.children[i] || p.children[i - 1] || p).id;
-  info(cut ? 'wycięto (Ctrl+V – wklej)' : 'usunięto (Ctrl+Z – cofnij)');
+  /* na telefonie dymek z „Cofnij” */
+  if (cut) info('wycięto (Ctrl+V – wklej)');
+  else info('usunięto (Ctrl+Z – cofnij)', false, { t: 'Cofnij', f: undo });
   changed();
 }
 /* ---- relacje (7.2): `n.rel` – identyfikatory celów, `n.key` – identyfikator nadawany przy pierwszym połączeniu ---- */
@@ -425,7 +427,7 @@ function moveTo(id) {
   f.p.children.splice(f.p.children.indexOf(f.n), 1);
   a.push(f.n);
   showSel(); /* rozwija cel i jego przodków – gałąź jest widoczna */
-  info(`przeniesiono do ${name} (Ctrl+Z – cofnij)`);
+  info(`przeniesiono do ${name} (Ctrl+Z – cofnij)`, true); /* na telefonie bez dymka – węzeł widać na nowym miejscu */
   changed();
 }
 /** @param {boolean} [v] zwiń/rozwiń; bez argumentu – przełącz */

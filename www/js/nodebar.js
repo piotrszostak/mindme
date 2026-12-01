@@ -138,8 +138,8 @@ const PB = {
 };
 /** przyciski spoza `ACT` (albo z własnym działaniem): ikona i pełna nazwa */
 const PB_OWN = /** @type {Record<string, [string, string]>} */ ({
-  add: ['plus', 'Dodaj: korzeń, dziecko albo brat'],
-  paste: ['paste', 'Wklej jako korzeń albo dziecko'],
+  add: ['plus', 'Dodaj brata albo dziecko'],
+  paste: ['paste', 'Wklej jako brata albo dziecko'],
   lay: ['lright', 'Układ mapy'],
   menu: ['more', 'Więcej czynności'],
   cancel: ['close', 'Anuluj łączenie'],
@@ -173,39 +173,39 @@ function pbSync() {
     lb.querySelector('svg')?.replaceWith(document.createRange().createContextualFragment(icon(LAY[dir][0])));
   }
 }
-/** „Dodaj” z dolnego paska: menu Korzeń / Dziecko / Brat; bez zaznaczenia tylko korzeń (decyzja 2026-11-30)
+/** przy zaznaczonym korzeniu albo bez zaznaczenia brat to nowy korzeń */
+const pbSibRoot = () => {
+  const f = S();
+  return !f || f.p === root;
+};
+/** „Dodaj” z dolnego paska: menu Brat / Dziecko jak w menu podręcznym; bez zaznaczenia brat = nowy korzeń, dziecko szare
  * @param {number} x @param {number} y */
 function addMenu(x, y) {
-  const f = S();
   openMenu(
     [
       { head: 'Dodaj' },
-      { id: 'pb-root', ic: 'newmap', t: 'Korzeń (nowa mapa obok)', f: () => addChild(root.id) },
+      mi('sib', { t: pbSibRoot() ? 'Brat (nowy korzeń)' : 'Brat', off: false }),
       mi('child', { t: 'Dziecko' }),
-      mi('sib', { t: f && f.p === root ? 'Brat (nowy korzeń)' : 'Brat', off: !f }),
     ],
     x,
     y,
     true
   );
 }
-/** „Wklej” z dolnego paska: jako korzeń albo jako dziecko zaznaczonego (schowek systemowy jak w menu podręcznym)
- * @param {number} x @param {number} y */
+/** „Wklej” z dolnego paska: jako brat albo jako dziecko zaznaczonego (schowek systemowy jak w menu podręcznym);
+ * brat przy korzeniu albo bez zaznaczenia – nowy korzeń @param {number} x @param {number} y */
 function pasteMenu(x, y) {
   const touch = document.documentElement.classList.contains('pt-touch') || matchMedia('(hover: none)').matches;
   openMenu(
     [
       { head: 'Wklej' },
       {
-        id: 'pb-proot',
-        ic: 'newmap',
-        t: 'Jako korzeń',
-        f: () => {
-          deselect();
-          pasteClip(true, touch);
-        },
+        id: 'pb-psib',
+        ic: actOf('sib').ic || '',
+        t: pbSibRoot() ? 'Jako brat (nowy korzeń)' : 'Jako brat',
+        f: () => pasteClip(false, touch),
       },
-      { id: 'pb-pchild', ic: 'child', t: 'Jako dziecko', off: !S(), f: () => pasteClip(true, touch) },
+      { id: 'pb-pchild', ic: actOf('child').ic || '', t: 'Jako dziecko', off: !S(), f: () => pasteClip(true, touch) },
     ],
     x,
     y,
@@ -270,16 +270,40 @@ function dotSync() {
   d.setAttribute('aria-label', t);
   $('fn').title = t;
 }
-/** komunikat na telefonie (2026-11-30, bez paska stanu): dymek nad dolnym paskiem na 3 s, podczas łączenia do końca wybierania */
+/** komunikat na telefonie (2026-11-30, bez paska stanu): dymek nad dolnym paskiem na 3 s (z przyciskiem – 5 s),
+ * podczas łączenia do końca wybierania */
 let toastT = 0;
-/** @param {string} t pusty – chowa dymek */
-function toast(t) {
+/** tekst dymka: bez podpowiedzi skrótów klawiszowych (na telefonie ich nie ma), od wielkiej litery
+ * @param {string} t np. „usunięto (Ctrl+Z – cofnij)” → „Usunięto” */
+function toastText(t) {
+  const KEY = /\b(Ctrl|Shift|Alt|Esc|Enter|Tab)\b/;
+  t = t
+    .replace(/\s*\(([^()]*)\)/g, (m, x) => (KEY.test(x) ? '' : m))
+    .split(' · ')
+    .filter(x => !KEY.test(x))
+    .join(' · ')
+    .trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+/** @param {string} t pusty – chowa dymek @param {{ t: string, f: () => void }} [act] przycisk w dymku (np. „Cofnij”) */
+function toast(t, act) {
   const e = $('toast');
   clearTimeout(toastT);
-  e.textContent = t;
+  e.textContent = toastText(t);
+  if (t && act) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = act.t;
+    b.addEventListener('mousedown', ev => ev.preventDefault()); /* klik nie zabiera fokusu mapie */
+    b.onclick = () => {
+      toast('');
+      act.f();
+    };
+    e.append(' ', b);
+  }
   e.classList.toggle('on', !!t);
   const hide = () => (pick ? (toastT = setTimeout(hide, 500)) : e.classList.remove('on'));
-  if (t) toastT = setTimeout(hide, 3000);
+  if (t) toastT = setTimeout(hide, act ? 5000 : 3000);
 }
 
 /**
@@ -309,9 +333,30 @@ function bzSync() {
   b.dataset.tip = nbTip(a);
   b.setAttribute('aria-label', b.dataset.tip);
 }
+/** Cofnij / Ponów na górnej wyspie: na mapie szare, gdy historia pusta; w widoku .md cofają tekst (szare tylko w podglądzie – mdbar.js) */
+function histSync() {
+  $('bu').disabled = tv ? mdPv : !undoS.length;
+  $('br').disabled = tv ? mdPv : !redoS.length;
+}
+/** „Więcej” → Mapa: „Rozwiń wszystko”, gdy choć jeden węzeł (także ukryty) jest zwinięty, inaczej „Zwiń wszystko”;
+ * szare, gdy nie ma czego zwinąć @returns {MenuItem} */
+function pbFoldItem() {
+  let shut = false,
+    any = false;
+  (function w(/** @type {MapNode} */ n) {
+    for (const c of n.children) {
+      if (!c.children.length) continue;
+      any = true;
+      if (c.collapsed) shut = true;
+      w(c);
+    }
+  })(root);
+  return mi(shut ? 'unfoldall' : 'foldall', { off: !any });
+}
 /** po `render()` i zmianie widoku: czy widać „+” i w kolorze gałęzi */
 function nbSync() {
   bzSync();
+  histSync();
   pbSync();
   bvtSync();
   const f = sel && !edId && !editing && !dnd && !tv && !pick ? S() : null; /* 3.8: bez „+” przy wybieraniu celu */

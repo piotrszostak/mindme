@@ -85,13 +85,58 @@ test.describe('dotyk', () => {
     await expect(menu(page)).toBeVisible(); // puszczenie nie zamyka menu
   });
 
-  test('podwójne stuknięcie tła bez zaznaczenia → menu całej mapy', async ({ page }) => {
+  test('stuknięcie tła odznacza węzeł, bez menu', async ({ page }) => {
     await loadMap(page, MD);
-    await page.evaluate(() => deselect());
+    const b = await box(page, 'Dwa');
+    await tap(page, b.cx, b.cy);
+    expect(await selText(page)).toBe('Dwa');
+    const sv = await page.locator('#sv').boundingBox();
+    await page.waitForTimeout(450);
+    await tap(page, sv.x + 15, sv.y + sv.height - 15);
+    expect(await page.evaluate(() => sel)).toBe(0);
+    await expect(page.locator('#g .n.sel')).toHaveCount(0);
+    await expect(menu(page)).toBeHidden();
+  });
+
+  test('podwójne stuknięcie tła nie otwiera menu', async ({ page }) => {
+    await loadMap(page, MD);
+    const b = await box(page, 'Dwa');
+    await tap(page, b.cx, b.cy);
+    const sv = await page.locator('#sv').boundingBox();
+    await page.waitForTimeout(450);
+    await tap(page, sv.x + 15, sv.y + sv.height - 15);
+    await tap(page, sv.x + 15, sv.y + sv.height - 15);
+    await page.waitForTimeout(600);
+    await expect(menu(page)).toBeHidden();
+    expect(await page.evaluate(() => sel)).toBe(0);
+  });
+
+  test('stuknięcie tła zamykające menu nie odznacza węzła', async ({ page }) => {
+    await loadMap(page, MD);
+    const b = await box(page, 'Trzy');
+    await touch(page, 'pointerdown', b.cx, b.cy);
+    await page.waitForTimeout(650);
+    await touch(page, 'pointerup', b.cx, b.cy);
+    await expect(menu(page)).toBeVisible();
+    await page.waitForTimeout(400);
     const sv = await page.locator('#sv').boundingBox();
     await tap(page, sv.x + 15, sv.y + sv.height - 15);
+    await expect(menu(page)).toBeHidden();
+    expect(await selText(page)).toBe('Trzy');
+  });
+
+  test('stuknięcie tła w trakcie edycji kończy edycję, węzeł zostaje zaznaczony', async ({ page }) => {
+    await loadMap(page, MD);
+    const b = await box(page, 'Dwa');
+    await tap(page, b.cx, b.cy);
+    await tap(page, b.cx, b.cy);
+    await expect(page.locator('#ed')).toBeFocused();
+    await page.keyboard.type('X');
+    const sv = await page.locator('#sv').boundingBox();
+    await page.waitForTimeout(450);
     await tap(page, sv.x + 15, sv.y + sv.height - 15);
-    await expect(page.locator('#menu .mh')).toHaveText('Brak zaznaczenia – cała mapa');
+    await expect(page.locator('#ed')).toBeHidden();
+    expect(await selText(page)).toBe('X');
   });
 
   test('ruch palcem przed upływem przytrzymania nie otwiera menu', async ({ page }) => {
@@ -162,27 +207,6 @@ test.describe('dotyk', () => {
     await page.evaluate(() => addChild(sel));
     await expect(page.locator('#ed')).toBeFocused();
     expect(await edSel(page)).toEqual([0, 0, 0]);
-  });
-
-  test('podwójne stuknięcie tła → to samo menu co PPM, dla zaznaczonego węzła', async ({ page }) => {
-    await loadMap(page, MD);
-    const b = await box(page, 'Dwa');
-    await page.mouse.click(b.cx, b.cy, { button: 'right' });
-    const desktop = await menu(page).innerText();
-    await page.keyboard.press('Escape');
-    const sv = await page.locator('#sv').boundingBox();
-    await tap(page, sv.x + 15, sv.y + sv.height - 15);
-    await tap(page, sv.x + 15, sv.y + sv.height - 15);
-    await expect(menu(page)).toBeVisible();
-    expect(await selText(page)).toBe('Dwa');
-    expect(await menu(page).innerText()).toBe(desktop);
-    expect(await page.$eval('#menu', m => m.style.pointerEvents)).toBe('none'); // chwila ochrony przed przypadkowym stuknięciem
-    await page.waitForTimeout(400);
-    await act(page, 'child').click();
-    await expect(page.locator('#ed')).toBeFocused();
-    await page.keyboard.type('nowe');
-    await page.keyboard.press('Enter');
-    expect(await texts(page)).toContain('- Dwa\n  - nowe\n');
   });
 
   test('pojedyncze stuknięcie tylko zaznacza', async ({ page }) => {

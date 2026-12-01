@@ -386,13 +386,14 @@ function redo() {
   restore(s);
   changed();
 }
-/** komunikat w pasku stanu, na telefonie (bez paska stanu) – dymek nad dolnym paskiem
- * @param {string} t @param {boolean} [quiet] tylko w pasku stanu (np. licznik vim, wynik testu przy starcie) */
-function info(t, quiet) {
+/** komunikat w pasku stanu, na telefonie (bez paska stanu) – dymek nad dolnym paskiem (bez skrótów, od wielkiej litery)
+ * @param {string} t @param {boolean} [quiet] tylko w pasku stanu (np. licznik vim, wynik testu przy starcie, przeniesienie)
+ * @param {{ t: string, f: () => void }} [act] przycisk w dymku, np. „Cofnij” po usunięciu */
+function info(t, quiet, act) {
   const e = $('info');
   e.textContent = t;
   e.title = t; /* pełny tekst, gdy pasek go ucina */
-  if (!quiet) toast(t);
+  if (!quiet) toast(t, act);
 }
 /** podpowiedź w pasku stanu @param {string} t */
 function hint(t) {

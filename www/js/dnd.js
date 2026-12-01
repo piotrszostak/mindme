@@ -213,6 +213,7 @@ function dndEnd(cancel) {
   undoS.push(d.pre);
   if (undoS.length > 300) undoS.shift();
   redoS = [];
-  info((p === root ? 'przeniesiono jako nowy korzeń' : 'przeniesiono pod „' + p.text + '”') + ' (Ctrl+Z cofa)');
+  /* tylko pasek stanu – na telefonie bez dymka, węzeł widać na nowym miejscu */
+  info((p === root ? 'przeniesiono jako nowy korzeń' : 'przeniesiono pod „' + p.text + '”') + ' (Ctrl+Z cofa)', true);
   changed(true);
 }
