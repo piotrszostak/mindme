@@ -34,6 +34,7 @@ Pliki zostają `.js` (bez budowania); typy w JSDoc, wspólne interfejsy w `types
 | mdbar.js                      | widok .md: pasek edycji linii (`MDA` – jedna tabela czynności, `mdEdit` – zmiana tekstu, `mdApply` przez `execCommand`, więc Ctrl+Z cofa), szukanie w tekście (`#mdFind`, wyróżnienie `#mdHl`) |
 | actions.js / palette.js       | `ACT` – jedna tabela czynności (nazwa, skróty, komenda „:”, dostępność) dla pomocy, menu i palety / paleta komend (`openPal`), ostatnio użyte `mm.cmd`    |
 | whichkey.js                   | dymek podpowiedzi (`#wk`): po prefiksie vim albo liczniku i 400 ms – dalsze klawisze z `ACT` (`v`, `cnt`); tylko patrzy na klawisze, obsługuje je `normal()` |
+| nodebar.js                    | telefon: dolny pasek (`PB_BAR`, `pbSync`, menu Dodaj / Wklej / Układ), „+” przy węźle, nazwa pliku i kropka zapisu (`bvtSync`, `saveK`), dymek `toast` |
 | dnd.js / pointer.js / main.js | przeciąganie / mysz i dotyk (własny dwuklik, przytrzymanie) / start aplikacji                                                                             |
 
 ## Słowniczek stanu (krótkie nazwy)
