@@ -57,6 +57,7 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Format pliku i klucze autozapisu (`mm.md`, `mm.theme`, `mm.pal`, `mm.emo`, `mm.cmd`) zmieniasz tylko po karcie decyzji. Plik z wersji 0.3 musi się wczytać bez strat (testy „strażnik formatu” w `parser.spec.js`); nowy format = nowa stała obok, starych nie zmieniasz.
 - Testy: Playwright z `reducedMotion: 'reduce'` (pozycje od razu końcowe; testy animacji ustawiają `no-preference`). Logikę testujesz przez `page.evaluate` jak w `tests/parser.spec.js`; obszary w `tests/README.md`, pomocniki w `tests/helpers.js`.
 - Commity na `main`.
+- Pliki w projekcie zmieniasz narzędziem Edit/Write, nie komendą (`sed -i`, skrypt `python3`, `cat >`) – Edit nie pyta o zgodę, komenda tak (post-mortem 2026-12-01: 17 z 24 pytań). Komendą tylko to, czego Edit nie sięga (pliki poza projektem).
 - Druga sesja, która pisze kod, startuje we własnym worktree (`start_session` z `use_worktree: true` – worktree zakłada aplikacja; agent komendą `git worktree add` nie może, bo sandbox ma `.git/worktrees` tylko do odczytu); w tym samym katalogu tylko sesje czytające. Jej gałąź łączy po kolei sesja główna (`git merge --ff-only` albo merge), przez bramkę.
 - Otwarte błędy i rzeczy do sprawdzenia → `docs/znane-problemy.md` (w gicie); `HANDOVER.md` (lokalny) tylko na bieżącą pracę.
 - Zmiany widoczne na ekranie oglądasz w panelu podglądu (serwer `mindme`), także w rozmiarze telefonu. Dotyk, przeciąganie i płynność: `/na-telefonie`.
