@@ -89,6 +89,7 @@ const HELP = {
     [':layout ' + Object.keys(LAY)[0], 'układ: ' + Object.keys(LAY).join(', ')],
     [':export svg', 'eksport: svg albo png'],
     [':theme dark', 'tryb jasny / ciemny: dark albo light'],
+    [':dots', 'tło w kropki: włącz / wyłącz'],
     [':fit|:test', 'dopasuj całą mapę / test zapisu'],
   ],
   'Format pliku': [

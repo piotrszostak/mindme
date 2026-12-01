@@ -234,6 +234,23 @@ body.md-pv #mdHl {
   overflow: hidden; /* starsze przeglądarki bez `clip` */
   overflow: clip; /* przycina, ale nie da się przewinąć: fokus w wysuwającym się panelu nie przesuwa mapy */
 }
+/* tło w kropki pod mapą (przesuwa je apply() w render.js); wyłączane w menu ☰ */
+#dots {
+  position: absolute;
+  inset: -24px auto auto -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  pointer-events: none;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--fg) 22%, transparent) 1.2px, transparent 1.6px);
+  background-size: 24px 24px;
+  will-change: transform;
+}
+:root[data-dots='off'] #dots {
+  display: none;
+}
+#sv {
+  position: relative; /* nad warstwą kropek */
+}
 svg {
   width: 100%;
   height: 100%;

@@ -264,6 +264,7 @@ interface Elements {
   top: HTMLDivElement;
   main: HTMLDivElement;
   sv: SVGSVGElement;
+  dots: HTMLDivElement;
   g: SVGGElement;
   txt: HTMLTextAreaElement;
   ed: HTMLTextAreaElement;
