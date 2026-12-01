@@ -77,9 +77,10 @@ function relD(a, b) {
     dy = (y2 - y1) / 3;
   return `M${x1} ${y1}C${x1 + dx + nx} ${y1 + dy + ny} ${x2 - dx + nx} ${y2 - dy + ny} ${x2} ${y2}`;
 }
-/* relacje nad węzłami, w neutralnym kolorze tekstu (eksport podmienia `var(--fg)`); grot – znacznik SVG */
+/* relacje pod węzłami (2026-12-01: węzeł przykrywa linię), w neutralnym kolorze tekstu (eksport podmienia `var(--fg)`);
+   grot – znacznik SVG, `auto-start-reverse` – ten sam grot na początku relacji w dwie strony */
 const REL_DEFS =
-  '<defs><marker id="relA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">' +
+  '<defs><marker id="relA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">' +
   '<path d="M0 1L10 5L0 9z" fill="var(--fg)" fill-opacity=".6"/></marker></defs>';
 /** @param {MapNode} n @param {string} col kolor gałęzi @param {string} [extra] dodatkowe klasy */
 function nodeHTML(n, col, extra = '') {
@@ -183,24 +184,27 @@ function render(keepView) {
   /** @type {Map<string, MapNode>} */
   const KEY = new Map();
   for (const n of N) if (n.key) KEY.set(n.key, n);
-  /** @type {[MapNode, MapNode][]} */
+  /** @type {[MapNode, MapNode, boolean][]} źródło, cel, w dwie strony (A→B i B→A – jedna linia z dwoma grotami) */
   const R = [];
   for (const n of N)
     for (const key of n.rel || []) {
       const t = KEY.get(key);
-      if (t && t !== n) R.push([n, t]);
+      if (!t || t === n) continue;
+      const back = !!n.key && (t.rel || []).includes(n.key);
+      if (back && R.some(([p, c]) => p === t && c === n)) continue; /* para już narysowana od drugiej strony */
+      R.push([n, t, back]);
     }
   $('g').innerHTML =
     AE.map(e => `<path class="${e[3]}" fill="none" stroke="${e[2]}" stroke-width="${ST.edge}"/>`).join('') +
-    ghosts.map(g => nodeHTML(g.n, g.col, ' leave')).join('') +
-    nd +
     (R.length
       ? REL_DEFS +
         R.map(
-          () =>
-            '<path class="rel" fill="none" stroke="var(--fg)" stroke-opacity=".6" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#relA)" pointer-events="none"/>'
+          ([, , bi]) =>
+            `<path class="rel" fill="none" stroke="var(--fg)" stroke-opacity=".6" stroke-width="1.6" stroke-dasharray="7 5"${bi ? ' marker-start="url(#relA)"' : ''} marker-end="url(#relA)" pointer-events="none"/>`
         ).join('')
-      : '');
+      : '') +
+    ghosts.map(g => nodeHTML(g.n, g.col, ' leave')).join('') +
+    nd;
   const ps = $('g').querySelectorAll('path'),
     gs = /** @type {NodeListOf<SVGGElement>} */ ($('g').querySelectorAll('g.n'));
   drawE = AE.map((e, i) => ({ p: e[0], c: e[1], el: ps[i], ghost: i < GE.length ? ghosts[i] : null }));

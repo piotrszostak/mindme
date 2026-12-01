@@ -35,6 +35,31 @@ test.describe('relacje: rysowanie', () => {
     expect(near(e.b, b)).toBe(true);
   });
 
+  test('relacja pod węzłami: linia przed węzłami w SVG, węzeł ją przykrywa (2026-12-01)', async ({ page }) => {
+    await loadMap(page, MAP);
+    const order = await page.$eval('#g', g => {
+      const all = [...g.children];
+      return { rel: all.findIndex(e => e.matches('path.rel')), node: all.findIndex(e => e.matches('g.n')) };
+    });
+    expect(order.rel).toBeGreaterThanOrEqual(0);
+    expect(order.rel).toBeLessThan(order.node);
+  });
+
+  test('w dwie strony (A→B i B→A): jedna linia z grotami na obu końcach; plik bez zmian (2026-12-01)', async ({
+    page,
+  }) => {
+    const BI = '# R\n\n- a <!--id:k1--> <!--rel:k2-->\n  - a1\n- b\n  - b1 <!--id:k2--> <!--rel:k1-->\n- c\n';
+    await loadMap(page, BI);
+    const rel = page.locator('#g path.rel');
+    await expect(rel).toHaveCount(1);
+    expect(await rel.getAttribute('marker-end')).toBe('url(#relA)');
+    expect(await rel.getAttribute('marker-start')).toBe('url(#relA)');
+    expect(await page.evaluate(() => serialize(root))).toBe(BI);
+    /* zwykła relacja – bez grotu na początku */
+    await loadMap(page, MAP);
+    expect(await page.locator('#g path.rel').getAttribute('marker-start')).toBeNull();
+  });
+
   test('jedzie za węzłem: po przeniesieniu celu koniec linii przy nowym miejscu', async ({ page }) => {
     await loadMap(page, MAP);
     await page.evaluate(() => {
