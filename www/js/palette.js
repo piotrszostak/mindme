@@ -98,6 +98,42 @@ function fuzzy(w, t) {
 /** skróty w palecie: zwykły i vim (gdy vim nie ma – komenda „:”) @param {Act} a @returns {string[]} */
 const palKeys = a =>
   [a.k && a.k[0], (a.v && a.v[0]) || (a.c && ':' + a.c)].filter(/** @returns {x is string} */ x => !!x);
+/** nazwy klawiszy pisane słowami → zapis ze skrótów w ACT (strzałki trudno wpisać) */
+const KEY_SYN = /** @type {Record<string, string>} */ ({
+  right: '→',
+  prawo: '→',
+  left: '←',
+  lewo: '←',
+  up: '↑',
+  gora: '↑',
+  down: '↓',
+  dol: '↓',
+  space: 'spacja',
+  delete: 'del',
+});
+/**
+ * skrót w jednym zapisie do porównania: bez polskich znaków i wielkości liter, części złączone „+”
+ * („Ctrl + D”, „ctrl d”, „CTRL+d” → „ctrl+d”) @param {string} s
+ */
+const keyNorm = s =>
+  plain(s)
+    .trim()
+    .split(/\s*\+\s*|\s+/)
+    .map(p => KEY_SYN[p] || p)
+    .join('+');
+/**
+ * skrót czynności (zwykły albo vim), który jest całym zapytaniem; pojedyncza litera szuka tylko w nazwach
+ * (inaczej „u”, „x”, „p” przestawiałyby listę) @param {Act} a @param {string} q zapytanie (`keyNorm`)
+ * @returns {string[] | null} skróty do pokazania (pasujący zamiast pierwszego ze swojej grupy); null – żaden nie pasuje
+ */
+function keyHit(a, q) {
+  if (!q || /^[a-z0-9]$/.test(q)) return null;
+  const k = (a.k || []).find(x => keyNorm(x) === q),
+    v = (a.v || []).find(x => keyNorm(x) === q);
+  if (!k && !v) return null;
+  const [k0, v0] = palKeys(a);
+  return k ? [k, ...(v0 ? [v0] : [])] : [...(a.k && k0 ? [k0] : []), /** @type {string} */ (v)];
+}
 /** pozycje dla wpisanego tekstu @param {string} q @returns {PalItem[]} */
 function palList(q) {
   const isCmd = q[0] === ':',
@@ -112,18 +148,21 @@ function palList(q) {
     );
   /* litery każdego wpisanego słowa po kolei w nazwie (po „:” także w komendzie); najlepsze dopasowanie na górze,
      przy równej ocenie kolejność z `order` (sortowanie stabilne): ostatnio użyte, potem stała */
+  /* skrót wpisany w całości (2026-12-01) – czynność z nim na górze, nawet gdy litery nie pasują do nazwy */
+  const kq = isCmd ? '' : keyNorm(s);
   const len = (/** @type {Act} */ a) => [...a.t].length;
   const items = order
     .filter(a => a.id !== (x && x.id))
     .flatMap(a => {
-      const m = fuzzy(w, a.t + (isCmd && a.c ? ' ' + a.c : ''));
-      return m ? [{ a, m }] : [];
+      const kh = keyHit(a, kq),
+        m = fuzzy(w, a.t + (isCmd && a.c ? ' ' + a.c : '')) || (kh && { s: 0, at: [] });
+      return m ? [{ a, m, kh }] : [];
     })
-    .sort((p, q) => q.m.s - p.m.s)
-    .map(({ a, m }) => ({
+    .sort((p, q) => Number(!!q.kh) - Number(!!p.kh) || q.m.s - p.m.s)
+    .map(({ a, m, kh }) => ({
       id: a.id,
       t: a.t,
-      keys: palKeys(a),
+      keys: kh || palKeys(a),
       off: a.off ? a.off() : '',
       f: a.f || (() => {}),
       rec: a.id,
@@ -361,7 +400,25 @@ function openPal(pre = '', L = null, kind = 'all') {
       : SR_PH;
   q.value = pre;
   drawPal();
+  srBtnClose(true);
   q.focus();
+}
+/**
+ * lupa na telefonie (#srBtn): na czas otwartego pola – „Zamknij” (✕) w tym samym miejscu, nad polem na cały ekran
+ * (2026-12-01); na komputerze lupy nie widać @param {boolean} on
+ */
+function srBtnClose(on) {
+  const b = $('srBtn');
+  if (on === (b.dataset.close === '1')) return;
+  if (on) b.dataset.was = b.dataset.tip || '';
+  b.dataset.tip = on ? 'Zamknij szukanie (Esc)' : b.dataset.was || '';
+  b.dataset.close = on ? '1' : '';
+  b.setAttribute('aria-label', b.dataset.tip);
+  b.innerHTML = icon(on ? 'close' : 'search');
+  /* tekst pola nie wchodzi pod ✕ (na komputerze lupa schowana – szerokość 0) */
+  const r = b.getBoundingClientRect(),
+    box = $('srBox');
+  box.style.paddingRight = on && r.width ? box.getBoundingClientRect().right - r.left + 4 + 'px' : '';
 }
 /** szukanie węzłów w polu: „/” (bar = false, Enter zamyka) albo Ctrl+F (bar = true, pole zostaje) @param {boolean} bar */
 function openFind(bar) {
@@ -393,6 +450,7 @@ function closePal() {
   $('srT').hidden = true;
   $('srL').replaceChildren();
   document.body.classList.remove('srch');
+  srBtnClose(false);
   setMode('NORMAL');
 }
 /**
@@ -434,7 +492,7 @@ $('sr').addEventListener('focus', () => {
 /* klik obok pola, ale w jego ramce (ikona, „Ctrl+K”) też otwiera */
 $('srBox').addEventListener('click', e => asEl(e.target)?.closest('#srBack') || $('sr').focus());
 /* w widoku .md (telefon) lupa szuka w tekście zamiast otwierać paletę (2026-11-30) */
-$('srBtn').addEventListener('click', () => (tv ? mdFindOpen() : openPal()));
+$('srBtn').addEventListener('click', () => (palOpen ? closePal() : tv ? mdFindOpen() : openPal()));
 $('srBack').addEventListener('click', closePal);
 $('sr').addEventListener('input', drawPal);
 $('sr').addEventListener('keydown', ev => {

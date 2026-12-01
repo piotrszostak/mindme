@@ -30,6 +30,7 @@ function applyStyle() {
   COL = ST.colors;
   cv.font = fw() + ' ' + ST.fs + 'px ' + ff();
   cvE.font = ST.fs + 'px ' + EMOJI_FONTS;
+  cvL.font = ST.fs * EMO_BIG + 'px ' + EMOJI_FONTS;
   wc.clear();
   const g = $('g');
   g.style.setProperty('--nb', String(ST.nb));
@@ -63,6 +64,20 @@ function loadOwnFont() {
 const EMO_RE =
   /(\p{Regional_Indicator}{2}|[#*0-9]️?⃣|\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier}|‍\p{Extended_Pictographic}️?)*)/u;
 const cvE = ctx2d();
+/* emoji na początku węzła (z okienka emoji) – większe od tekstu; tylko w pierwszej linii */
+const EMO_BIG = 1.2;
+const EMO_LEAD = new RegExp('^' + EMO_RE.source, 'u');
+const cvL = ctx2d();
+/** emoji na początku tekstu albo '' @param {string} s */
+const leadEmo = s => s.match(EMO_LEAD)?.[0] || '';
+/** szerokość pierwszej linii węzła (większe emoji na początku) @param {string} s */
+const twFirst = s => {
+  const e = leadEmo(s);
+  return e ? tw(s) - cvE.measureText(e).width + cvL.measureText(e).width : tw(s);
+};
+/** dodatkowa wysokość pierwszej linii z większym emoji (tylko przy kilku liniach – jedna mieści się w H)
+ * @param {string[]} L */
+const emoExtra = L => (L.length > 1 && leadEmo(L[0]) ? Math.ceil(LH * (EMO_BIG - 1)) : 0);
 /** tekst → odcinki [tekst, czyEmoji] @type {(s: string) => [string, boolean][]} */
 const segs = s =>
   s
@@ -76,10 +91,17 @@ const tw = s => {
   for (const [t, e] of segs(s)) w += (e ? cvE : cv).measureText(t).width;
   return w;
 };
-/** linia węzła jako SVG (emoji w osobnych tspan) @param {string} l */
-const lineHTML = l =>
+/** linia węzła jako SVG (emoji w osobnych tspan; w pierwszej linii emoji na początku większe – rozmiar inline,
+ * żeby działał też w eksporcie) @param {string} l @param {boolean} [first] */
+const lineHTML = (l, first) =>
   segs(l)
-    .map(([t, e]) => (e ? `<tspan class="emo">${t}</tspan>` : esc(t)))
+    .map(([t, e], i) =>
+      !e
+        ? esc(t)
+        : first && i === 0
+          ? `<tspan class="emo lead" style="font-size:${EMO_BIG}em">${t}</tspan>`
+          : `<tspan class="emo">${t}</tspan>`
+    )
     .join('');
 /** @type {(w: string) => string[]} */
 const graphemes = w =>
@@ -89,25 +111,35 @@ const graphemes = w =>
 /** linie tekstu węzła: najpierw złamania z tekstu (Ctrl+Enter), potem zawijanie każdej do szerokości MAXT
  * @param {string} s @returns {string[]} */
 function wrap(s) {
-  return s.includes('\n') ? s.split('\n').flatMap(p => (p.trim() ? wrap1(p) : [])) : wrap1(s);
+  if (!s.includes('\n')) return wrap1(s, true);
+  let first = true;
+  return s.split('\n').flatMap(p => {
+    if (!p.trim()) return [];
+    const L = wrap1(p, first);
+    first = false;
+    return L;
+  });
 }
-/** zawijanie jednej linii do szerokości MAXT @param {string} s @returns {string[]} */
-function wrap1(s) {
+/** zawijanie jednej linii do szerokości MAXT; `first` – pierwsza linia węzła (większe emoji na początku)
+ * @param {string} s @param {boolean} [first] @returns {string[]} */
+function wrap1(s, first) {
   const out = [];
   let line = '';
+  /** @param {string} t */
+  const m = t => (first && !out.length ? twFirst(t) : tw(t));
   for (let word of s.split(/\s+/).filter(Boolean)) {
     const t = line ? line + ' ' + word : word;
-    if (tw(t) <= MAXT) {
+    if (m(t) <= MAXT) {
       line = t;
       continue;
     }
     if (line) out.push(line);
     /* zbyt długie słowo dzielone po grafemach – nigdy w środku emoji */
-    if (tw(word) > MAXT) {
+    if (m(word) > MAXT) {
       let g = graphemes(word),
         cur = '';
       for (const ch of g) {
-        if (cur && tw(cur + ch) > MAXT) {
+        if (cur && m(cur + ch) > MAXT) {
           out.push(cur);
           cur = '';
         }
@@ -132,7 +164,8 @@ function fit(n) {
   let r = wc.get(s);
   if (!r) {
     const L = wrap(s);
-    r = { L, w: Math.max(44, Math.ceil(Math.max(...L.map(tw))) + 2 * PX), h: Math.max(H, L.length * LH + PY) };
+    const wl = L.map((l, i) => (i ? tw(l) : twFirst(l)));
+    r = { L, w: Math.max(44, Math.ceil(Math.max(...wl)) + 2 * PX), h: Math.max(H, L.length * LH + emoExtra(L) + PY) };
     if (wc.size > 5000) wc.clear();
     wc.set(s, r);
   }

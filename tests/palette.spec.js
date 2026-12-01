@@ -249,6 +249,45 @@ test.describe('paleta: dopasowanie przybliżone (2.3)', () => {
     await expect(hi(page).locator('.pt')).toHaveText('Dopasuj całą mapę');
   });
 
+  test('szukanie po skrócie: zwykły i vim, bez wielkości liter, „+” albo spacja; trafienie na górze', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    await select(page, 'Dwa');
+    await page.keyboard.press('Control+k');
+    const first = async q => {
+      await palq(page).fill(q);
+      return page.$eval('#srL .pi', e => e.dataset.act);
+    };
+    expect(await first('ctrl+d')).toBe('dup');
+    expect(await first('CTRL D')).toBe('dup');
+    expect(await first('Ctrl + D')).toBe('dup');
+    expect(await first('dd')).toBe('cut');
+    expect(await first('alt+→')).toBe('indent');
+    expect(await first('alt right')).toBe('indent');
+    expect(await first('alt+lewo')).toBe('outdent'); // drugi skrót czynności
+    await expect(row(page, 'outdent').locator('kbd').first()).toHaveText('Alt+←'); // widać skrót, który pasuje
+    expect(await first('ctrl+shift+z')).toBe('redo');
+    expect(await first('ctrl r')).toBe('redo'); // skrót vim z Ctrl
+    expect(await first('zm')).toBe('foldall');
+    await palq(page).fill('ctrl+d');
+    await page.keyboard.press('Enter');
+    await expect(pal(page)).toBeHidden();
+    expect(await texts(page)).toContain('- Dwa\n- Dwa\n');
+  });
+
+  test('szukanie po skrócie: pojedyncza litera szuka tylko w nazwach, niepełny skrót nic nie znajduje', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    await select(page, 'Dwa');
+    await page.keyboard.press('Control+k');
+    await palq(page).fill('x'); // „x” to też skrót vim „Usuń gałąź” – pojedyncza litera szuka tylko w nazwach
+    expect(await names(page)).not.toContain('Usuń gałąź');
+    await palq(page).fill('ctrl+'); // niepełny skrót niczego nie znajduje
+    await expect(rows(page)).toHaveCount(0);
+  });
+
   test('kolejność: początek słowa i litery obok siebie wyżej niż litery rozrzucone', async ({ page }) => {
     await loadMap(page, MD);
     await page.keyboard.press('Control+k');
@@ -899,7 +938,9 @@ test.describe('pole „Szukaj w mapie lub wpisz polecenie…” (3.3 krok 3)', (
   test.describe('telefon', () => {
     test.use({ viewport: { width: 375, height: 760 }, hasTouch: true, isMobile: true });
 
-    test('lupa w prawej wyspie przed „Aa”; pole na cały ekran, „Wróć” zamyka', async ({ page }) => {
+    test('lupa w prawej wyspie przed „Aa”; pole na cały ekran, lupa zmienia się w ✕, który zamyka', async ({
+      page,
+    }) => {
       await loadMap(page, MAP);
       await expect(sr(page)).toBeHidden();
       const btn = page.locator('#srBtn');
@@ -917,8 +958,22 @@ test.describe('pole „Szukaj w mapie lub wpisz polecenie…” (3.3 krok 3)', (
       await sr(page).fill('mleko');
       await expect(rows(page)).toHaveCount(1);
       expect(await page.$eval('#srL .pi', e => e.offsetHeight)).toBeGreaterThanOrEqual(44);
-      await page.locator('#srBack').tap();
+      /* ✕ w miejscu lupy (2026-12-01): ta sama lupa zmienia się w „Zamknij”, nad polem na cały ekran */
+      const was = await btn.boundingBox();
+      await expect(btn).toBeVisible();
+      expect(await btn.boundingBox()).toEqual(was);
+      await expect(btn).toHaveAttribute('aria-label', 'Zamknij szukanie (Esc)');
+      await expect(page.locator('#srBack')).toBeHidden();
+      const top = await page.evaluate(() => {
+        const r = $('srBtn').getBoundingClientRect();
+        return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('#srBtn')?.id;
+      });
+      expect(top).toBe('srBtn'); // stuknięcie trafia w przycisk, nie w pole pod nim
+      const sb = await page.locator('#sr').boundingBox();
+      expect(sb.x + sb.width).toBeLessThanOrEqual(was.x); // tekst pola nie wchodzi pod ✕
+      await btn.tap();
       await expect(sr(page)).toBeHidden();
+      await expect(btn).toHaveAttribute('aria-label', 'Szukaj w mapie lub wpisz polecenie (Ctrl+K)');
       await expect(page.locator('#mode')).toHaveText('NORMAL');
       await btn.tap();
       await sr(page).fill('mleko');

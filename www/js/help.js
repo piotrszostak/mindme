@@ -21,11 +21,11 @@ const HELP = {
     ['Esc', 'odznacz węzeł'],
   ],
   Dotyk: [
-    ['stuknij', 'zaznacz'],
+    ['stuknij węzeł', 'zaznacz'],
+    ['stuknij tło', 'odznacz węzeł (albo zamknij menu)'],
     ['stuknij 2× węzeł', 'edytuj w węźle'],
     ['przytrzymaj węzeł', 'zaznacz i otwórz menu podręczne'],
     ['przytrzymaj tło', 'odznacz węzeł i otwórz menu całej mapy'],
-    ['stuknij 2× tło', 'menu podręczne (zaznaczonego węzła albo całej mapy)'],
     ['przeciągnij węzeł', 'przenieś (jak myszą)'],
     ['przeciągnij tło', 'przesuń widok'],
     ['dwa palce', 'zoom'],

@@ -206,6 +206,14 @@ Format Obsidian Tasks: `- [ ] tekst 📅 2026-12-01`; data jako pigułka, po ter
 
 `:present`: slajd = węzeł w kolejności z pliku do wybranej głębokości (domyślnie 2); lot kamery (5.2), reszta przygaszona; układ bez zmian. → / Spacja / PageDown, ← / PageUp, Esc; na telefonie przesunięcie palcem; pełny ekran, jeśli dostępny. Stan widoku, nie zapisuje się.
 
+### 8.8 Arkusz 🗳 (prośba użytkownika 2026-12-01)
+
+Widok albo eksport mapy jako tabeli (np. poziomy jako kolumny). Przed budową wywiad: widok czy tylko eksport, edycja w tabeli, format eksportu.
+
+### 8.9 Fiszki / test wiedzy 🗳 (prośba użytkownika 2026-12-01)
+
+Nauka z mapy: węzeł jako pytanie, dzieci jako odpowiedź. Przed budową wywiad: skąd pytania, czy wynik się zapamiętuje (gdzie), tryb na telefonie.
+
 ---
 
 # NA KONIEC (nadal PWA)

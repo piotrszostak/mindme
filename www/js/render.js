@@ -88,8 +88,15 @@ function nodeHTML(n, col, extra = '') {
     return `<g class="n ph" data-id="-1"><rect x="${n.x}" y="${n.y - n.h / 2}" width="${n.w}" height="${n.h}" rx="${ST.radius}" stroke="${cl}"/></g>`;
   const cls =
     'n' + (n.id === sel ? ' sel' : '') + (n.id === pick ? ' pick' : '') + (n.id === edId ? ' ed' : '') + extra;
-  const y0 = n.y - ((n.lines.length - 1) * LH) / 2,
-    ts = n.lines.map((l, i) => `<tspan x="${n.x + PX}" y="${y0 + i * LH}">${lineHTML(l)}</tspan>`).join('');
+  /* większe emoji na początku: pierwsza linia wyższa o `ex`, kolejne niżej o `ex` */
+  const ex = emoExtra(n.lines),
+    top = n.y - (n.lines.length * LH + ex) / 2,
+    ts = n.lines
+      .map(
+        (l, i) =>
+          `<tspan x="${n.x + PX}" y="${top + (i ? ex : ex / 2) + (i + 0.5) * LH}">${lineHTML(l, i === 0)}</tspan>`
+      )
+      .join('');
   /* wypełnienie inline (wygrywa z CSS i działa w eksporcie); zaznaczenie zostawia styl z CSS */
   const on = n.id !== sel && ST.fill !== 'none',
     fs = on ? ` style="fill:${cl};fill-opacity:${ST.fill === 'tint' ? 0.16 : 1}"` : '',

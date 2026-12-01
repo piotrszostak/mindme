@@ -66,7 +66,7 @@ async function toStorage(md) {
       if (c === 0 && v !== null) {
         lsLast = v;
         load(v);
-        info('wczytano mapę z innej karty · Ctrl+Z przywraca twoją');
+        info('wczytano mapę z innej karty · Ctrl+Z przywraca twoją', false, { t: 'Przywróć moją', f: undo });
       }
       if (c !== 1) {
         if (c < 0) saveMsg('err', '⚠ mapa zmieniona w innej karcie');
@@ -119,7 +119,8 @@ async function diskAsk(c) {
   lastMod = f.lastModified;
   fhConflict = false;
   if (k === 2) return autosave();
-  if (!loadFile(await f.text())) info('wczytano plik z dysku · Ctrl+Z przywraca twoje zmiany');
+  if (!loadFile(await f.text()))
+    info('wczytano plik z dysku · Ctrl+Z przywraca twoje zmiany', false, { t: 'Przywróć moje', f: undo });
 }
 /** otwarty plik zmieniony na dysku (np. w innym programie) → wczytaj go ponownie albo zapytaj; sprawdzane co 2 s */
 async function reloadIfChanged() {

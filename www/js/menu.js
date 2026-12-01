@@ -125,13 +125,7 @@ function ctxMenu(x, y, touch, bar) {
       ...(n && relCount(n) ? [mi('unlink')] : []),
       mi('del'),
       /* „Więcej” z dolnego paska telefonu: czynności mapy, których pasek nie ma (decyzja 2026-11-30) */
-      ...(bar
-        ? [
-            { head: 'Mapa' },
-            mi($('bz').dataset.act === 'unfoldall' ? 'unfoldall' : 'foldall', { off: $('bz').disabled }),
-            mi('side', { t: 'Wygląd mapy' }),
-          ]
-        : []),
+      ...(bar ? [{ head: 'Mapa' }, pbFoldItem(), mi('side', { t: 'Wygląd mapy' })] : []),
     ],
     x,
     y,

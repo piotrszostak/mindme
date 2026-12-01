@@ -67,17 +67,13 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await expect(page.locator('#st')).toBeHidden();
   });
 
-  test('„Dodaj” otwiera nad paskiem menu Korzeń / Dziecko / Brat; dodają węzeł i edytują', async ({ page }) => {
+  test('„Dodaj” otwiera nad paskiem menu Brat / Dziecko; dodają węzeł i edytują', async ({ page }) => {
     await select(page, 'Dwa');
     await pbBtn(page, 'add').click();
     const top = (await pb(page).boundingBox()).y,
       m = await page.locator('#menu').boundingBox();
     expect(m.y + m.height).toBeLessThanOrEqual(top);
-    expect(await page.locator('#menu .mi span').allInnerTexts()).toEqual([
-      'Korzeń (nowa mapa obok)',
-      'Dziecko',
-      'Brat',
-    ]);
+    expect(await page.locator('#menu .mi span').allInnerTexts()).toEqual(['Brat', 'Dziecko']);
     await page.locator('#menu [data-act="child"]').click();
     expect(await page.evaluate(() => !!editing && S().p.text)).toBe('Dwa');
     await page.keyboard.type('nowe dziecko');
@@ -91,6 +87,25 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     expect(await texts(page)).toBe(
       '# Środek\n\n- Jeden\n  - 1a\n  - 1b\n- Dwa\n  - nowe dziecko\n- nowy brat\n- Trzy\n'
     );
+  });
+
+  test('menu „Dodaj” i „Wklej”: ikony w jednej kolumnie stałej szerokości, tekst zaczyna się w jednym miejscu', async ({
+    page,
+  }) => {
+    await select(page, 'Jeden');
+    for (const id of ['add', 'paste']) {
+      await pbBtn(page, id).click();
+      const xs = await page.$$eval('#menu .mi', bs =>
+        bs.map(b => {
+          const s = b.querySelector('svg').getBoundingClientRect(),
+            t = b.querySelector('span').getBoundingClientRect();
+          return [Math.round(s.left), Math.round(s.width), Math.round(t.left)];
+        })
+      );
+      expect(xs.length).toBe(2);
+      expect(new Set(xs.map(x => x.join())).size).toBe(1); // ta sama kolumna ikony i początek tekstu
+      await page.evaluate(() => closeMenu());
+    }
   });
 
   test('przyciski węzła wykonują czynność: Edytuj, Wklej jako dziecko, Usuń (bez schowka, cofa górny pasek)', async ({
@@ -109,7 +124,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await select(page, 'Dwa');
     await expect(pbBtn(page, 'paste')).toBeEnabled();
     await pbBtn(page, 'paste').click();
-    await page.locator('#menu [data-act="pb-pchild"]').click(); // menu: jako korzeń / jako dziecko
+    await page.locator('#menu [data-act="pb-pchild"]').click(); // menu: jako brat / jako dziecko
     await expect.poll(() => page.evaluate(() => vis().filter(n => n.text === 'Trzy').length)).toBe(2);
     expect(await page.evaluate(() => S().p.text)).toBe('Dwa'); // wklejona gałąź jest dzieckiem „Dwa”
     await page.locator('#bu').click();
@@ -123,33 +138,50 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     expect(await page.evaluate(() => serialize(root))).toBe(before);
   });
 
-  test('Dodaj i Wklej – menu korzeń / dziecko; Układ; Dopasuj; Więcej → Mapa: Zwiń / Rozwiń wszystko, Wygląd', async ({
+  test('Dodaj i Wklej – menu brat / dziecko (bez zaznaczenia brat = nowy korzeń); Układ; Dopasuj; Więcej → Mapa: Zwiń / Rozwiń wszystko, Wygląd', async ({
     page,
   }) => {
     const m = id => page.locator(`#menu [data-act="${id}"]`);
     await page.evaluate(() => deselect());
     await pbBtn(page, 'add').click();
-    await expect(m('pb-root')).toBeEnabled();
-    for (const id of ['child', 'sib']) await expect(m(id)).toBeDisabled(); // bez zaznaczenia tylko korzeń
-    await m('pb-root').click(); // nowy korzeń obok obecnego, od razu edycja
+    await expect(m('sib')).toBeEnabled();
+    await expect(m('sib')).toContainText('nowy korzeń');
+    await expect(m('child')).toBeDisabled(); // bez zaznaczenia dziecko szare
+    await expect(m('pb-root')).toHaveCount(0); // bez osobnej pozycji „Korzeń”
+    await m('sib').click(); // nowy korzeń obok obecnego, od razu edycja
     expect(await page.evaluate(() => !!editing && S().p === root && root.children.length)).toBe(2);
     await page.keyboard.type('Drugi');
     await page.keyboard.press('Enter');
     expect(await texts(page)).toMatch(/^# Środek\n[^]*- Trzy\n\n# Drugi\n+$/);
     await select(page, 'Jeden');
     await pbBtn(page, 'add').click();
-    for (const id of ['pb-root', 'child', 'sib']) await expect(m(id)).toBeEnabled();
+    for (const id of ['sib', 'child']) await expect(m(id)).toBeEnabled();
+    await expect(m('sib').locator('span')).toHaveText('Brat');
     await page.evaluate(() => closeMenu());
-    // Wklej: korzeń albo dziecko; bez zaznaczenia dziecko szare
+    await select(page, 'Drugi');
+    await pbBtn(page, 'add').click();
+    await expect(m('sib')).toContainText('nowy korzeń'); // przy korzeniu brat to nowy korzeń
+    await page.evaluate(() => closeMenu());
+    // Wklej: jako brat albo dziecko; przy korzeniu brat = nowy korzeń; bez zaznaczenia dziecko szare
     await select(page, 'Trzy');
     await page.evaluate(() => copy());
+    await select(page, 'Drugi');
     await pbBtn(page, 'paste').click();
+    expect(await page.locator('#menu .mi span').allInnerTexts()).toEqual(['Jako brat (nowy korzeń)', 'Jako dziecko']);
     await expect(m('pb-pchild')).toBeEnabled();
-    await m('pb-proot').click();
+    await m('pb-psib').click();
     await expect.poll(() => page.evaluate(() => root.children.map(n => n.text))).toEqual(['Środek', 'Drugi', 'Trzy']);
+    await select(page, 'Jeden');
+    await pbBtn(page, 'paste').click();
+    await expect(m('pb-psib')).toHaveText('Jako brat');
+    await m('pb-psib').click();
+    await expect
+      .poll(() => page.evaluate(() => root.children[0].children.map(n => n.text)))
+      .toEqual(['Jeden', 'Trzy', 'Dwa', 'Trzy']);
     await page.evaluate(() => deselect());
     await pbBtn(page, 'paste').click();
     await expect(m('pb-pchild')).toBeDisabled();
+    await expect(m('pb-psib')).toBeEnabled();
     await page.evaluate(() => closeMenu());
     // Układ: menu z czterema układami, bieżący wyróżniony
     await pbBtn(page, 'lay').click();
@@ -160,19 +192,98 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await page.evaluate(() => (tx = ty = 300));
     await pbBtn(page, 'fit').click();
     expect(await page.evaluate(() => tx !== 300 || ty !== 300)).toBe(true);
-    // Więcej → Mapa: jeden przełącznik Zwiń / Rozwiń wszystko, Wygląd
+    // Więcej → Mapa: nic nie jest zwinięte – „Zwiń wszystko”
     await pbBtn(page, 'menu').click();
     await expect(page.locator('#menu')).toContainText('Mapa');
-    await expect(m('foldall')).toBeVisible();
+    await expect(m('unfoldall')).toHaveCount(0);
     await m('foldall').click();
     expect(await page.evaluate(() => find(vis().find(n => n.text === 'Jeden').id).n.collapsed)).toBe(true);
     await pbBtn(page, 'menu').click();
     await expect(m('foldall')).toHaveCount(0);
     await m('unfoldall').click();
-    expect(await page.evaluate(() => vis().some(n => n.text === 'Dwa'))).toBe(true);
+    expect(await page.evaluate(() => vis().some(n => n.text === '1a'))).toBe(true);
+    // choć jeden zwinięty węzeł (także głęboko) – „Rozwiń wszystko”
+    await select(page, 'Jeden');
+    await page.evaluate(() => fold(true));
+    await pbBtn(page, 'menu').click();
+    await expect(m('foldall')).toHaveCount(0);
+    await expect(m('unfoldall')).toBeEnabled();
+    await page.evaluate(() => closeMenu());
     await pbBtn(page, 'menu').click();
     await m('side').click();
     await expect(page.locator('#side')).toHaveClass(/open/);
+  });
+
+  test('Cofnij / Ponów na górnej wyspie szare, gdy nie ma czego cofnąć / ponowić', async ({ page }) => {
+    const bu = page.locator('#bu'),
+      br = page.locator('#br');
+    await page.evaluate(() => {
+      undoS.length = 0;
+      redoS.length = 0;
+      render(true);
+    });
+    await expect(bu).toBeDisabled();
+    await expect(br).toBeDisabled();
+    await select(page, 'Trzy');
+    await pbBtn(page, 'del').click();
+    await expect(bu).toBeEnabled();
+    await expect(br).toBeDisabled();
+    await bu.click();
+    await expect(bu).toBeDisabled();
+    await expect(br).toBeEnabled();
+    await br.click();
+    await expect(bu).toBeEnabled();
+    await expect(br).toBeDisabled();
+    await page.keyboard.press('Control+z'); // klawisz też odświeża
+    await expect(bu).toBeDisabled();
+    // w widoku .md przyciski cofają tekst – nie są szare
+    await page.locator('#bvt').click();
+    await expect(bu).toBeEnabled();
+    await expect(br).toBeEnabled();
+    await page.locator('#bvt').click();
+    await expect(br).toBeEnabled();
+    await expect(bu).toBeDisabled();
+  });
+
+  test('dymek: wielka litera, bez skrótów; po usunięciu „Cofnij”; po przeniesieniu bez dymka; pasek stanu bez zmian', async ({
+    page,
+  }) => {
+    const toast = page.locator('#toast');
+    await select(page, 'Dwa');
+    await pbBtn(page, 'del').click();
+    await expect(toast).toBeVisible();
+    await expect(toast).toHaveText(/^Usunięto/);
+    await expect(toast).not.toContainText('Ctrl');
+    await expect(page.locator('#info')).toHaveText('usunięto (Ctrl+Z – cofnij)'); // pasek stanu (komputer) bez zmian
+    const undoB = toast.getByRole('button', { name: 'Cofnij' });
+    await expect(undoB).toBeVisible();
+    await undoB.click();
+    expect(await texts(page)).toContain('- Dwa');
+    await expect(toast).toBeHidden();
+    // inne komunikaty: wielka litera, bez „(Ctrl+…)”, bez przycisku
+    await page.evaluate(() => info('połączono z „X” (Ctrl+Z – cofnij)'));
+    await expect(toast).toHaveText('Połączono z „X”');
+    await expect(toast.locator('button')).toHaveCount(0);
+    await page.evaluate(() => info('wczytano plik z dysku · Ctrl+Z przywraca twoje zmiany'));
+    await expect(toast).toHaveText('Wczytano plik z dysku');
+    await page.evaluate(() => info('', true));
+    await page.evaluate(() => toast(''));
+    // przeniesienie: „Przenieś do…”, w górę / w dół, przeciąganie – bez dymka
+    await select(page, 'Trzy');
+    await page.evaluate(() => moveTo(vis().find(n => n.text === 'Jeden').id));
+    await page.evaluate(() => moveSib(-1));
+    await expect(toast).toBeHidden();
+    await expect(page.locator('#info')).toContainText('przeniesiono do'); // pasek stanu dalej mówi
+    const a = await box(page, 'Dwa'),
+      b = await box(page, '1a');
+    await page.mouse.move(a.cx, a.cy);
+    await page.mouse.down();
+    await page.mouse.move(a.cx + 15, a.cy + 5, { steps: 3 });
+    await page.mouse.move(b.x + b.w * 0.85, b.cy, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(() => page.evaluate(() => S()?.p.text)).toBe('1a');
+    await expect(page.locator('#info')).toContainText('przeniesiono');
+    await expect(toast).toBeHidden();
   });
 
   test('8 przycisków mieści się na 360 px', async ({ page }) => {

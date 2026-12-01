@@ -7,15 +7,18 @@ let moved = 0;
 let hold;
 let lastTap = { t: 0, id: 0 },
   pd = 0,
-  lastPT = 'mouse';
+  lastPT = 'mouse',
+  tapShut = false; /* to naciśnięcie zamknęło menu / paletę / emoji – stuknięcie tła wtedy nie odznacza */
 document.addEventListener(
   'pointerdown',
   e => {
     const t = e.target instanceof Node ? e.target : null;
     /* naciśnięcie przycisku, który menu otworzył: zamyka i zapamiętuje, żeby następny klik go nie otworzył */
     menuShut = menuOpen && menuBy && t && menuBy.contains(t) ? menuBy : null;
+    tapShut =
+      (menuOpen && !$('menu').contains(t)) || (palOpen && !$('srW').contains(t)) || (emoOpen && !$('emo').contains(t));
     if (menuOpen && !$('menu').contains(t)) closeMenu();
-    if (palOpen && !$('srW').contains(t)) closePal();
+    if (palOpen && !$('srW').contains(t) && !$('srBtn').contains(t)) closePal(); /* ✕ w miejscu lupy zamyka sam */
     if (emoOpen && !$('emo').contains(t) && t !== $('edemo')) closeEmoji();
   },
   true
@@ -58,7 +61,7 @@ sv.addEventListener('pointermove', e => {
   ty = drag.ty + dy;
   apply();
 });
-sv.addEventListener('pointerup', e => {
+sv.addEventListener('pointerup', () => {
   clearTimeout(hold);
   if (!drag) return;
   const d = drag;
@@ -73,9 +76,9 @@ sv.addEventListener('pointerup', e => {
   lastTap = dbl ? { t: 0, id: 0 } : { t: now, id: key };
   if (!d.id) {
     if (editing) endEdit();
-    else if (dbl) d.touch ? ctxMenu(e.clientX, e.clientY, true) : deselect();
+    else if (d.touch ? !tapShut : dbl) deselect();
     return;
-  } /* 2× tło: dotyk → menu, mysz → odznacz */
+  } /* tło: dotyk – stuknięcie odznacza (chyba że zamknęło menu), mysz – dwuklik odznacza */
   if (editing && editing.id !== d.id) endEdit();
   if (dbl) return startEdit(d.id);
   go(d.id, true);

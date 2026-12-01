@@ -1,4 +1,4 @@
-// Widok .md (3.3 krok 5): pasek edycji linii – usuń, przenieś, wcięcie, wysunięcie, wklej, nowy punkt, szukaj.
+// Widok .md (3.3 krok 5): pasek edycji linii – usuń, przenieś, wsuń, wysuń, wklej, nowy punkt, szukaj.
 // Stan pola zapisujemy w tekście: `|` – kursor, `«…»` – zaznaczenie.
 const { test, expect } = require('@playwright/test');
 const { open } = require('./helpers');
@@ -50,8 +50,8 @@ test.describe('widok .md: pasek edycji', () => {
       'Usuń całą linię',
       'Przenieś linię w górę',
       'Przenieś linię w dół',
-      'Wcięcie',
-      'Wysunięcie',
+      'Wsuń',
+      'Wysuń',
       'Wklej',
       'Nowy punkt listy',
       'Szukaj w tekście',
@@ -113,7 +113,7 @@ test.describe('widok .md: pasek edycji', () => {
     expect(await page.evaluate(() => window.__inputs)).toBe(0); // nic nie trafiło do historii cofania
   });
 
-  test('wcięcie i wysunięcie (Tab / Shift+Tab) o 2 spacje', async ({ page }) => {
+  test('wsuń i wysuń (Tab / Shift+Tab) o 2 spacje', async ({ page }) => {
     await both(page, '# R\n\n- a\n  - b\n- |c\n', 'Tab', 'indent', '# R\n\n- a\n  - b\n  - |c\n');
     await both(page, '# R\n\n- a\n  - |b\n- c\n', 'Shift+Tab', 'outdent', '# R\n\n- a\n- |b\n- c\n');
     // kilka linii; pusta linia w zaznaczeniu bez wcięcia; zaznaczenie od początku linii obejmuje całe linie
@@ -126,43 +126,66 @@ test.describe('widok .md: pasek edycji', () => {
     await both(page, '# R\n\n- |a\n', 'Shift+Tab', 'outdent', '# R\n\n- |a\n');
   });
 
-  test('nowy punkt listy: przycisk – pod bieżącą linią z jej wcięciem', async ({ page }) => {
-    await setMd(page, '# R\n\n- a\n  - |b\n- c\n');
-    await btn(page, 'item').click();
-    expect(await state(page)).toBe('# R\n\n- a\n  - b\n  - |\n- c\n');
-    await setMd(page, '# |R\n');
-    await btn(page, 'item').click();
-    expect(await state(page)).toBe('# R\n- |\n');
-  });
-
-  test('nowy punkt listy: wcięcie, zaznaczenie, dalszy ciąg tekstu, znaczniki, pusta linia, akapit', async ({
-    page,
-  }) => {
+  test('Punkt w niepustej linii: „- ” na wysokości wcięcia, przed tekstem; bez nowej linii', async ({ page }) => {
     const item = async (from, to) => {
       await setMd(page, from);
       await btn(page, 'item').click();
       expect(await state(page), JSON.stringify(from)).toBe(to);
     };
-    // wcięty punkt – nowy w tym samym wcięciu i z tym samym znakiem listy
-    await item('# R\n\n- a\n    - |Szczegół\n- c\n', '# R\n\n- a\n    - Szczegół\n    - |\n- c\n');
-    await item('  * |x\n', '  * x\n  * |\n');
-    // kilka linii zaznaczonych – pod ostatnią, z jej wcięciem
-    await item('# R\n\n«- a\n    - b»\n- c\n', '# R\n\n- a\n    - b\n    - |\n- c\n');
-    // dalszy ciąg tekstu punktu (wcięta linia bez myślnika) – nowy punkt obok jego punktu, pod całym tekstem
-    await item(
-      '- a\n    - b\n      dalej|\n      jeszcze\n- c\n',
-      '- a\n    - b\n      dalej\n      jeszcze\n    - |\n- c\n'
-    );
-    await item('- |a\n  druga linia\n- c\n', '- a\n  druga linia\n- |\n- c\n');
-    // znaczniki na końcu linii (identyfikator, zwinięcie) nie przechodzą na nowy punkt
-    await item('- a <!--id:k3--> <!--c-->|\n  - b\n', '- a <!--id:k3--> <!--c-->\n- |\n  - b\n');
-    // pusta linia, akapit i wcięty tekst po pustej linii – punkt na poziomie głównym
-    await item('# R\n|\n- a\n', '# R\n\n- |\n- a\n');
-    await item('# R\n\nAkapit|\n', '# R\n\nAkapit\n- |\n');
-    await item('- a\n\n  tekst|\n', '- a\n\n  tekst\n- |\n');
-    // Ctrl+Z cofa wstawiony punkt
+    await item('# R\n\n    ab|c\n', '# R\n\n    - ab|c\n');
+    await item('# R\n\nAkapit|\n', '# R\n\n- Akapit|\n');
+    await item('# R\n\n\tx|\n', '# R\n\n\t- x|\n');
+    // kursor we wcięciu – za nowym znakiem listy
+    await item('# R\n\n | x\n', '# R\n\n  - |x\n');
+    // dalszy ciąg tekstu punktu – staje się punktem
+    await item('- a\n  dalej|\n', '- a\n  - dalej|\n');
+    // kilka linii: każda niepusta bez znaku listy; zaznaczenie obejmuje nowe znaki
+    await item('# R\n\n«a\n- b\n\nc»\n', '# R\n\n«- a\n- b\n\n- c»\n');
+    // Ctrl+Z cofa całą zmianę
+    await item('# R\n\n    ab|c\n', '# R\n\n    - ab|c\n');
     await page.keyboard.press('Control+z');
-    expect(await page.inputValue('#txt')).toBe('- a\n\n  tekst\n');
+    expect(await page.inputValue('#txt')).toBe('# R\n\n    abc\n');
+  });
+
+  test('Punkt: linia już jest punktem albo nagłówkiem / znacznikiem – bez zmian i bez kroku cofania', async ({
+    page,
+  }) => {
+    for (const from of [
+      '# R\n\n- a|\n',
+      '  * |x\n',
+      '- [ ] zadanie|\n',
+      '  + b|\n',
+      '# |R\n',
+      '<!--layout:down-->|\n',
+    ]) {
+      await setMd(page, from);
+      await page.evaluate(() => {
+        window.__inputs = 0;
+        $('txt').addEventListener('input', () => window.__inputs++);
+      });
+      await btn(page, 'item').click();
+      expect(await state(page), JSON.stringify(from)).toBe(from);
+      expect(await page.evaluate(() => window.__inputs)).toBe(0);
+      expect(await page.evaluate(() => document.activeElement?.id)).toBe('txt');
+    }
+  });
+
+  test('Punkt w pustej linii: nowy punkt pod nią, jak dotąd', async ({ page }) => {
+    const item = async (from, to) => {
+      await setMd(page, from);
+      await btn(page, 'item').click();
+      expect(await state(page), JSON.stringify(from)).toBe(to);
+    };
+    await item('# R\n|\n- a\n', '# R\n\n- |\n- a\n');
+    await item('- a\n|\n', '- a\n\n- |\n');
+    await item('  |\n', '  \n- |\n');
+  });
+
+  test('Punkt: ikona listy punktowanej (trzy kropki z kreską)', async ({ page }) => {
+    const r = await page.evaluate(() => ({ ic: MDA.find(a => a.id === 'item')?.ic, d: IC.bullets }));
+    expect(r.ic).toBe('bullets');
+    expect((r.d.match(/h\.01/g) || []).length).toBe(3);
+    await expect(btn(page, 'item').locator('svg.ic path')).toHaveAttribute('d', r.d);
   });
 
   test('Enter na linii listy: nowy punkt (dzieli linię); na pustym punkcie kończy listę; poza listą zwykła linia', async ({
@@ -187,15 +210,8 @@ test.describe('widok .md: pasek edycji', () => {
   test('Ctrl+Z w polu cofa każdą czynność, Ctrl+Shift+Z ponawia', async ({ page }) => {
     await setMd(page, '# R\n\n- a\n  - |b\n- c\n');
     for (const k of ['Shift+Tab', 'Alt+ArrowUp', 'Tab', 'Control+Shift+K']) await page.keyboard.press(k);
-    await btn(page, 'item').click();
-    expect(await page.inputValue('#txt')).toBe('# R\n\n- a\n- \n- c\n');
-    const steps = [
-      '# R\n\n- a\n- c\n',
-      '# R\n\n  - b\n- a\n- c\n',
-      '# R\n\n- b\n- a\n- c\n',
-      '# R\n\n- a\n- b\n- c\n',
-      T,
-    ];
+    expect(await page.inputValue('#txt')).toBe('# R\n\n- a\n- c\n');
+    const steps = ['# R\n\n  - b\n- a\n- c\n', '# R\n\n- b\n- a\n- c\n', '# R\n\n- a\n- b\n- c\n', T];
     for (const s of steps) {
       await page.keyboard.press('Control+z');
       expect(await page.inputValue('#txt')).toBe(s);
@@ -371,7 +387,7 @@ test.describe('widok .md na telefonie: przyciski', () => {
     await page.setViewportSize({ width: 375, height: 812 });
   });
 
-  test('kolejność: Punkt, Wcięcie, Wysuń, W górę, W dół, Usuń, Wklej; bez „Widok”, „Więcej” i Szukaj (lupa u góry)', async ({
+  test('kolejność: Punkt, Wsuń, Wysuń, W górę, W dół, Usuń, Wklej; bez „Widok”, „Więcej” i Szukaj (lupa u góry)', async ({
     page,
   }) => {
     const vis = await page.evaluate(() =>
@@ -380,7 +396,7 @@ test.describe('widok .md na telefonie: przyciski', () => {
         .sort((a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x)
         .map(b => b.textContent)
     );
-    expect(vis).toEqual(['Punkt', 'Wcięcie', 'Wysuń', 'W górę', 'W dół', 'Usuń', 'Wklej']);
+    expect(vis).toEqual(['Punkt', 'Wsuń', 'Wysuń', 'W górę', 'W dół', 'Usuń', 'Wklej']);
     await expect(page.locator('#mdBar')).not.toContainText('Widok');
     await expect(page.locator('#mdBar')).not.toContainText('Więcej');
     await expect(btn(page, 'find')).toBeHidden();
@@ -563,5 +579,80 @@ test.describe('podgląd do czytania (decyzja 2026-11-30)', () => {
     await page.click('#bt');
     await expect(page.locator('#bmc')).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('#txt')).toBeVisible();
+  });
+});
+
+test.describe('widok .md na dotyku: zaznaczenie słowa pod palcem', () => {
+  test.use({ hasTouch: true }); // szerokość komputera – przełącznik #bt z beforeEach widoczny
+
+  /** środek słowa w widocznej warstwie tekstu (#mdHl) */
+  const wordBox = (page, w) =>
+    page.evaluate(w => {
+      const d = $('mdHl'),
+        it = document.createTreeWalker(d, NodeFilter.SHOW_TEXT);
+      for (let n; (n = /** @type {Text} */ (it.nextNode()));) {
+        const i = n.data.indexOf(w);
+        if (i < 0) continue;
+        const r = document.createRange();
+        r.setStart(n, i);
+        r.setEnd(n, i + w.length);
+        const b = r.getBoundingClientRect();
+        return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+      }
+      return null;
+    }, w);
+  const selText = page =>
+    page.evaluate(() => {
+      const t = $('txt');
+      return t.value.slice(t.selectionStart, t.selectionEnd);
+    });
+  const TXT = '# R\n\n- alfa beta gamma delta\n- zażółć gęślą jaźń\n';
+
+  test('słowo przy pozycji: litery z polskimi znakami i cyfry; kursor za słowem; bez słowa – null', async ({
+    page,
+  }) => {
+    const r = await page.evaluate(() => {
+      const v = 'alfa beta  gęślą9 x';
+      return [6, 5, 9, 10, 13, 0, 18, 19].map(p => mdWordAt(v, p)).concat([mdWordAt('a  b', 2), mdWordAt('', 0)]);
+    });
+    expect(r).toEqual([[5, 9], [5, 9], [5, 9], null, [11, 17], [0, 4], [18, 19], [18, 19], null, null]);
+  });
+
+  test('podwójne stuknięcie zaznacza słowo pod palcem, nie ostatnie w linii', async ({ page, browserName }) => {
+    // Firefox z dotykiem: drugie stuknięcie w miejsce kursora zabiera jego uchwyt (AccessibleCaret) – strona go nie dostaje
+    test.skip(browserName !== 'chromium', 'drugie stuknięcie nie dociera do strony w Firefoksie');
+    await page.fill('#txt', TXT);
+    for (const w of ['beta', 'gęślą']) {
+      await page.evaluate(() => $('txt').setSelectionRange(0, 0));
+      const b = await wordBox(page, w);
+      await page.touchscreen.tap(b.x, b.y);
+      await page.touchscreen.tap(b.x, b.y);
+      await expect.poll(() => selText(page)).toBe(w);
+    }
+  });
+
+  test('przytrzymanie palcem zaznacza słowo pod palcem; przesunięcie palca (przewijanie) – nie', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'dotyk z przytrzymaniem przez CDP – tylko Chromium');
+    await page.fill('#txt', TXT);
+    await page.evaluate(() => $('txt').setSelectionRange(0, 0));
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, x, y) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const b = await wordBox(page, 'gamma');
+    await touch('touchStart', b.x, b.y);
+    await page.waitForTimeout(800);
+    await touch('touchEnd');
+    await expect.poll(() => selText(page)).toBe('gamma');
+    // palec przesunięty po przyłożeniu – bez zaznaczania
+    await page.evaluate(() => $('txt').setSelectionRange(0, 0));
+    const c = await wordBox(page, 'alfa');
+    await touch('touchStart', c.x, c.y);
+    await touch('touchMove', c.x, c.y + 40);
+    await page.waitForTimeout(800);
+    await touch('touchEnd');
+    expect(await selText(page)).not.toBe('alfa');
   });
 });

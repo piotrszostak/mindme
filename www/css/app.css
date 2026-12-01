@@ -348,6 +348,17 @@ svg {
     opacity: 1;
     visibility: visible;
   }
+  /* przycisk w dymku (np. „Cofnij” po usunięciu): dymek nie łapie dotyku, przycisk tak (schowany dymek – `visibility: hidden`) */
+  #toast button {
+    pointer-events: auto;
+    margin-left: 10px;
+    padding: 2px 6px;
+    border: 0;
+    background: transparent;
+    color: var(--acc);
+    font: inherit;
+    font-weight: 600;
+  }
 }
 /* pomoc: na komputerze panel na dolnej połowie, na telefonie pełny ekran */
 #help {
@@ -1520,11 +1531,12 @@ body.srch #srK {
     border-radius: 0;
     box-shadow: none;
   }
-  body.srch #top #srBack {
-    display: grid;
-  }
-  body.srch #srIc {
-    display: none;
+  /* zamykanie (2026-12-01): lupa zmienia się w ✕ i zostaje na swoim miejscu nad polem (palette.js `srBtnClose`);
+     dawne „Wróć” z lewej schowane, tam znów ikona lupy */
+  body.srch #top #srBtn {
+    visibility: visible;
+    position: relative;
+    z-index: 1;
   }
   body.srch #srRes {
     flex: 1;
@@ -1782,7 +1794,7 @@ body.md-find #txt {
   #mdBar.fits {
     overflow-x: auto;
   }
-  /* telefon (2026-11-30): Wcięcie, Wysuń, W górę, W dół, Punkt, Usuń, Więcej; reszta w „Więcej” */
+  /* telefon (2026-11-30): Wsuń, Wysuń, W górę, W dół, Punkt, Usuń, Więcej; reszta w „Więcej” */
   #mdBar button {
     order: var(--p, 99);
     flex: 1 1 0;

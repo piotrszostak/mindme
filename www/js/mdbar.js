@@ -8,16 +8,16 @@ const MDA = [
   { id: 'del', ic: 'delline', t: 'Usuń całą linię', k: 'Ctrl+Shift+K', l: 'Usuń', p: 6 },
   { id: 'up', ic: 'up', t: 'Przenieś linię w górę', k: 'Alt+↑', l: 'W górę', p: 4 },
   { id: 'down', ic: 'down', t: 'Przenieś linię w dół', k: 'Alt+↓', l: 'W dół', p: 5 },
-  { id: 'indent', ic: 'indent', t: 'Wcięcie', k: 'Tab', l: 'Wcięcie', d: '2 spacje', p: 2 },
-  { id: 'outdent', ic: 'outdent', t: 'Wysunięcie', k: 'Shift+Tab', l: 'Wysuń', p: 3 },
+  { id: 'indent', ic: 'indent', t: 'Wsuń', k: 'Tab', l: 'Wsuń', d: '2 spacje', p: 2 },
+  { id: 'outdent', ic: 'outdent', t: 'Wysuń', k: 'Shift+Tab', l: 'Wysuń', p: 3 },
   { id: 'paste', ic: 'paste', t: 'Wklej', k: 'Ctrl+V', l: 'Wklej', sep: true, d: 'ze schowka systemowego', p: 7 },
   {
     id: 'item',
-    ic: 'newitem',
+    ic: 'bullets',
     t: 'Nowy punkt listy',
     k: 'Enter',
     l: 'Punkt',
-    d: 'Enter na linii listy, przycisk – pod bieżącą linią',
+    d: 'Enter na linii listy; przycisk – „- ” przed tekstem linii, na pustej linii nowy punkt pod nią',
     p: 1,
   },
   { id: 'find', ic: 'search', t: 'Szukaj w tekście', k: 'Ctrl+F', l: 'Szukaj', sep: true },
@@ -110,7 +110,30 @@ function mdEdit(id, v, s, e) {
     return { from: st[a], to: end(b), text, s: map(s, s < e), e: map(e, false) };
   }
   if (id === 'item') {
-    /* pod linią, a na punkcie z dalszym ciągiem tekstu – pod całym tekstem, żeby go nie przejął nowy punkt */
+    /* niepusta linia bez znaku listy: „- ” po wcięciu, przed tekstem; punkt, nagłówek i znacznik zostają */
+    const live = L.slice(a, b + 1).filter(l => l.trim());
+    if (live.length) {
+      /** @type {number[]} miejsca wstawienia „- ” (pozycje w starym tekście) */
+      const at = [];
+      for (let i = a; i <= b; i++)
+        if (L[i].trim() && !listMark(L[i]) && !/^\s*(#|<!--)/.test(L[i]))
+          at.push(st[i] + (L[i].match(/^\s*/)?.[0].length ?? 0));
+      if (!at.length) return null;
+      /** pozycja po zmianie; kursor we wcięciu – za nowym znakiem @param {number} p @param {boolean} start */
+      const map = (p, start) => {
+        let o = p;
+        for (const q of at) {
+          if (s === e && p >= st[lineAt(v, q)] && p <= q) o += q - p + 2;
+          else if (p > q || (p === q && !start)) o += 2;
+        }
+        return o;
+      };
+      let text = '';
+      at.reduce((o, q) => ((text += v.slice(o, q) + '- '), q), st[a]);
+      text += v.slice(at[at.length - 1], end(b));
+      return { from: st[a], to: end(b), text, s: map(s, s < e), e: map(e, false) };
+    }
+    /* pusta linia: nowy punkt pod nią, a na punkcie z dalszym ciągiem tekstu – pod całym tekstem */
     const j = itemOf(L, b),
       m = j < 0 ? null : listMark(L[j]);
     let k = b;
@@ -194,6 +217,99 @@ $('txt').addEventListener('keydown', e => {
   if (!id) return;
   e.preventDefault();
   mdDo(id);
+});
+
+/* ---- dotyk: przytrzymanie albo podwójne stuknięcie zaznacza słowo pod palcem ----
+   Litery pola są przezroczyste, widać warstwę `#mdHl` – słowo wybieramy z niej (to, które widać pod palcem),
+   a nie zdajemy się na wybór przeglądarki. */
+/**
+ * słowo (litery, cyfry, `_`) przy pozycji p – pod nią albo kończące się na niej; null – brak
+ * @param {string} v @param {number} p @returns {[number, number] | null}
+ */
+function mdWordAt(v, p) {
+  const w = (/** @type {number} */ i) => i >= 0 && i < v.length && /[\p{L}\p{N}_]/u.test(v[i]);
+  if (!w(p)) p--;
+  if (!w(p)) return null;
+  let a = p,
+    b = p + 1;
+  while (w(a - 1)) a--;
+  while (w(b)) b++;
+  return [a, b];
+}
+/** pozycja w tekście pod punktem ekranu – z widocznej warstwy (pole na chwilę przepuszcza dotyk); −1 – poza tekstem
+ * @param {number} x @param {number} y */
+function mdPosAt(x, y) {
+  const t = $('txt'),
+    d = $('mdHl');
+  /** @type {Node | null | undefined} */
+  let n;
+  let o = 0;
+  t.style.pointerEvents = 'none';
+  try {
+    if (document.caretPositionFromPoint) {
+      const c = document.caretPositionFromPoint(x, y);
+      n = c?.offsetNode;
+      o = c?.offset ?? 0;
+    } else if (document.caretRangeFromPoint) {
+      const r = document.caretRangeFromPoint(x, y);
+      n = r?.startContainer;
+      o = r?.startOffset ?? 0;
+    }
+  } finally {
+    t.style.pointerEvents = '';
+  }
+  if (!n || !d.contains(n)) return -1;
+  const r = document.createRange();
+  r.setStart(d, 0);
+  r.setEnd(n, o);
+  return Math.min(r.toString().length, t.value.length);
+}
+/** zaznacz słowo pod palcem; jeszcze raz chwilę później – przeglądarka zaznacza po swojemu po naszym
+ * @param {number} x @param {number} y */
+function mdWordSel(x, y) {
+  const t = $('txt');
+  if (!tv || mdPv) return;
+  const w = mdWordAt(t.value, mdPosAt(x, y));
+  if (!w) return;
+  const v = t.value,
+    set = () => {
+      if (t.value !== v || (t.selectionStart === w[0] && t.selectionEnd === w[1])) return;
+      if (document.activeElement !== t) t.focus({ preventScroll: true });
+      t.setSelectionRange(w[0], w[1]);
+    };
+  set();
+  setTimeout(set, 250);
+}
+/** stuknięcia i przytrzymanie palcem w polu `#txt` */
+const mdTouch = {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  hold: undefined,
+  x: 0,
+  y: 0,
+  /** ostatnie stuknięcie: czas i miejsce */
+  t: 0,
+  tx: 0,
+  ty: 0,
+};
+$('txt').addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch') return;
+  clearTimeout(mdTouch.hold);
+  Object.assign(mdTouch, { x: e.clientX, y: e.clientY });
+  mdTouch.hold = setTimeout(() => mdWordSel(mdTouch.x, mdTouch.y), 500);
+});
+$('txt').addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch' && Math.hypot(e.clientX - mdTouch.x, e.clientY - mdTouch.y) > 10)
+    clearTimeout(mdTouch.hold);
+});
+/* przewijanie palcem przerywa przytrzymanie (pointercancel przychodzi też przy zaznaczaniu przez przeglądarkę) */
+$('txt').addEventListener('scroll', () => clearTimeout(mdTouch.hold));
+$('txt').addEventListener('pointerup', e => {
+  if (e.pointerType !== 'touch') return;
+  clearTimeout(mdTouch.hold);
+  const now = e.timeStamp,
+    dbl = now - mdTouch.t < 400 && Math.hypot(e.clientX - mdTouch.tx, e.clientY - mdTouch.ty) < 24;
+  Object.assign(mdTouch, { t: dbl ? 0 : now, tx: e.clientX, ty: e.clientY });
+  if (dbl) setTimeout(() => mdWordSel(e.clientX, e.clientY));
 });
 
 /* ---- szukanie w tekście ---- */
