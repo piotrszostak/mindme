@@ -206,12 +206,18 @@ test.describe('panel „Wygląd mapy”', () => {
     await expect(page.locator('#st-gapY')).toHaveValue('11');
   });
 
-  test('kolejność: układ, kolory, czcionka, potem szczegóły i przyciski wyglądu', async ({ page }) => {
+  test('kolejność: układ, grupy Tekst, Węzły, Połączenia, Odstępy, Kolory, przyciski wyglądu; bez podpowiedzi', async ({
+    page,
+  }) => {
     await open(page);
-    const order = await page.$$eval('#side .lays, #side .pals, #st-font, #st-fs, #st-gapX, #sdef, #sreset', els =>
-      els.map(e => e.id || e.className.replace('seg ', ''))
+    const heads = await page.$$eval('#side h3', hs => hs.map(h => h.firstChild.textContent.trim()));
+    expect(heads).toEqual(['Układ', 'Tekst', 'Węzły', 'Połączenia', 'Odstępy', 'Kolory']);
+    const order = await page.$$eval(
+      '#side .lays, #st-font, #st-fs, #st-nb, #st-edge, #st-gapX, #side .pals, #sdef, #sreset',
+      els => els.map(e => e.id || e.className.replace('seg ', ''))
     );
-    expect(order).toEqual(['lays', 'pals', 'st-font', 'st-fs', 'st-gapX', 'sdef', 'sreset']);
+    expect(order).toEqual(['lays', 'st-font', 'st-fs', 'st-nb', 'st-edge', 'st-gapX', 'pals', 'sdef', 'sreset']);
+    await expect(page.locator('#side .acts p')).toHaveCount(0);
   });
 
   test('pole liczbowe obok suwaka; min i max wypisane; wartość spoza zakresu przycięta', async ({ page }) => {
@@ -234,24 +240,21 @@ test.describe('panel „Wygląd mapy”', () => {
     expect(await path0(page)).toBe('5');
   });
 
-  test('trzy odstępy na wspólnej skali 0–240 px; poza dozwolonym zakresem suwak staje na granicy', async ({ page }) => {
+  test('odstępy jak inne suwaki: własny zakres, suwak na całą szerokość jak pozostałe', async ({ page }) => {
     await loadMap(page, MD);
     await open(page);
-    for (const k of ['gapX', 'gapY', 'gapTree']) {
-      await expect(page.locator('#st-' + k)).toHaveAttribute('min', '0');
-      await expect(page.locator('#st-' + k)).toHaveAttribute('max', '240');
-    }
+    await expect(page.locator('#st-gapY')).toHaveAttribute('min', '0');
+    await expect(page.locator('#st-gapY')).toHaveAttribute('max', '60');
+    await expect(page.locator('#st-gapX')).toHaveAttribute('min', '16');
+    await expect(page.locator('#side .ticks')).toHaveCount(0);
     await page.locator('#side').evaluate(e => Promise.all(e.getAnimations().map(a => a.finished))); // panel wysunięty
-    const x = await page.locator('#st-gapX').boundingBox(),
-      y = await page.locator('#st-gapTree').boundingBox();
-    expect([x.x, x.width]).toEqual([y.x, y.width]); // ta sama wartość stoi w tym samym miejscu
+    const g = await page.locator('#st-gapX').boundingBox(),
+      e = await page.locator('#st-edge').boundingBox();
+    expect([g.x, g.width]).toEqual([e.x, e.width]);
     await expect(page.locator('#side .row', { has: page.locator('#st-gapY') })).toContainText('0–60 px');
-    await page.locator('#st-gapY').fill('200');
+    await page.locator('#sn-gapY').fill('200');
+    await page.locator('#sn-gapY').blur();
     expect(await page.evaluate(() => ST.gapY)).toBe(60);
-    await expect(page.locator('#st-gapY')).toHaveValue('60');
-    await page.locator('#st-gapX').fill('0');
-    expect(await page.evaluate(() => ST.gapX)).toBe(16);
-    await expect(page.locator('#sn-gapX')).toHaveValue('16');
   });
 
   test('panel obok mapy: od wysp do paska stanu, mapa nie jest zasłaniana', async ({ page }) => {
@@ -294,6 +297,7 @@ test.describe('panel „Wygląd mapy”', () => {
       expect(b.y).toBeGreaterThanOrEqual(tl.y + tl.height);
       const sb = await page.locator('#side .sb').evaluate(e => e.scrollWidth <= e.clientWidth);
       expect(sb).toBe(true); // nic nie wystaje w bok
+      await expect(page.locator('#side .lays')).toBeHidden(); // układ jest na dolnym pasku
       await page.click('#sx'); // × zamyka panel
       await expect(page.locator('#side')).not.toHaveClass(/open/);
       await expect(page.locator('#pbar')).toBeVisible();

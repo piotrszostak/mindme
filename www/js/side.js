@@ -1,5 +1,5 @@
-/* Panel „Wygląd mapy” (obok mapy, na całą wysokość): układ, kolory, czcionka, szczegóły; wygląd nowych map (`mm.def`). */
-/** @type {[string, SideItem[]][]} szczegóły panelu: [nagłówek, pozycje]; czcionka stoi wyżej, obok układu i kolorów */
+/* Panel „Wygląd mapy” (komputer: obok mapy na całą wysokość; telefon: od dołu): układ, grupy ustawień, kolory gałęzi; wygląd nowych map (`mm.def`). */
+/** @type {[string, SideItem[]][]} grupy panelu: [nagłówek, pozycje]; motywy (5.7) staną przed nimi, kolory gałęzi – za nimi */
 const SIDE = [
   [
     'Tekst',
@@ -15,21 +15,6 @@ const SIDE = [
       },
       { k: 'fs', t: 'Rozmiar tekstu', min: 10, max: 24, step: 1, u: 'px' },
       { k: 'maxw', t: 'Maks. szerokość tekstu', min: 100, max: 500, step: 10, u: 'px' },
-    ],
-  ],
-  [
-    'Linie',
-    [
-      { k: 'edge', t: 'Grubość linii', min: 0.5, max: 8, step: 0.5, u: 'px' },
-      {
-        k: 'edgeStyle',
-        t: 'Kształt linii',
-        opts: [
-          ['curve', 'krzywe'],
-          ['straight', 'proste'],
-          ['elbow', 'łamane'],
-        ],
-      },
     ],
   ],
   [
@@ -49,11 +34,26 @@ const SIDE = [
     ],
   ],
   [
+    'Połączenia',
+    [
+      { k: 'edge', t: 'Grubość linii', min: 0.5, max: 8, step: 0.5, u: 'px' },
+      {
+        k: 'edgeStyle',
+        t: 'Kształt linii',
+        opts: [
+          ['curve', 'krzywe'],
+          ['straight', 'proste'],
+          ['elbow', 'łamane'],
+        ],
+      },
+    ],
+  ],
+  [
     'Odstępy',
     [
-      { k: 'gapX', t: 'Między poziomami', min: 16, max: 160, step: 2, u: 'px', gap: 1 },
-      { k: 'gapY', t: 'Między rodzeństwem', min: 0, max: 60, step: 1, u: 'px', gap: 1 },
-      { k: 'gapTree', t: 'Między mapami', min: 20, max: 240, step: 5, u: 'px', gap: 1 },
+      { k: 'gapX', t: 'Między poziomami', min: 16, max: 160, step: 2, u: 'px' },
+      { k: 'gapY', t: 'Między rodzeństwem', min: 0, max: 60, step: 1, u: 'px' },
+      { k: 'gapTree', t: 'Między mapami', min: 20, max: 240, step: 5, u: 'px' },
     ],
   ],
 ];
@@ -173,26 +173,18 @@ const sideItem = k => /** @type {SideItem} */ (SIDE.flatMap(s => s[1]).find(i =>
 /** liczba po polsku (przecinek dziesiętny) @param {number | undefined} v */
 const num = v => String(v).replace('.', ',');
 /* wspólna skala trzech odstępów: ta sama wartość stoi w tym samym miejscu każdego suwaka */
-const GAP_MAX = 240;
-const GAP_TICKS = [0, 40, 80, 120, 160, 200, 240];
 /** @param {SideItem} it */
 function sideItemHTML(it) {
   if (it.font)
-    return `<select id="st-font" data-k="font">${(it.opts || [])
+    return `<div class="row"><label for="st-font">${it.t}</label><select id="st-font" data-k="font">${(it.opts || [])
       .map(([v, l]) => `<option value="${v}">${l}</option>`)
-      .join('')}</select>`;
+      .join('')}</select></div>`;
   if (it.opts)
     return `<div class="row"><div class="rl">${it.t}</div><div class="seg" data-k="${it.k}">${it.opts
       .map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`)
       .join('')}</div></div>`;
   const range = `${num(it.min)}–${num(it.max)} ${it.u}`,
     numIn = `<input type="number" class="num" id="sn-${it.k}" data-k="${it.k}" min="${it.min}" max="${it.max}" step="${it.step}" aria-label="${it.t} (${it.u})"><span class="u">${it.u}</span>`;
-  if (it.gap)
-    return (
-      `<div class="row"><div class="rl"><label for="st-${it.k}">${it.t}</label><small>można ${range}</small></div>` +
-      `<div class="rr"><div class="gw"><input type="range" class="scale" id="st-${it.k}" data-k="${it.k}" min="0" max="${GAP_MAX}" step="${it.step}" style="--a:${(it.min || 0) / GAP_MAX};--b:${(it.max || 0) / GAP_MAX}">` +
-      `<div class="ticks" aria-hidden="true">${GAP_TICKS.map(v => `<span style="left:${(v / GAP_MAX) * 100}%">${v}</span>`).join('')}</div></div>${numIn}</div></div>`
-    );
   return (
     `<div class="row"><label for="st-${it.k}">${it.t}</label>` +
     `<div class="rr"><div class="gw"><input type="range" id="st-${it.k}" data-k="${it.k}" min="${it.min}" max="${it.max}" step="${it.step}"><small class="mm">${range}</small></div>${numIn}</div></div>`
@@ -204,34 +196,23 @@ const clampStyle = (k, v) => {
   return Math.max(it.min || 0, Math.min(it.max || 0, v));
 };
 function buildSide() {
-  const font = sideItem('font');
   $('side').innerHTML =
-    `<div class="hh"><b>Wygląd mapy</b><button id="sx" type="button" aria-label="Zamknij" title="Zamknij (Esc)">${icon('close')}</button></div><div class="sb">` +
-    /* tu staną motywy (5.7) – przed układem */
-    /* układ – z tabeli czynności, nowe układy dochodzą same */
-    `<h3>Układ <span id="slay"></span></h3><div class="seg lays">${Object.keys(LAY)
+    `<div class="hh"><span class="grip" aria-hidden="true"></span><b>Wygląd mapy</b><button id="sx" type="button" aria-label="Zamknij" title="Zamknij (Esc)">${icon('close')}</button></div><div class="sb">` +
+    /* tu stanie grupa „Motyw” (5.7) */
+    /* układ – tylko na komputerze (telefon ma go na dolnym pasku); z tabeli czynności, nowe układy dochodzą same */
+    `<div class="glay"><h3>Układ <span id="slay"></span></h3><div class="seg lays">${Object.keys(LAY)
       .map(
         d =>
           `<button type="button" data-act="lay-${d}" title="${actOf('lay-' + d).t}">${icon(LAY[d][0])}<span>${LAY[d][1]}</span></button>`
       )
-      .join('')}</div>` +
-    `<h3>Kolory gałęzi <span id="spal"></span></h3><div class="pals">${Object.keys(PAL0)
+      .join('')}</div></div>` +
+    SIDE.map(([h, items]) => `<h3>${h}</h3>` + items.map(sideItemHTML).join('')).join('') +
+    `<h3>Kolory <span id="spal"></span></h3><div class="pals">${Object.keys(PAL0)
       .map(n => `<button type="button" data-pal="${n}" title="Paleta: ${n}" aria-label="Paleta: ${n}"></button>`)
       .join('')}</div>` +
     `<button type="button" id="paledit" class="link"></button><div id="paled" hidden><div class="cols">${DEF.colors.map((_, i) => `<input type="color" data-ci="${i}" title="Kolor ${i + 1}. gałęzi">`).join('')}</div>` +
     `<button type="button" id="palreset" class="link">Przywróć oryginalną paletę</button></div>` +
-    `<h3><label for="st-font">${font.t}</label></h3>${sideItemHTML(font)}` +
-    `<div class="det">Szczegóły</div>` +
-    SIDE.map(
-      ([h, items]) =>
-        `<h4>${h}</h4>` +
-        items
-          .filter(i => !i.font)
-          .map(sideItemHTML)
-          .join('')
-    ).join('') +
     `<div class="acts"><button type="button" id="sdef" class="pri">Ustaw jako domyślny wygląd nowych map</button>` +
-    `<p class="note">Nowe mapy zaczną z tym wyglądem. Zapisane mapy się nie zmienią.</p>` +
     `<button type="button" id="sreset">Przywróć domyślny wygląd</button></div></div>`;
   $('sx').onclick = toggleSide;
   for (const r of sideAll('input[type=range]')) {
@@ -239,7 +220,6 @@ function buildSide() {
       k = styleKey(el);
     el.oninput = () => {
       const v = clampStyle(k, +el.value);
-      if (v !== +el.value) el.value = String(v); /* wspólna skala odstępów: poza zakresem suwak staje na granicy */
       if (v !== ST[k]) setStyle(k, v);
     };
     el.onchange = () => (sideSnap = false);
@@ -306,7 +286,6 @@ function syncSide() {
     const el = /** @type {HTMLInputElement} */ (r),
       key = styleKey(el);
     el.value = String(ST[key]);
-    if (el.classList.contains('scale')) el.style.setProperty('--v', String(+ST[key] / GAP_MAX));
   }
   /* pola, w którym ktoś pisze, nie poprawiamy pod palcami */
   for (const n of sideAll('input.num'))
