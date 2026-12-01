@@ -370,6 +370,18 @@ $('txt').addEventListener('keydown', e => {
   }
 });
 /* ---- tryb jasny / ciemny ---- */
+/** tło mapy w kropki – ustawienie urządzenia (`mm.dots` = 'off', gdy wyłączone; domyślnie włączone) */
+const dotsOn = () => document.documentElement.dataset.dots !== 'off';
+function toggleDots() {
+  const on = !dotsOn();
+  if (on) delete document.documentElement.dataset.dots;
+  else document.documentElement.dataset.dots = 'off';
+  try {
+    if (on) localStorage.removeItem('mm.dots');
+    else localStorage.setItem('mm.dots', 'off');
+  } catch (e) {}
+  info(on ? 'Tło w kropki włączone' : 'Tło w kropki wyłączone');
+}
 /** @param {string} [v] dark | light; bez argumentu – przełącz */
 function toggleTheme(v) {
   const d = document.documentElement,

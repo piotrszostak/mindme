@@ -213,6 +213,7 @@ const ACT = [
     off: () => (tv ? 'najpierw wróć do mapy' : ''),
   },
   { id: 'theme', ic: 'theme', t: 'Tryb jasny / ciemny', c: 'theme', f: () => toggleTheme() },
+  { id: 'dots', ic: 'dots', t: 'Tło w kropki', c: 'dots', f: () => toggleDots() },
   /* układy – z listy układów, nowe dochodzą same */
   ...Object.keys(LAY).map(
     d =>

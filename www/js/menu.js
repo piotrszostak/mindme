@@ -145,6 +145,7 @@ function moreMenu(x, y) {
       mi('png'),
       '-',
       mi('theme'),
+      mi('dots', { on: dotsOn() }),
       mi('help'),
     ],
     x,

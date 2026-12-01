@@ -326,8 +326,15 @@ function settle() {
   draw();
   reap();
 }
+/* kropki tła jadą wolniej niż mapa (paralaksa); przy ograniczonym ruchu – razem z mapą.
+   Warstwa jest o jedno oczko większa od ekranu, więc wystarczy przesunięcie modulo oczko (tani transform) */
+const DOT = 24,
+  dotSlow = matchMedia('(prefers-reduced-motion: reduce)');
+/** @param {number} v przesunięcie mapy (px) */
+const dotShift = v => ((((v * (dotSlow.matches ? 1 : 0.5)) % DOT) + DOT) % DOT).toFixed(1);
 function apply() {
   $('g').setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`);
+  $('dots').style.transform = `translate(${dotShift(tx)}px, ${dotShift(ty)}px)`;
   placeEd();
   placeNb();
 }

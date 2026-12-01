@@ -310,3 +310,46 @@ test.describe('widok Markdown: linie, których mapa nie pokaże', () => {
     await expect(ask(page).locator('button')).toHaveText(['Wróć do tekstu', 'Zapisz mimo to']);
   });
 });
+
+test.describe('tło w kropki', () => {
+  const dotsShown = page => page.locator('#dots').evaluate(e => getComputedStyle(e).display !== 'none');
+  const dotsXY = page =>
+    page.locator('#dots').evaluate(e => {
+      const m = new DOMMatrix(getComputedStyle(e).transform);
+      return [m.e, m.f];
+    });
+
+  test('domyślnie włączone; menu ☰ wyłącza, wybór zostaje po przeładowaniu; :dots włącza z powrotem', async ({
+    page,
+  }) => {
+    expect(await dotsShown(page)).toBe(true);
+    await page.click('#bm');
+    await expect(act(page, 'dots')).toHaveClass(/on/);
+    await act(page, 'dots').click();
+    expect(await dotsShown(page)).toBe(false);
+    expect(await page.evaluate(() => localStorage.getItem('mm.dots'))).toBe('off');
+    await page.reload();
+    expect(await dotsShown(page)).toBe(false);
+    await page.click('#bm');
+    await expect(act(page, 'dots')).not.toHaveClass(/on/);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => exec('dots'));
+    expect(await dotsShown(page)).toBe(true);
+    expect(await page.evaluate(() => localStorage.getItem('mm.dots'))).toBeNull();
+  });
+
+  test('ograniczony ruch: kropki jadą razem z mapą (modulo oczko 24 px)', async ({ page }) => {
+    await page.evaluate(() => ((tx = 10), (ty = 30), apply()));
+    expect(await dotsXY(page)).toEqual([10, 6]);
+  });
+
+  test.describe('z animacją', () => {
+    test.use({ reducedMotion: 'no-preference' });
+    test('paralaksa: kropki jadą o połowę wolniej niż mapa', async ({ page }) => {
+      await page.evaluate(() => ((tx = 10), (ty = 30), apply()));
+      expect(await dotsXY(page)).toEqual([5, 15]);
+      await page.evaluate(() => ((tx = -10), apply()));
+      expect((await dotsXY(page))[0]).toBe(19);
+    });
+  });
+});
