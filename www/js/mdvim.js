@@ -195,7 +195,7 @@ function vInsert(p) {
 function vimKey(e) {
   const t = $('txt'),
     v = t.value,
-    p = vCur(),
+    p = vm === 'n' ? vCur() : vHead,
     k = e.key,
     c = e.ctrlKey || e.metaKey;
   if (k === 'Escape') {
@@ -217,6 +217,8 @@ function vimKey(e) {
     return true;
   }
   if (c || e.altKey) return false; /* Ctrl+S, Ctrl+Z, Alt+↑… – jak w pisaniu */
+  const arrow = { ArrowLeft: 'h', ArrowRight: 'l', ArrowUp: 'k', ArrowDown: 'j' }[k];
+  if (vm !== 'n' && arrow && !e.shiftKey) return vimVisualKey(arrow, v, p);
   if (k.length !== 1) {
     /* strzałki, Home, End… ruszają kursorem pola; klawisze edycji nic nie robią */
     if (k === 'Backspace') {
@@ -233,6 +235,7 @@ function vimKey(e) {
     vk.g = true;
     return true;
   }
+  if (vm !== 'n') return vimVisualKey(k, v, p);
   const n0 = parseInt(vk.n, 10) || 0,
     n = vk.m ? vk.m * (n0 || 1) : n0,
     m = n || 1;
@@ -292,6 +295,13 @@ function vimKey(e) {
     case 'n':
     case 'N':
       vNext(k === 'n' ? 1 : -1, m);
+      break;
+    case 'v':
+    case 'V':
+      vm = k;
+      vA = vHead = p;
+      vimMode();
+      vSel();
       break;
     case 'i':
       vInsert(p);
@@ -373,6 +383,62 @@ function vPut(after, n) {
     at = after && vLe(v, p) > p ? p + 1 : p;
   mdApply({ from: at, to: at, text: body, s: at, e: at });
   vGo(at + body.length - 1);
+}
+
+/* ---- zaznaczanie v (znaki) i V (linie): kotwica `vA`, głowa `vHead` (kursor-blok); zaznaczenie pola pokazuje zakres ---- */
+let vA = 0;
+/** zaznaczenie pola według kotwicy i głowy */
+function vSel() {
+  const t = $('txt'),
+    v = t.value;
+  let a = Math.min(vA, vHead),
+    b = Math.max(vA, vHead);
+  if (vm === 'V') {
+    a = vLs(v, a);
+    b = vLe(v, b);
+  } else b = Math.min(b + 1, v.length);
+  t.setSelectionRange(a, b, vHead < vA ? 'backward' : 'forward');
+  mdMark();
+}
+/**
+ * klawisz w trybie zaznaczania (licznik i prefiks g już w `vk`)
+ * @param {string} k @param {string} v @param {number} p głowa @returns {true}
+ */
+function vimVisualKey(k, v, p) {
+  const n = parseInt(vk.n, 10) || 0,
+    mk = vk.g ? (k === 'g' ? 'g' : '') : k;
+  vk = vkNone();
+  const mv = mk ? vMotion(mk, n, v, p, false) : null;
+  if (mv) {
+    vHead = vClamp(v, mv.to);
+    return (vSel(), true);
+  }
+  const a = Math.min(vA, vHead),
+    b = Math.max(vA, vHead),
+    lin = vm === 'V';
+  if (k === 'v' || k === 'V') {
+    if (vm === k) {
+      vm = 'n';
+      vimMode();
+      vGo(vHead);
+    } else {
+      vm = k;
+      vimMode();
+      vSel();
+    }
+    return true;
+  }
+  if ('dxyc<>'.includes(k)) {
+    vm = 'n';
+    vimMode();
+    if (k === '<' || k === '>') {
+      const ed = mdEdit(k === '>' ? 'indent' : 'outdent', v, vLs(v, a), vLe(v, b));
+      if (ed) mdApply(ed);
+      const w = $('txt').value;
+      vGo(vFirst(w, vLineAt(w, vLn(v, a))));
+    } else vOp(k === 'x' ? 'd' : k, a, b, lin, !lin);
+  }
+  return true;
 }
 
 /* ---- / n N i komendy „:” – w polu szukania w tekście (#mdQ, mdbar.js) ---- */
@@ -482,6 +548,15 @@ $('txt').addEventListener(
 for (const ev of ['mouseup', 'keyup', 'focus', 'blur'])
   $('txt').addEventListener(ev, () => {
     if (!vm) return;
-    if ((ev === 'mouseup' || ev === 'keyup') && vm === 'n') vGo(vCur()); /* strzałka nie zostawia bloku za linią */
+    const t = $('txt');
+    if (ev === 'mouseup' && vm === 'n' && t.selectionEnd > t.selectionStart) {
+      /* przeciągnięcie myszą – zaznaczanie znakami */
+      vm = 'v';
+      vA = t.selectionStart;
+      vHead = Math.max(vA, t.selectionEnd - 1);
+      vimMode();
+      vSel();
+    } else if ((ev === 'mouseup' || ev === 'keyup') && vm === 'n')
+      vGo(vCur()); /* strzałka nie zostawia bloku za linią */
     else mdMark();
   });

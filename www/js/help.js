@@ -61,6 +61,7 @@ const HELP = {
     ['u|Ctrl+R', 'cofnij / ponów (ta sama historia co Ctrl+Z)'],
     ['/|n|N', 'szukaj (Enter – idź do trafienia, Esc – wróć) / następne / poprzednie'],
     [':w|:q|:wq|:x', 'zapisz / wróć do mapy / wróć do mapy i zapisz'],
+    ['v|V', 'zaznaczanie znakami / liniami (także przeciągnięcie myszą); potem ruch i d / y / c / > / <'],
   ],
   'Klawiatura (zwykły | vim)': [
     ...ACT.filter(a => a.help !== false && (a.k || a.v)).map(helpRow),

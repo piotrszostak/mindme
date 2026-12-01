@@ -27,7 +27,8 @@ const state = page =>
 /** naciśnięcia po kolei; napis bez spacji – każdy znak osobno */
 async function keys(page, ...ks) {
   for (const k of ks) {
-    if (k.length > 1 && !/^[A-Z][a-z]|\+/.test(k)) for (const ch of k) await page.keyboard.press(ch);
+    if (k.length > 1 && !/^(Escape|Enter|Tab|Backspace|Arrow\w+|\w+\+.+)$/.test(k))
+      for (const ch of k) await page.keyboard.press(ch);
     else await page.keyboard.press(k);
   }
 }
@@ -321,5 +322,80 @@ test.describe('szukanie i komendy „:”', () => {
     await expect(page.locator('#txt')).toBeVisible();
     expect(await page.evaluate(() => window.__saved)).toBe(0);
     await expect(mode(page)).toHaveText('TEKST · VIM');
+  });
+});
+
+test.describe('zaznaczanie v / V', () => {
+  /** zaznaczenie pola jako «…» */
+  const sel = page =>
+    page.evaluate(() => {
+      const t = $('txt'),
+        v = t.value;
+      return (
+        v.slice(0, t.selectionStart) + '«' + v.slice(t.selectionStart, t.selectionEnd) + '»' + v.slice(t.selectionEnd)
+      );
+    });
+
+  test('v + ruch zaznacza znaki (VISUAL, blok na końcu), Esc – vim na końcu zaznaczenia', async ({ page }) => {
+    await vim(page, 'a|bcd\n');
+    await keys(page, 'v', 'll');
+    await expect(mode(page)).toHaveText('TEKST · VISUAL');
+    expect(await sel(page)).toBe('a«bcd»\n');
+    await expect(page.locator('#mdHl .vc')).toHaveText('d');
+    await keys(page, 'h', 'h', 'h'); // przez kotwicę na drugą stronę
+    expect(await sel(page)).toBe('«ab»cd\n');
+    await page.keyboard.press('Escape');
+    await expect(mode(page)).toHaveText('TEKST · VIM');
+    expect(await state(page)).toBe('|abcd\n');
+  });
+
+  test('V + j zaznacza całe linie; v w trybie V przełącza na znaki, drugi v kończy', async ({ page }) => {
+    await vim(page, 'ab\nc|d\nef\nx\n');
+    await keys(page, 'V', 'j');
+    expect(await sel(page)).toBe('ab\n«cd\nef»\nx\n');
+    await keys(page, 'v');
+    expect(await sel(page)).toBe('ab\nc«d\nef»\nx\n');
+    await keys(page, 'v');
+    await expect(mode(page)).toHaveText('TEKST · VIM');
+  });
+
+  const cases = [
+    ['vlld', '|abcd\n', '|d\n'],
+    ['vex', 'x |ab cd\n', 'x | cd\n'],
+    ['veyP', '|ab cd\n', 'a|bab cd\n'],
+    ['Vjd', 'a\n|b\nc\nd\n', 'a\n|d\n'],
+    ['Vjy', 'a\n|b\nc\n', 'a\n|b\nc\n'],
+    ['Vj>', 'a\n|b\n- c\n', 'a\n  |b\n  - c\n'],
+    ['V<', '    |a\n', '  |a\n'],
+    ['vjd', 'a|b\ncd\n', '|a\n'],
+  ];
+  for (const [k, from, to] of cases)
+    test(`${k}: ${JSON.stringify(from)}`, async ({ page }) => {
+      await vim(page, from);
+      await keys(page, k);
+      expect(await state(page)).toBe(to);
+      await expect(mode(page)).toHaveText('TEKST · VIM');
+    });
+
+  test('Vjyp wkleja linie pod; vc zmienia zaznaczenie', async ({ page }) => {
+    await vim(page, '|a\nb\nc\n');
+    await keys(page, 'V', 'j', 'y', 'G', 'p');
+    expect(await state(page)).toBe('a\nb\nc\n|a\nb\n');
+    await keys(page, 'gg', 'v', 'c');
+    await expect(mode(page)).toHaveText('TEKST · INSERT');
+    await page.keyboard.type('X');
+    expect(await page.inputValue('#txt')).toBe('X\nb\nc\na\nb\n');
+  });
+
+  test('przeciągnięcie myszą w trybie vim – zaznaczanie znakami', async ({ page }) => {
+    await vim(page, '|abcdef\n');
+    await page.evaluate(() => {
+      $('txt').setSelectionRange(1, 4);
+      $('txt').dispatchEvent(new MouseEvent('mouseup'));
+    });
+    await expect(mode(page)).toHaveText('TEKST · VISUAL');
+    await expect(page.locator('#mdHl .vc')).toHaveText('d');
+    await keys(page, 'd');
+    expect(await state(page)).toBe('a|ef\n');
   });
 });
