@@ -81,7 +81,7 @@ Gdy nic nie jest zaznaczone, Enter i wklejanie tworzą nową mapę (nowy korzeń
 
 **Przenieś do…:** Ctrl+M (albo `m`, `:m`, pozycja w menu podręcznym) na zaznaczonej gałęzi otwiera listę węzłów wszystkich map – bez samej gałęzi i jej potomków. Wpisane litery zawężają listę jak w palecie (pasuje tekst węzła), Enter albo klik przenosi gałąź jako ostatnie dziecko wybranego węzła, a zwinięte miejsce docelowe się rozwija. Zaznaczenie zostaje na przeniesionej gałęzi, Ctrl+Z cofa całość jednym krokiem, Esc nic nie zmienia.
 
-`:` otwiera tę samą paletę z wpisanym dwukropkiem, a pełna komenda staje się pierwszą pozycją listy. Komendy: `w`, `e`, `m` (przenieś do…), `link` / `unlink` (połącz z… / usuń połączenia), `new [tytuł]`, `text`, `fit`, `test`, `layout right|left|both|down`, `export svg|png`, `theme dark|light`, `dots` (tło w kropki – włącz / wyłącz). Pełna lista skrótów jest w aplikacji pod Ctrl+/ (albo `?`).
+`:` otwiera tę samą paletę z wpisanym dwukropkiem, a pełna komenda staje się pierwszą pozycją listy. Komendy: `w`, `e`, `m` (przenieś do…), `link` / `unlink` (połącz z… / usuń połączenia), `new [tytuł]`, `text`, `fit`, `test`, `layout right|left|both|down`, `export svg|png|md`, `theme dark|light`, `dots` (tło w kropki – włącz / wyłącz). Pełna lista skrótów jest w aplikacji pod Ctrl+/ (albo `?`).
 
 ## Format pliku
 

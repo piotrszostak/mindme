@@ -143,6 +143,7 @@ function moreMenu(x, y) {
       { head: 'Eksport' },
       mi('svg'),
       mi('png'),
+      mi('mdx'),
       '-',
       mi('theme'),
       mi('dots', { on: dotsOn() }),

@@ -176,7 +176,7 @@ function vGo(p) {
 
 /** zakresy do narysowania na warstwie: kursor-blok @returns {[number, number, string][]} */
 function vimMarks() {
-  if (!tv || mdPv || !vm || vm === 'R' || document.activeElement !== $('txt')) return [];
+  if (!tv || !vm || vm === 'R' || document.activeElement !== $('txt')) return [];
   const t = $('txt');
   const p = vm === 'n' ? t.selectionStart : vHead;
   return [[p, p + 1, 'vc']];
@@ -616,7 +616,7 @@ function vReplaceKey(e) {
 $('txt').addEventListener(
   'keydown',
   e => {
-    if (e.isComposing || !tv || mdPv) return;
+    if (e.isComposing || !tv) return;
     if (!vm) {
       if (!vimOk() || e.key !== 'Escape' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       /* pisanie → vim: całe pisanie jednym krokiem cofania; kursor cofa się o znak, jak w vimie */

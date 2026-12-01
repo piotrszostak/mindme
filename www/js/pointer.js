@@ -250,6 +250,14 @@ async function exportSvg() {
   const s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${b.x0 - P} ${b.y0 - P} ${w} ${h}"><rect x="${b.x0 - P}" y="${b.y0 - P}" width="${w}" height="${h}" style="fill:${v('--bg')}"/><style>${font}.emo{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;font-weight:normal}rect{fill:${v('--card')};stroke-width:${ST.nb}}text{fill:${v('--fg')};font:${fw()} ${ST.fs}px ${ff().replace(/"/g, "'")};dominant-baseline:central}</style>${inner}</svg>`;
   return { s, w, h };
 }
+/** czysty Markdown: bez znaczników `<!--…-->` (`\<!--` to zwykły tekst, zasada 0.18); linia z samymi znacznikami znika
+ * @param {string} v */
+const plainMd = v =>
+  v.replace(/^[ \t]*(?:(?<!\\)<!--[\s\S]*?-->[ \t]*)+(?:\n|$)/gm, '').replace(/[ \t]*(?<!\\)<!--[\s\S]*?-->/g, '');
+/** eksport .md bez znaczników (decyzja 2026-12-01): styl, układ, zwinięcia, identyfikatory i relacje przepadają */
+function exportMd() {
+  dl(new Blob([plainMd(serialize(root))], { type: 'text/markdown' }), 'mapa.md');
+}
 /** eksport mapy @param {string} t svg | png */
 async function exportImg(t) {
   const { s, w, h } = await exportSvg();
