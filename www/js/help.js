@@ -55,6 +55,10 @@ const HELP = {
     ['w|b|e', 'następne słowo / początek słowa / koniec słowa'],
     ['0|^|$', 'początek linii / pierwszy znak / koniec linii'],
     ['gg|G', 'pierwsza / ostatnia linia (z licznikiem – linia nr, np. 12G)'],
+    ['x|dd|yy', 'usuń znak / usuń linię / kopiuj linię (do schowka vima)'],
+    ['d|c|y', 'z ruchem: usuń / zmień / kopiuj (np. dw, cw, d$, y2j); cc – zmień linię'],
+    ['p|P', 'wklej ze schowka vima za / przed kursorem (linie – pod / nad)'],
+    ['u|Ctrl+R', 'cofnij / ponów (ta sama historia co Ctrl+Z)'],
   ],
   'Klawiatura (zwykły | vim)': [
     ...ACT.filter(a => a.help !== false && (a.k || a.v)).map(helpRow),

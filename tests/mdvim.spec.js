@@ -53,12 +53,12 @@ test.describe('tryby', () => {
   });
 
   test('kursor-blok na pustej linii i na początku linii; Esc na początku linii nie cofa', async ({ page }) => {
-    await vim(page, '# R\n\n|');
-    expect(await state(page)).toBe('# R\n\n|');
+    await vim(page, '# R\n|\n');
+    expect(await state(page)).toBe('# R\n|\n');
     await expect(page.locator('#mdHl .vc')).toHaveCount(1);
     await page.keyboard.press('i');
     await keys(page, 'x', 'Escape');
-    expect(await state(page)).toBe('# R\n\n|x');
+    expect(await state(page)).toBe('# R\n|x\n');
   });
 
   test('i a I A o O – pisanie w odpowiednim miejscu, napis INSERT, Esc wraca do vima', async ({ page }) => {
@@ -151,5 +151,80 @@ test.describe('ruch', () => {
     await expect(page.locator('#mdHl .vc')).toHaveText('b');
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('#mdHl .vc')).toHaveText('d');
+  });
+});
+
+test.describe('edycja', () => {
+  const cases = [
+    ['x', 'a|bc\n', 'a|c\n'],
+    ['x', 'ab|c\n', 'a|b\n'], // ostatni znak – kursor cofa się
+    ['3x', 'a|bcdef\n', 'a|ef\n'],
+    ['9x', 'a|bc\nd\n', '|a\nd\n'], // nie dalej niż do końca linii
+    ['dd', 'a\nb|b\nc\n', 'a\n|c\n'],
+    ['dd', 'a\n  b\nc|c\n', 'a\n  |b\n'], // ostatnia linia
+    ['2dd', '|a\nb\nc\n', '|c\n'],
+    ['dw', 'a|b cd\n', 'a|cd\n'],
+    ['dw', 'ab |cd\nef\n', 'ab| \nef\n'], // ostatnie słowo linii – bez łączenia linii
+    ['d2w', '|ab cd ef\n', '|ef\n'],
+    ['de', '|ab cd\n', '| cd\n'],
+    ['db', 'ab c|d\n', 'ab |d\n'],
+    ['d$', 'a|bc\nd\n', '|a\nd\n'],
+    ['d0', 'ab|c\n', '|c\n'],
+    ['dj', 'a\n|b\nc\nd\n', 'a\n|d\n'],
+    ['dG', 'a\n|b\nc\n', '|a\n'],
+    ['dgg', 'a\nb\n|c\nd\n', '|d\n'],
+    ['ddp', '|a\nb\nc\n', 'b\n|a\nc\n'],
+    ['ddP', 'a\n|b\nc\n', 'a\n|b\nc\n'],
+    ['yyp', '  |a\nb\n', '  a\n  |a\nb\n'],
+    ['yy2P', 'a\n|b\n', 'a\n|b\nb\nb\n'],
+    ['ywP', '|ab cd\n', 'ab| ab cd\n'],
+    ['xp', '|ab\n', 'b|a\n'],
+    ['ywp', '|ab\n', 'aa|bb\n'],
+    ['y$', 'a|bc\n', 'a|bc\n'],
+    ['dwu', 'a|b cd\n', 'a|b cd\n'],
+  ];
+  for (const [k, from, to] of cases)
+    test(`${k}: ${JSON.stringify(from)}`, async ({ page }) => {
+      await vim(page, from);
+      await keys(page, k);
+      expect(await state(page)).toBe(to);
+      await expect(mode(page)).toHaveText('TEKST · VIM');
+    });
+
+  test('cw, cc, c$ – zmiana: tekst znika, pisanie w jego miejscu', async ({ page }) => {
+    for (const [k, from, to] of [
+      ['cw', 'a|b cd\n', 'aX| cd\n'], // cw jak ce
+      ['cc', 'a\nb|b\nc\n', 'a\nX|\nc\n'],
+      ['c$', 'a|bc\n', 'aX|\n'],
+    ]) {
+      await page.evaluate(() => $('txt').focus());
+      await page.keyboard.press('i');
+      await vim(page, from);
+      await keys(page, k);
+      await expect(mode(page)).toHaveText('TEKST · INSERT');
+      await page.keyboard.type('X');
+      expect(await state(page), k).toBe(to);
+      await page.keyboard.press('Escape');
+    }
+  });
+
+  test('u cofa, Ctrl+R ponawia (bez przeładowania strony); 2u – dwa kroki', async ({ page }) => {
+    await vim(page, '|a\nb\nc\n');
+    await keys(page, 'dd', 'dd');
+    expect(await state(page)).toBe('|c\n');
+    await keys(page, '2u');
+    expect(await page.inputValue('#txt')).toBe('a\nb\nc\n');
+    await page.evaluate(() => (window.__alive = 1));
+    await page.keyboard.press('Control+r');
+    expect(await page.evaluate(() => window.__alive)).toBe(1);
+    expect(await page.inputValue('#txt')).toBe('b\nc\n');
+    await expect(mode(page)).toHaveText('TEKST · VIM');
+  });
+
+  test('Esc przerywa rozpoczęty operator (d, potem Esc, potem w – tylko ruch)', async ({ page }) => {
+    await vim(page, '|ab cd\n');
+    await keys(page, 'd', 'Escape', 'w');
+    expect(await state(page)).toBe('ab |cd\n');
+    await expect(page.locator('#txt')).toBeVisible();
   });
 });
