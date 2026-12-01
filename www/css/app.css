@@ -1589,41 +1589,87 @@ body.sr-off #top #srBtn {
   stroke-dasharray: 6 5;
   stroke-linecap: round;
 }
+/* „+” (2026-12-01): półkole w kolorze gałęzi przyklejone do brzegu węzła po stronie dzieci (`data-side`: r, l, d);
+   przycisk to niewidoczny obszar kliknięcia od brzegu na zewnątrz (`--hit`), półkole (`--r`) to `::before`;
+   te same rozmiary liczy nodebar.js – `nbMeasure` */
 .plus {
+  --r: 11px;
+  --hit: 32px;
   touch-action: none; /* przeciągnięcie z „+” na dotyku nie przesuwa strony */
   position: absolute;
   left: 0;
   top: 0;
   z-index: 3;
-  width: 22px;
-  height: 22px;
+  width: var(--hit);
+  height: var(--hit);
   padding: 0;
-  display: grid;
-  place-items: center;
-  border: 1.5px solid var(--c, var(--acc));
-  border-radius: 50%;
-  background: var(--card);
-  color: var(--c, var(--acc));
-  box-shadow: 0 1px 4px #0002;
+  border: 0;
+  background: none;
+  color: #fff;
 }
-.plus:hover {
-  border-color: var(--c, var(--acc));
-  background: color-mix(in srgb, var(--fg) 12%, var(--card));
+.plus::before {
+  content: '';
+  position: absolute;
+  background: var(--c, var(--acc));
+  box-shadow: 0 1px 3px #0003;
 }
+.plus[data-side='r']::before,
+.plus[data-side='l']::before {
+  top: calc(50% - var(--r));
+  width: var(--r);
+  height: calc(2 * var(--r));
+}
+.plus[data-side='r']::before {
+  left: 0;
+  border-radius: 0 var(--r) var(--r) 0;
+}
+.plus[data-side='l']::before {
+  right: 0;
+  border-radius: var(--r) 0 0 var(--r);
+}
+.plus[data-side='d']::before {
+  top: 0;
+  left: calc(50% - var(--r));
+  width: calc(2 * var(--r));
+  height: var(--r);
+  border-radius: 0 0 var(--r) var(--r);
+}
+.plus:hover::before {
+  filter: brightness(1.15);
+}
+/* znak „+” w półkolu */
 .plus .ic {
-  width: 16px;
-  height: 16px;
-  stroke-width: 2.5;
+  position: absolute;
+  width: calc(var(--r) * 0.95);
+  height: calc(var(--r) * 0.95);
+  stroke-width: 3;
 }
-/* dotyk: ok. 28 px (ten sam rozmiar liczy nodebar.js – `nbMeasure`) */
+.plus[data-side='r'] .ic {
+  left: calc(var(--r) * 0.02);
+  top: calc(50% - var(--r) * 0.475);
+}
+.plus[data-side='l'] .ic {
+  right: calc(var(--r) * 0.02);
+  top: calc(50% - var(--r) * 0.475);
+}
+.plus[data-side='d'] .ic {
+  top: calc(var(--r) * 0.02);
+  left: calc(50% - var(--r) * 0.475);
+}
+.plus:focus-visible {
+  outline: 2px solid var(--c, var(--acc));
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+/* dotyk: większe półkole, obszar stuknięcia 44 px */
 :root.pt-touch .plus {
-  width: 28px;
-  height: 28px;
+  --r: 14px;
+  --hit: 44px;
 }
 @media (hover: none) {
   .plus {
-    width: 28px;
-    height: 28px;
+    --r: 14px;
+    --hit: 44px;
   }
 }
 /* ---- 3.3 krok 6 – telefon: zamiast paska nad węzłem dolny pasek zależny od zaznaczenia (mapa / węzeł / edycja) ---- */
