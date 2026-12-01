@@ -4,10 +4,14 @@
    warstwa `#mdHl` (mdbar.js), a każda zmiana tekstu idzie przez `mdApply` (Ctrl+Z / u cofa ją). */
 
 /** tryb: '' – pisanie, 'n' – vim, 'v' – zaznaczanie znakami, 'V' – zaznaczanie liniami */
-let vm = /** @type {'' | 'n' | 'v' | 'V'} */ ('');
+let vm = /** @type {'' | 'n' | 'v' | 'V' | 'R'} */ ('');
+/** tekst przed zmianą, która otworzyła pisanie (i, c, o, R…); przy Esc całe pisanie staje się jednym krokiem cofania */
+let vIns = /** @type {string | null} */ (null);
+/** R: znaki nadpisane po kolei (null – dopisany za końcem linii); Backspace je przywraca */
+let vRs = /** @type {(string | null)[]} */ ([]);
 /** wpisane, a jeszcze niewykonane klawisze vima: licznik, operator (d c y), prefiks `g` */
-let vk = { n: '', m: 0, op: '', g: false };
-const vkNone = () => ({ n: '', m: 0, op: '', g: false });
+let vk = { n: '', m: 0, op: '', g: false, r: false };
+const vkNone = () => ({ n: '', m: 0, op: '', g: false, r: false });
 /** schowek vima (y, d, x, c → p, P); `lin` – całe linie. Osobny od schowka systemowego (Ctrl+V). */
 let vReg = { t: '', lin: false };
 /** kolumna zapamiętana przy ruchu j / k (krótsza linia po drodze jej nie gubi); -1 – brak */
@@ -17,12 +21,14 @@ let vWant = -1;
 const vimOk = () => !matchMedia('(max-width: 600px), (hover: none)').matches;
 /** napis trybu na pasku stanu */
 function vimMode() {
-  setMode('TEKST · ' + (vm === 'n' ? 'VIM' : vm ? 'VISUAL' : 'INSERT'));
-  document.body.classList.toggle('md-vim', !!vm);
+  setMode('TEKST · ' + (vm ? { n: 'VIM', v: 'VISUAL', V: 'VISUAL', R: 'REPLACE' }[vm] : 'INSERT'));
+  document.body.classList.toggle('md-vim', !!vm && vm !== 'R');
 }
 /** wejście w widok .md, wyjście z niego, podgląd – zawsze od pisania */
 function vimReset() {
   vm = '';
+  vIns = null;
+  vRs = [];
   vk = vkNone();
   if (tv && vimOk()) {
     vimMode();
@@ -170,7 +176,7 @@ function vGo(p) {
 
 /** zakresy do narysowania na warstwie: kursor-blok @returns {[number, number, string][]} */
 function vimMarks() {
-  if (!tv || mdPv || !vm || document.activeElement !== $('txt')) return [];
+  if (!tv || mdPv || !vm || vm === 'R' || document.activeElement !== $('txt')) return [];
   const t = $('txt');
   const p = vm === 'n' ? t.selectionStart : vHead;
   return [[p, p + 1, 'vc']];
@@ -179,8 +185,10 @@ function vimMarks() {
 let vHead = 0;
 
 /** przejście do pisania w pozycji p @param {number} p */
-function vInsert(p) {
+/** @param {number} p @param {string} [v0] tekst przed zmianą (c, o) – inaczej bieżący */
+function vInsert(p, v0) {
   const t = $('txt');
+  vIns = v0 ?? t.value;
   vm = '';
   vk = vkNone();
   t.setSelectionRange(p, p);
@@ -199,7 +207,7 @@ function vimKey(e) {
     k = e.key,
     c = e.ctrlKey || e.metaKey;
   if (k === 'Escape') {
-    if (vk.n || vk.op || vk.g) vk = vkNone();
+    if (vk.n || vk.op || vk.g || vk.r) vk = vkNone();
     else if (vm === 'n') {
       /* „Wróć do tekstu” w pytaniu o utracone linie – zostajemy w vimie */
       toggleText().then(() => tv && (vimMode(), mdMark()));
@@ -227,6 +235,16 @@ function vimKey(e) {
     }
     return ['Enter', 'Tab', 'Backspace', 'Delete'].includes(k);
   }
+  if (vk.r) {
+    /* r<znak>: zamiana m znaków od kursora (za mało w linii – nic), kursor na ostatnim */
+    const m = parseInt(vk.n, 10) || 1;
+    vk = vkNone();
+    if (k.length === 1 && vLe(v, p) - p >= m) {
+      mdApply({ from: p, to: p + m, text: k.repeat(m), s: p, e: p });
+      vGo(p + m - 1);
+    }
+    return true;
+  }
   if (/[0-9]/.test(k) && (k !== '0' || vk.n) && !vk.g) {
     vk.n += k;
     return true;
@@ -242,7 +260,7 @@ function vimKey(e) {
   if ('dcy'.includes(k) && !vk.g) {
     if (!vk.op) {
       /* d, c, y – czekają na ruch; ten sam klawisz drugi raz (dd, cc, yy) – całe linie */
-      vk = { n: '', m: n0, op: k, g: false };
+      vk = { ...vkNone(), m: n0, op: k };
       return true;
     }
     if (vk.op === k) {
@@ -296,6 +314,22 @@ function vimKey(e) {
     case 'N':
       vNext(k === 'n' ? 1 : -1, m);
       break;
+    case 'r':
+      vk = { ...vkNone(), n: n ? String(n) : '', r: true };
+      break;
+    case 'R':
+      vIns = v;
+      vRs = [];
+      vm = 'R';
+      t.setSelectionRange(p, p);
+      vimMode();
+      mdMark();
+      break;
+    case 'C': {
+      const mv = /** @type {{ to: number, inc?: boolean }} */ (vMotion('$', n, v, p, true));
+      vOp('c', p, mv.to, false, !!mv.inc);
+      break;
+    }
     case 'v':
     case 'V':
       vm = k;
@@ -319,7 +353,7 @@ function vimKey(e) {
     case 'O': {
       const at = k === 'o' ? vLe(v, p) : vLs(v, p);
       mdApply({ from: at, to: at, text: '\n', s: at, e: at });
-      vInsert(k === 'o' ? at + 1 : at);
+      vInsert(k === 'o' ? at + 1 : at, v);
       break;
     }
   }
@@ -347,7 +381,7 @@ function vOp(op, p, to, lin, inc) {
     if (op === 'y') return vGo(vLn(v, p) === l1 ? p : a);
     if (op === 'c') {
       mdApply({ from: a, to: b, text: '', s: a, e: a });
-      return vInsert(a);
+      return vInsert(a, v);
     }
     /* d: linie razem z końcem linii (ostatnia – z końcem poprzedniej) */
     if (b < v.length) b++;
@@ -362,7 +396,7 @@ function vOp(op, p, to, lin, inc) {
   vReg = { t: v.slice(a, b), lin: false };
   if (op === 'y') return vGo(a);
   mdApply({ from: a, to: b, text: '', s: a, e: a });
-  if (op === 'c') return vInsert(a);
+  if (op === 'c') return vInsert(a, v);
   vGo(a);
 }
 /** wklej schowek vima n razy: p – za kursorem / pod linią, P – przed / nad @param {boolean} after @param {number} n */
@@ -523,6 +557,61 @@ async function vimCmdRun(c) {
   } else info(`nieznana komenda: ${c} (w widoku .md: :w, :q, :wq, :x)`);
 }
 
+/**
+ * koniec pisania (Esc): zmiany od wejścia w pisanie (`vIns`) zamienia na jeden krok cofania, jak w vimie –
+ * cofa kroki pola aż do tekstu sprzed zmiany i wstawia różnicę jedną zmianą
+ */
+function vGroup() {
+  const t = $('txt'),
+    v0 = vIns,
+    s1 = t.value,
+    p1 = t.selectionStart;
+  vIns = null;
+  vRs = [];
+  if (v0 === null || v0 === s1) return;
+  for (let i = 0; i < 2000 && t.value !== v0; i++) {
+    const was = t.value;
+    mdHistory('undo');
+    if (t.value === was) break; /* historia się skończyła */
+  }
+  const v = t.value;
+  let a = 0;
+  while (a < v.length && a < s1.length && v[a] === s1[a]) a++;
+  let z = 0;
+  while (z < v.length - a && z < s1.length - a && v[v.length - 1 - z] === s1[s1.length - 1 - z]) z++;
+  mdApply({ from: a, to: v.length - z, text: s1.slice(a, s1.length - z), s: p1, e: p1 });
+}
+/**
+ * klawisz w trybie nadpisywania R; true – obsłużony. Znak zastępuje ten pod kursorem (na końcu linii dopisuje),
+ * Backspace przywraca nadpisany znak; inne klawisze (strzałki, Enter) działają jak w pisaniu
+ * @param {KeyboardEvent} e
+ */
+function vReplaceKey(e) {
+  const t = $('txt'),
+    v = t.value,
+    p = t.selectionStart,
+    k = e.key;
+  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+  if (k === 'Backspace') {
+    const o = vRs.pop();
+    if (o !== undefined) mdApply({ from: p - 1, to: p, text: o ?? '', s: p - 1, e: p - 1 });
+    else {
+      /* przed miejscem, od którego zaczęło się nadpisywanie – sam ruch w lewo */
+      const q = Math.max(vLs(v, p), p - 1);
+      t.setSelectionRange(q, q);
+    }
+    return true;
+  }
+  if (k.length !== 1) {
+    vRs = [];
+    return false;
+  }
+  const end = p >= vLe(v, p);
+  vRs.push(end ? null : v[p]);
+  mdApply({ from: p, to: end ? p : p + 1, text: k, s: p + 1, e: p + 1 });
+  return true;
+}
+
 /* przed obsługą pola z files.js (Esc → mapa) i mdbar.js (Tab, Enter): nasłuch w fazie przechwytywania */
 $('txt').addEventListener(
   'keydown',
@@ -530,7 +619,8 @@ $('txt').addEventListener(
     if (e.isComposing || !tv || mdPv) return;
     if (!vm) {
       if (!vimOk() || e.key !== 'Escape' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-      /* pisanie → vim: kursor cofa się o znak, jak w vimie */
+      /* pisanie → vim: całe pisanie jednym krokiem cofania; kursor cofa się o znak, jak w vimie */
+      vGroup();
       const t = $('txt'),
         p = t.selectionStart;
       vm = 'n';
@@ -538,7 +628,14 @@ $('txt').addEventListener(
       vimMode();
       hint('Esc – wróć do mapy, i – pisanie');
       vGo(p > vLs(t.value, p) ? p - 1 : p);
-    } else if (!vimKey(e)) return;
+    } else if (vm === 'R' && e.key === 'Escape') {
+      vGroup();
+      const t = $('txt'),
+        p = t.selectionStart;
+      vm = 'n';
+      vimMode();
+      vGo(p > vLs(t.value, p) ? p - 1 : p);
+    } else if (vm === 'R' ? !vReplaceKey(e) : !vimKey(e)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
   },
