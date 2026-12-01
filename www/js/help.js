@@ -59,6 +59,8 @@ const HELP = {
     ['d|c|y', 'z ruchem: usuń / zmień / kopiuj (np. dw, cw, d$, y2j); cc – zmień linię'],
     ['p|P', 'wklej ze schowka vima za / przed kursorem (linie – pod / nad)'],
     ['u|Ctrl+R', 'cofnij / ponów (ta sama historia co Ctrl+Z)'],
+    ['/|n|N', 'szukaj (Enter – idź do trafienia, Esc – wróć) / następne / poprzednie'],
+    [':w|:q|:wq|:x', 'zapisz / wróć do mapy / wróć do mapy i zapisz'],
   ],
   'Klawiatura (zwykły | vim)': [
     ...ACT.filter(a => a.help !== false && (a.k || a.v)).map(helpRow),

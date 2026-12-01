@@ -285,6 +285,14 @@ function vimKey(e) {
     case 'u':
       vHist('undo', m);
       break;
+    case '/':
+    case ':':
+      vimFindOpen(k === ':');
+      break;
+    case 'n':
+    case 'N':
+      vNext(k === 'n' ? 1 : -1, m);
+      break;
     case 'i':
       vInsert(p);
       break;
@@ -365,6 +373,88 @@ function vPut(after, n) {
     at = after && vLe(v, p) > p ? p + 1 : p;
   mdApply({ from: at, to: at, text: body, s: at, e: at });
   vGo(at + body.length - 1);
+}
+
+/* ---- / n N i komendy „:” – w polu szukania w tekście (#mdQ, mdbar.js) ---- */
+/** kursor przed `/` albo `:` (Esc w polu wraca tutaj); -1 – pole otwarte nie z vima */
+let vFind = -1;
+/** Enter w polu: przyjmij trafienie */
+let vFindOk = false;
+/** pole zaczęte od `:` – komenda zamiast szukania */
+let vCmd = false;
+/** @param {boolean} cmd */
+function vimFindOpen(cmd) {
+  const p = vCur(),
+    q = $('mdQ');
+  mdFindOpen();
+  vFind = p;
+  vCmd = cmd;
+  mdFrom = p + 1; /* jak w vimie: następne trafienie, nie to pod kursorem */
+  mdHits = [];
+  mdHi = -1;
+  q.value = cmd ? ':' : '';
+  $('mdQn').textContent = cmd ? 'w, q, wq, x' : '';
+  mdMark(null);
+}
+/** wpisywanie w polu: komenda nie szuka; true – obsłużone */
+function vimQInput() {
+  if (vCmd && $('mdQ').value.startsWith(':')) return true;
+  vCmd = false;
+  return false;
+}
+/** Enter w polu otwartym z vima; true – obsłużony */
+function vimQEnter() {
+  if (vFind < 0) return false;
+  const q = $('mdQ').value;
+  if (vCmd && q.startsWith(':')) {
+    vimCmdRun(q.slice(1).trim());
+    return true;
+  }
+  vFindOk = true;
+  if (!mdHits.length && q) info('nie znaleziono: ' + q);
+  mdFindClose();
+  return true;
+}
+/** pole szukania zamknięte (mdFindClose): kursor na przyjętym trafieniu albo z powrotem przed `/` */
+function vimFindDone() {
+  if (!vm) return;
+  const h = vFindOk ? mdHits[mdHi] : null,
+    at = h ? h[0] : vFind >= 0 ? vFind : vCur();
+  vFind = -1;
+  vFindOk = false;
+  vCmd = false;
+  if (vm === 'n') vGo(at);
+}
+/** n / N: następne / poprzednie wystąpienie ostatnio szukanego tekstu @param {number} d @param {number} m */
+function vNext(d, m) {
+  const q = $('mdQ').value;
+  if (!q || q.startsWith(':')) return info('najpierw szukaj: /');
+  const h = textHits(q, $('txt').value);
+  if (!h.length) return info('nie znaleziono: ' + q);
+  let p = vCur();
+  for (let x = 0; x < m; x++) {
+    let i = d > 0 ? h.findIndex(([a]) => a > p) : h.length - 1 - [...h].reverse().findIndex(([a]) => a < p);
+    if (i >= h.length) i = -1;
+    if (i < 0) i = d > 0 ? 0 : h.length - 1;
+    p = h[i][0];
+  }
+  vGo(p);
+}
+/** komenda „:” w widoku .md: w – zapis, q – mapa, wq / x – mapa i zapis @param {string} c */
+async function vimCmdRun(c) {
+  $('mdQ').value = '';
+  vFindOk = false;
+  mdFindClose();
+  /* „Wróć do tekstu” w pytaniu o utracone linie – zostajemy w vimie */
+  const back = () => tv && (vimMode(), mdMark());
+  if (c === 'w') save();
+  else if (c === 'q') await toggleText().then(back);
+  else if (c === 'wq' || c === 'x') {
+    /* najpierw zamknięcie (tekst trafia do mapy, pyta o utracone linie), potem zapis mapy */
+    await toggleText();
+    if (!tv) save();
+    else back();
+  } else info(`nieznana komenda: ${c} (w widoku .md: :w, :q, :wq, :x)`);
 }
 
 /* przed obsługą pola z files.js (Esc → mapa) i mdbar.js (Tab, Enter): nasłuch w fazie przechwytywania */

@@ -228,3 +228,98 @@ test.describe('edycja', () => {
     await expect(page.locator('#txt')).toBeVisible();
   });
 });
+
+test.describe('szukanie i komendy „:”', () => {
+  test('/ szuka od kursora w dół, Enter przyjmuje trafienie (tryb vim zostaje); n / N dalej, z zawijaniem', async ({
+    page,
+  }) => {
+    await vim(page, '|ab\ncd ab\nab\n');
+    await page.keyboard.press('/');
+    await expect(page.locator('#mdQ')).toBeFocused();
+    await expect(page.locator('#mdQ')).toHaveValue('');
+    await page.keyboard.type('ab');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#mdFind')).toBeHidden();
+    await expect(page.locator('#txt')).toBeFocused();
+    await expect(mode(page)).toHaveText('TEKST · VIM');
+    expect(await state(page)).toBe('ab\ncd |ab\nab\n'); // następne, nie to pod kursorem
+    await keys(page, 'n');
+    expect(await state(page)).toBe('ab\ncd ab\n|ab\n');
+    await keys(page, 'n'); // za ostatnim – od początku
+    expect(await state(page)).toBe('|ab\ncd ab\nab\n');
+    await keys(page, 'N');
+    expect(await state(page)).toBe('ab\ncd ab\n|ab\n');
+    await keys(page, '2N');
+    expect(await state(page)).toBe('|ab\ncd ab\nab\n');
+    await keys(page, 'dw', 'n'); // ostatnie szukanie zostaje
+    expect(await state(page)).toBe('\ncd |ab\nab\n');
+  });
+
+  test('/ i Esc – kursor wraca na miejsce; n bez szukania – komunikat', async ({ page }) => {
+    await vim(page, 'a|b\ncd\n');
+    await keys(page, 'n');
+    await expect(page.locator('#info')).toContainText('/');
+    await page.keyboard.press('/');
+    await page.keyboard.type('cd');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#mdFind')).toBeHidden();
+    expect(await state(page)).toBe('a|b\ncd\n');
+    await expect(mode(page)).toHaveText('TEKST · VIM');
+  });
+
+  test(':w zapisuje i zostaje w vimie; :q wraca do mapy; :wq i :x – mapa i zapis; nieznana – komunikat', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      window.__saved = 0;
+      window.save = async () => {
+        window.__saved++;
+      };
+    });
+    await vim(page, '# R\n\n- a|\n');
+    await page.keyboard.press(':');
+    await expect(page.locator('#mdQ')).toHaveValue(':');
+    await page.keyboard.type('w');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => window.__saved)).toBe(1);
+    await expect(page.locator('#mdFind')).toBeHidden();
+    await expect(page.locator('#txt')).toBeFocused();
+    await expect(mode(page)).toHaveText('TEKST · VIM');
+    await page.keyboard.press(':');
+    await page.keyboard.type('zz');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#info')).toContainText('nieznana komenda: zz');
+    await page.keyboard.press(':');
+    await page.keyboard.type('q');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#txt')).toBeHidden();
+    expect(await page.evaluate(() => window.__saved)).toBe(1);
+    for (const c of ['wq', 'x']) {
+      await page.click('#bt');
+      await page.keyboard.press('Escape');
+      await page.keyboard.press(':');
+      await page.keyboard.type(c);
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#txt')).toBeHidden();
+    }
+    expect(await page.evaluate(() => window.__saved)).toBe(3);
+  });
+
+  test(':wq z liniami, których mapa nie pokaże – „Wróć do tekstu” nie zapisuje i zostawia vim', async ({ page }) => {
+    await page.evaluate(() => {
+      window.__saved = 0;
+      window.save = async () => {
+        window.__saved++;
+      };
+    });
+    await vim(page, '# T\n\nAkapit.|\n');
+    await page.keyboard.press(':');
+    await page.keyboard.type('wq');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('dialog[open]')).toContainText('Linie, których mapa nie pokaże');
+    await page.keyboard.press('Enter'); // Wróć do tekstu
+    await expect(page.locator('#txt')).toBeVisible();
+    expect(await page.evaluate(() => window.__saved)).toBe(0);
+    await expect(mode(page)).toHaveText('TEKST · VIM');
+  });
+});
