@@ -101,10 +101,10 @@ document.addEventListener(
 /* ---- położenie: liczone w każdej klatce animacji (draw/apply), więc tylko z danych w pamięci, bez pomiarów DOM ---- */
 /** stan z ostatniego `render()` */
 const nbS = { on: false, s: 1 };
-/** promień „+” (większy po dotyku – klasa `pt-touch`, ten sam rozmiar w app.css) */
-const nbM = { R: 11 };
+/** obszar kliknięcia „+” (`--hit` w app.css; na dotyku 44 px) */
+const nbM = { H: 32 };
 function nbMeasure() {
-  nbM.R = document.documentElement.classList.contains('pt-touch') || matchMedia('(hover: none)').matches ? 14 : 11;
+  nbM.H = document.documentElement.classList.contains('pt-touch') || matchMedia('(hover: none)').matches ? 44 : 32;
 }
 nbMeasure();
 new ResizeObserver(() => {
@@ -381,9 +381,10 @@ function placeNb() {
     h = n.h * k,
     T = (q.y - n.h / 2) * k + ty,
     cy = q.y * k + ty,
-    R = nbM.R,
-    G = 6; /* odstęp „+” od węzła */
-  /* środek kółka: po stronie dzieci, na środku wysokości; w „w dół” – pod węzłem */
-  const [x, y] = nbS.s === 0 ? [L + w / 2, T + h + R + G] : [nbS.s > 0 ? L + w + R + G : L - R - G, cy];
-  plusEl.style.transform = `translate(${Math.round(x - R)}px, ${Math.round(y - R)}px)`;
+    H = nbM.H;
+  /* półkole przyklejone do brzegu po stronie dzieci, na środku; obszar kliknięcia od brzegu na zewnątrz */
+  const side = nbS.s === 0 ? 'd' : nbS.s > 0 ? 'r' : 'l',
+    [x, y] = side === 'd' ? [L + w / 2 - H / 2, T + h] : [side === 'r' ? L + w : L - H, cy - H / 2];
+  if (plusEl.dataset.side !== side) plusEl.dataset.side = side;
+  plusEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
 }

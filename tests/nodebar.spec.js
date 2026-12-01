@@ -517,6 +517,39 @@ test.describe('przycisk „+” przy węźle', () => {
       else expect(p.cx).toBeGreaterThan(r.x + r.w);
     });
 
+  for (const d of ['right', 'left', 'down'])
+    test(`układ ${d}: „+” to półkole przyklejone do brzegu węzła, obszar stuknięcia 44 px na dotyku (2026-12-01)`, async ({
+      page,
+    }) => {
+      await page.evaluate(() => document.documentElement.classList.add('pt-touch'));
+      await loadMap(page, d === 'right' ? MAP : withLayout(d));
+      await select(page, 'a');
+      const n = await box(page, 'a'),
+        c = await plusBox(page);
+      expect(Math.round(c.width)).toBeGreaterThanOrEqual(44);
+      expect(Math.round(c.height)).toBeGreaterThanOrEqual(44);
+      /* obszar stuknięcia zaczyna się na brzegu węzła i nie wchodzi na węzeł */
+      if (d === 'right') expect(Math.abs(c.x - (n.x + n.w))).toBeLessThan(2);
+      if (d === 'left') expect(Math.abs(c.x + c.width - n.x)).toBeLessThan(2);
+      if (d === 'down') expect(Math.abs(c.y - (n.y + n.h))).toBeLessThan(2);
+      /* widoczne półkole w kolorze gałęzi, przy brzegu węzła */
+      const v = await plus(page).evaluate(e => {
+        const s = getComputedStyle(e, '::before'),
+          b = e.getBoundingClientRect();
+        return {
+          bg: s.backgroundColor,
+          w: parseFloat(s.width),
+          h: parseFloat(s.height),
+          bd: getComputedStyle(e).borderTopWidth,
+          side: e.dataset.side,
+        };
+      });
+      expect(v.bg).not.toBe('rgba(0, 0, 0, 0)');
+      expect(v.bd).toBe('0px');
+      if (d === 'down') expect(v.w).toBeCloseTo(2 * v.h, 0);
+      else expect(v.h).toBeCloseTo(2 * v.w, 0);
+    });
+
   test('klik dodaje dziecko i od razu edytuje; cofanie usuwa', async ({ page }) => {
     await loadMap(page, MAP);
     await select(page, 'b');
@@ -648,15 +681,15 @@ test.describe('przycisk „+” przy węźle', () => {
 
 test.describe('„+” na dotyku', () => {
   test.use({ hasTouch: true });
-  test('ok. 28 px; stuknięcie dodaje dziecko i edytuje', async ({ page, browserName }) => {
+  test('obszar stuknięcia 44 px (2026-12-01); stuknięcie dodaje dziecko i edytuje', async ({ page, browserName }) => {
     test.skip(browserName === 'firefox', 'Firefox: Playwright nie emuluje dotyku (hasTouch)');
     await loadMap(page, '# R\n- a\n');
     await select(page, 'a');
     const p = plus(page);
     await p.dispatchEvent('pointerdown', { pointerType: 'touch' }); // ostatni wskaźnik – palec (laptop z ekranem dotykowym też)
     const b = await p.boundingBox();
-    expect(b.width).toBeGreaterThanOrEqual(26);
-    expect(b.width).toBeLessThanOrEqual(30);
+    expect(b.width).toBeGreaterThanOrEqual(44);
+    expect(b.height).toBeGreaterThanOrEqual(44);
     await p.tap();
     await expect(page.locator('#ed')).toBeVisible();
     expect(await texts(page)).toBe('# R\n\n- a\n  - \n');
