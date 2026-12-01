@@ -254,9 +254,10 @@ async function exportSvg() {
  * @param {string} v */
 const plainMd = v =>
   v.replace(/^[ \t]*(?:(?<!\\)<!--[\s\S]*?-->[ \t]*)+(?:\n|$)/gm, '').replace(/[ \t]*(?<!\\)<!--[\s\S]*?-->/g, '');
-/** eksport .md bez znaczników (decyzja 2026-12-01): styl, układ, zwinięcia, identyfikatory i relacje przepadają */
+/** eksport .md bez znaczników (decyzja 2026-12-01): styl, układ, zwinięcia, identyfikatory i relacje przepadają;
+ * w widoku .md – tekst z pola, także niezatwierdzone zmiany */
 function exportMd() {
-  dl(new Blob([plainMd(serialize(root))], { type: 'text/markdown' }), 'mapa.md');
+  dl(new Blob([plainMd(tv ? $('txt').value : serialize(root))], { type: 'text/markdown' }), 'mapa.md');
 }
 /** eksport mapy @param {string} t svg | png */
 async function exportImg(t) {
