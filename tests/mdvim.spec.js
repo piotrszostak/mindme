@@ -104,3 +104,52 @@ test.describe('tryby', () => {
     await expect(mode(page)).toHaveText('TEKST · INSERT');
   });
 });
+
+test.describe('ruch', () => {
+  const cases = [
+    ['h', '- a|bc\n', '- |abc\n'],
+    ['h', '- abc\n|xy\n', '- abc\n|xy\n'], // nie przechodzi do poprzedniej linii
+    ['l', '- a|bc\n', '- ab|c\n'],
+    ['l', '- ab|c\n', '- ab|c\n'], // nie za ostatni znak
+    ['3l', '|abcdef\n', 'abc|def\n'],
+    ['j', 'ab|cd\nxyz\n', 'abcd\nxy|z\n'],
+    ['j', 'abc|d\nx\nlong\n', 'abcd\n|x\nlong\n'], // krótsza linia – ostatni znak
+    ['jj', 'abc|d\nx\nlong\n', 'abcd\nx\nlon|g\n'], // kolumna zapamiętana
+    ['k', 'abcd\nx|y\n', 'a|bcd\nxy\n'],
+    ['2j', '|a\nb\nc\nd\n', 'a\nb\n|c\nd\n'],
+    ['w', '|ab cd\n', 'ab |cd\n'],
+    ['w', '|ab, cd\n', 'ab|, cd\n'], // znaki przestankowe to osobne słowo
+    ['w', 'a|b\ncd\n', 'ab\n|cd\n'],
+    ['w', 'a|b\n\ncd\n', 'ab\n|\ncd\n'], // pusta linia to słowo
+    ['2w', '|zółw ma łąkę\n', 'zółw ma |łąkę\n'], // polskie litery w słowie
+    ['b', 'ab c|d\n', 'ab |cd\n'],
+    ['b', 'ab |cd\n', '|ab cd\n'],
+    ['b', 'ab\n|cd\n', '|ab\ncd\n'],
+    ['e', '|ab cd\n', 'a|b cd\n'],
+    ['e', 'a|b cd\n', 'ab c|d\n'],
+    ['0', '  ab|c\n', '|  abc\n'],
+    ['^', '  ab|c\n', '  |abc\n'],
+    ['$', '|abc\nde\n', 'ab|c\nde\n'],
+    ['2$', '|abc\nde\n', 'abc\nd|e\n'],
+    ['G', '|a\nb\n  c\n', 'a\nb\n  |c\n'],
+    ['2G', '|a\n  b\nc\n', 'a\n  |b\nc\n'],
+    ['gg', 'a\nb\nc|c\n', '|a\nb\ncc\n'],
+    ['3gg', '|a\nb\n c\n', 'a\nb\n |c\n'],
+    ['Backspace', 'a|b\n', '|ab\n'],
+  ];
+  for (const [k, from, to] of cases)
+    test(`${k}: ${JSON.stringify(from)}`, async ({ page }) => {
+      await vim(page, from);
+      await keys(page, k);
+      expect(await state(page)).toBe(to);
+      await expect(mode(page)).toHaveText('TEKST · VIM');
+    });
+
+  test('blok jedzie za kursorem; strzałki też ruszają blokiem', async ({ page }) => {
+    await vim(page, '|ab\ncd\n');
+    await keys(page, 'l');
+    await expect(page.locator('#mdHl .vc')).toHaveText('b');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#mdHl .vc')).toHaveText('d');
+  });
+});
