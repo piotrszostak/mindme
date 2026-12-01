@@ -6,8 +6,10 @@
 /** tryb: '' – pisanie, 'n' – vim, 'v' – zaznaczanie znakami, 'V' – zaznaczanie liniami */
 let vm = /** @type {'' | 'n' | 'v' | 'V'} */ ('');
 /** wpisane, a jeszcze niewykonane klawisze vima: licznik, operator (d c y), prefiks `g` */
-let vk = { n: '', op: '', g: false };
-const vkNone = () => ({ n: '', op: '', g: false });
+let vk = { n: '', m: 0, op: '', g: false };
+const vkNone = () => ({ n: '', m: 0, op: '', g: false });
+/** schowek vima (y, d, x, c → p, P); `lin` – całe linie. Osobny od schowka systemowego (Ctrl+V). */
+let vReg = { t: '', lin: false };
 /** kolumna zapamiętana przy ruchu j / k (krótsza linia po drodze jej nie gubi); -1 – brak */
 let vWant = -1;
 
@@ -157,8 +159,11 @@ function vMotion(k, n, v, p, op) {
 const vCur = () => $('txt').selectionStart;
 /** ustaw kursor (tryb vim: zaznaczenie zwinięte) @param {number} p */
 function vGo(p) {
-  const t = $('txt');
-  p = vClamp(t.value, p);
+  const t = $('txt'),
+    v = t.value,
+    z = vLineAt(v, vLast(v));
+  /* nie na „linii” za końcowym `\n` (jak w vimie) */
+  p = vClamp(v, Math.min(p, vLe(v, z)));
   t.setSelectionRange(p, p);
   mdMark();
 }
@@ -205,6 +210,12 @@ function vimKey(e) {
     }
     return true;
   }
+  if (c && !e.altKey && !e.shiftKey && e.code === 'KeyR') {
+    /* ponów (nie przeładowanie strony) */
+    vHist('redo', parseInt(vk.n, 10) || 1);
+    vk = vkNone();
+    return true;
+  }
   if (c || e.altKey) return false; /* Ctrl+S, Ctrl+Z, Alt+↑… – jak w pisaniu */
   if (k.length !== 1) {
     /* strzałki, Home, End… ruszają kursorem pola; klawisze edycji nic nie robią */
@@ -222,17 +233,58 @@ function vimKey(e) {
     vk.g = true;
     return true;
   }
-  const n = parseInt(vk.n, 10) || 0;
-  const mk = vk.g ? (k === 'g' ? 'g' : '') : k;
-  vk.g = false;
-  const mv = mk ? vMotion(mk, n, v, p, false) : null;
+  const n0 = parseInt(vk.n, 10) || 0,
+    n = vk.m ? vk.m * (n0 || 1) : n0,
+    m = n || 1;
+  if ('dcy'.includes(k) && !vk.g) {
+    if (!vk.op) {
+      /* d, c, y – czekają na ruch; ten sam klawisz drugi raz (dd, cc, yy) – całe linie */
+      vk = { n: '', m: n0, op: k, g: false };
+      return true;
+    }
+    if (vk.op === k) {
+      vOp(k, p, vLineAt(v, vLn(v, p) + m - 1), true, false);
+      vk = vkNone();
+      return true;
+    }
+  }
+  let mk = vk.g ? (k === 'g' ? 'g' : '') : k;
+  let mv = mk ? vMotion(mk, n, v, p, !!vk.op) : null;
+  /* cw jak ce (vim): do końca bieżącego słowa, bez odstępu za nim */
+  if (vk.op === 'c' && mk === 'w' && vCls(v[p])) {
+    let i = p;
+    while (i + 1 < v.length && vCls(v[i + 1]) === vCls(v[p])) i++;
+    for (let x = 1; x < m; x++) i = vE(v, i);
+    mv = { to: i, inc: true };
+    mk = 'e';
+  }
+  const op = vk.op;
+  vk = vkNone();
+  if (mv && op) {
+    let to = mv.to;
+    /* dw na ostatnim słowie linii nie łączy linii */
+    if (mk === 'w' && to > vLe(v, p) && vLe(v, p) > p) to = vLe(v, p);
+    vOp(op, p, to, !!mv.lin, !!mv.inc);
+    return true;
+  }
   if (mv) {
-    vk = vkNone();
     vGo(mv.to);
     return true;
   }
-  vk = vkNone();
+  if (op) return true; /* operator z nieznanym ruchem – przerwany */
   switch (k) {
+    case 'x': {
+      const e = vLe(v, p);
+      if (e > p) vOp('d', p, Math.min(e, p + m), false, false);
+      break;
+    }
+    case 'p':
+    case 'P':
+      vPut(k === 'p', m);
+      break;
+    case 'u':
+      vHist('undo', m);
+      break;
     case 'i':
       vInsert(p);
       break;
@@ -254,6 +306,65 @@ function vimKey(e) {
     }
   }
   return true;
+}
+
+/** cofnij / ponów n razy (historia pola – ta sama co Ctrl+Z) @param {'undo' | 'redo'} c @param {number} n */
+function vHist(c, n) {
+  for (let i = 0; i < n; i++) mdHistory(c);
+  vGo(vCur());
+}
+/**
+ * operator d / c / y od kursora p do pozycji `to`
+ * @param {string} op @param {number} p @param {number} to @param {boolean} lin całe linie @param {boolean} inc ze znakiem `to`
+ */
+function vOp(op, p, to, lin, inc) {
+  const v = $('txt').value;
+  let a, b;
+  if (lin) {
+    const l1 = Math.min(vLn(v, p), vLn(v, to)),
+      l2 = Math.max(vLn(v, p), vLn(v, to));
+    a = vLineAt(v, l1);
+    b = vLe(v, vLineAt(v, l2));
+    vReg = { t: v.slice(a, b), lin: true };
+    if (op === 'y') return vGo(vLn(v, p) === l1 ? p : a);
+    if (op === 'c') {
+      mdApply({ from: a, to: b, text: '', s: a, e: a });
+      return vInsert(a);
+    }
+    /* d: linie razem z końcem linii (ostatnia – z końcem poprzedniej) */
+    if (b < v.length) b++;
+    else if (a > 0) a--;
+    mdApply({ from: a, to: b, text: '', s: a, e: a });
+    const w = $('txt').value;
+    return vGo(vFirst(w, vLineAt(w, l1)));
+  }
+  a = Math.min(p, to);
+  b = Math.max(p, to) + (inc ? 1 : 0);
+  if (b <= a && op !== 'c') return vGo(a);
+  vReg = { t: v.slice(a, b), lin: false };
+  if (op === 'y') return vGo(a);
+  mdApply({ from: a, to: b, text: '', s: a, e: a });
+  if (op === 'c') return vInsert(a);
+  vGo(a);
+}
+/** wklej schowek vima n razy: p – za kursorem / pod linią, P – przed / nad @param {boolean} after @param {number} n */
+function vPut(after, n) {
+  const v = $('txt').value,
+    p = vCur(),
+    r = vReg;
+  if (!r.t && !r.lin) return;
+  if (r.lin) {
+    const body = Array(n).fill(r.t).join('\n');
+    const at = after ? vLe(v, p) : vLs(v, p),
+      text = after ? '\n' + body : body + '\n',
+      s = after ? at + 1 : at;
+    mdApply({ from: at, to: at, text, s, e: s });
+    return vGo(vFirst($('txt').value, s));
+  }
+  const body = r.t.repeat(n),
+    at = after && vLe(v, p) > p ? p + 1 : p;
+  mdApply({ from: at, to: at, text: body, s: at, e: at });
+  vGo(at + body.length - 1);
 }
 
 /* przed obsługą pola z files.js (Esc → mapa) i mdbar.js (Tab, Enter): nasłuch w fazie przechwytywania */
