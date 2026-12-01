@@ -97,12 +97,15 @@ function nodeHTML(n, col, extra = '') {
           `<tspan x="${n.x + PX}" y="${top + (i ? ex : ex / 2) + (i + 0.5) * LH}">${lineHTML(l, i === 0)}</tspan>`
       )
       .join('');
-  /* wypełnienie inline (wygrywa z CSS i działa w eksporcie); zaznaczenie zostawia styl z CSS */
-  const on = n.id !== sel && ST.fill !== 'none',
+  /* wypełnienie inline (wygrywa z CSS i działa w eksporcie) */
+  const on = ST.fill !== 'none',
     fs = on ? ` style="fill:${cl};fill-opacity:${ST.fill === 'tint' ? 0.16 : 1}"` : '',
     tf = on && ST.fill === 'solid' ? ' style="fill:#fff"' : '';
-  return `<g class="${cls}" data-id="${n.id}"><title>${esc(n.text)}</title><rect x="${n.x}" y="${n.y - n.h / 2}" width="${n.w}" height="${n.h}" rx="${ST.radius}" stroke="${cl}"${fs}/><text${tf}>${ts}</text></g>`;
+  return `<g class="${cls}" data-id="${n.id}"><title>${esc(n.text)}</title><rect x="${n.x}" y="${n.y - n.h / 2}" width="${n.w}" height="${n.h}" rx="${ST.radius}" stroke="${cl}"${fs}/>${n.id === sel ? selRing(n) : ''}<text${tf}>${ts}</text></g>`;
 }
+/** zaznaczenie (2026-12-01): przerywana obwódka 4 px do środka węzła; w eksporcie wycinana @param {MapNode} n */
+const selRing = n =>
+  `<rect class="si" x="${n.x + 4}" y="${n.y - n.h / 2 + 4}" width="${n.w - 8}" height="${n.h - 8}" rx="${Math.max(0, ST.radius - 3)}"/>`;
 /** układ + przebudowa SVG; `keepView` – nie przesuwaj widoku do zaznaczenia @param {boolean} [keepView] */
 function render(keepView) {
   lay();

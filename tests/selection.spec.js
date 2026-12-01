@@ -79,3 +79,42 @@ test.describe('bez zaznaczenia', () => {
     await expect.poll(() => texts(page)).toContain('\n# Jeden\n');
   });
 });
+
+test('zaznaczony węzeł: przerywana obwódka w środku, rozmiar i tło bez zmian, bez obwódki w eksporcie (2026-12-01)', async ({
+  page,
+}) => {
+  await loadMap(page, MD);
+  const g = page.locator('#g .n.sel');
+  await expect(g).toHaveCount(1);
+  const r = await g.evaluate(e => {
+    const [a, b] = e.querySelectorAll('rect');
+    const cs = getComputedStyle(b);
+    return {
+      n: e.querySelectorAll('rect.si').length,
+      inset: +b.getAttribute('x') - +a.getAttribute('x'),
+      w: +a.getAttribute('width') - +b.getAttribute('width'),
+      dash: cs.strokeDasharray,
+      fill: cs.fill,
+      outer: getComputedStyle(a).strokeWidth,
+      id: +e.dataset.id,
+    };
+  });
+  expect(r.n).toBe(1);
+  expect(r.inset).toBe(4);
+  expect(r.w).toBe(8);
+  expect(r.dash).not.toBe('none');
+  expect(r.fill).toBe('none');
+  /* ramka węzła taka jak u niezaznaczonych */
+  const other = await page
+    .locator('#g .n:not(.sel) rect')
+    .first()
+    .evaluate(e => getComputedStyle(e).strokeWidth);
+  expect(r.outer).toBe(other);
+  /* ten sam rozmiar co bez zaznaczenia */
+  const w1 = await page.evaluate(id => find(id).n.w, r.id);
+  await page.evaluate(() => deselect());
+  expect(await page.evaluate(id => find(id).n.w, r.id)).toBe(w1);
+  await page.evaluate(id => go(id), r.id);
+  const svg = await page.evaluate(async () => (await exportSvg()).s);
+  expect(svg).not.toContain('class="si"');
+});

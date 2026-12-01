@@ -244,6 +244,7 @@ async function exportSvg() {
   const inner = $('g')
     .innerHTML.replace(/var\(--acc\)/g, v('--acc'))
     .replace(/var\(--fg\)/g, v('--fg')) /* relacje */
+    .replace(/<rect class="si"[^>]*>(<\/rect>)?/g, '') /* obwódka zaznaczenia */
     .replace(/ class="n[^"]*"/g, '');
   const font = await ownFontCSS($('g').textContent || '');
   const s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${b.x0 - P} ${b.y0 - P} ${w} ${h}"><rect x="${b.x0 - P}" y="${b.y0 - P}" width="${w}" height="${h}" style="fill:${v('--bg')}"/><style>${font}.emo{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;font-weight:normal}rect{fill:${v('--card')};stroke-width:${ST.nb}}text{fill:${v('--fg')};font:${fw()} ${ST.fs}px ${ff().replace(/"/g, "'")};dominant-baseline:central}</style>${inner}</svg>`;

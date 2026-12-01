@@ -568,12 +568,14 @@ svg {
   fill: var(--card);
   stroke-width: var(--nb, 2);
 }
-.n.sel rect {
-  fill: var(--acc);
-  fill-opacity: 0.2;
-  stroke-width: calc(var(--nb, 2) + 1);
+.n .si {
+  /* zaznaczenie (2026-12-01): przerywana obwódka w środku węzła, w kolorze akcentu (render.js `selRing`) */
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
 }
-.n.pick rect {
+.n.pick rect:not(.si) {
   stroke-dasharray: 5 3; /* źródło „Połącz z…” podczas wybierania celu */
   stroke-width: calc(var(--nb, 2) + 1);
 }
