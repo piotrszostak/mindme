@@ -248,6 +248,7 @@ function mdFindClose(back = true) {
   document.body.classList.remove('md-find');
   mdMark(null);
   if (back && tv) $('txt').focus();
+  vimFindDone(); /* mdvim.js: kursor-blok na trafieniu albo z powrotem */
 }
 /** pokaż trafienie: 0 – pierwsze od kursora (wpisywanie), 1 – następne, −1 – poprzednie @param {number} d */
 function mdSearch(d) {
@@ -366,7 +367,7 @@ $('mdBar').addEventListener('click', e => {
   const b = el?.closest('[data-md]');
   if (b instanceof HTMLElement && b.dataset.md) mdDo(b.dataset.md);
 });
-$('mdQ').addEventListener('input', () => mdSearch(0));
+$('mdQ').addEventListener('input', () => vimQInput() || mdSearch(0)); /* „:” z vima – komenda, nie szukanie */
 $('mdQ').addEventListener('keydown', e => {
   e.stopPropagation();
   const c = e.ctrlKey || e.metaKey;
@@ -378,6 +379,7 @@ $('mdQ').addEventListener('keydown', e => {
     $('mdQ').select();
   } else if (e.key === 'Enter') {
     e.preventDefault();
+    if (!e.shiftKey && vimQEnter()) return; /* pole z vima: / przyjmuje trafienie, : wykonuje komendę */
     mdSearch(e.shiftKey ? -1 : 1);
   } else if (e.key === 'Escape') {
     e.preventDefault();
