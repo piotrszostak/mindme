@@ -1,7 +1,7 @@
 // Widok .md (3.3 krok 5): pasek edycji linii – usuń, przenieś, wsuń, wysuń, wklej, nowy punkt, szukaj.
 // Stan pola zapisujemy w tekście: `|` – kursor, `«…»` – zaznaczenie.
 const { test, expect } = require('@playwright/test');
-const { open } = require('./helpers');
+const { open, act } = require('./helpers');
 
 const T = '# R\n\n- a\n  - b\n- c\n';
 
@@ -549,36 +549,24 @@ test.describe('widok .md: Cofnij i Ponów na górnym pasku', () => {
   });
 });
 
-test.describe('podgląd do czytania (decyzja 2026-11-30)', () => {
-  test('przycisk przy przełączniku: tekst bez znaczników, bez edycji; drugi klik wraca do edycji', async ({ page }) => {
-    const md = '# R\n<!--layout:down-->\n\n- a <!--id:k1--> <!--rel:k2-->\n- \\<!--tekst-->\n- c <!--id:k2-->\n';
-    await setMd(page, md + '|');
-    const b = page.locator('#bmc'),
-      hl = page.locator('#mdHl');
-    await expect(b).toBeVisible();
-    await b.click();
-    await expect(b).toHaveAttribute('aria-pressed', 'true');
-    expect(await hl.evaluate(e => e.textContent)).toBe('# R\n\n- a\n- \\<!--tekst-->\n- c\n\n');
-    await expect(page.locator('#txt')).toBeHidden();
-    for (const id of ['del', 'indent', 'find']) await expect(page.locator(`[data-md="${id}"]`)).toBeDisabled();
-    for (const id of ['bu', 'br', 'srBtn']) await expect(page.locator('#' + id)).toBeDisabled();
-    await page.evaluate(() => (mdDo('del'), mdHistory('undo'))); // czynności i cofanie nic nie zmieniają
-    expect(await page.evaluate(() => $('txt').value)).toBe(md);
-    await b.click();
-    await expect(b).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('#txt')).toBeVisible();
-    await expect(page.locator('#mdHl .cm')).toHaveCount(4);
-    await expect(page.locator('[data-md="del"]')).toBeEnabled();
-    await expect(page.locator('#bu')).toBeEnabled();
+test.describe('eksport .md bez znaczników (decyzja 2026-12-01; zastępuje podgląd do czytania)', () => {
+  const md =
+    '# R\n<!--layout:down-->\n<!--style:{"fs":16}-->\n\n- a <!--id:k1--> <!--rel:k2-->\n  - a1\n- \\<!--tekst-->\n- c <!--c--> <!--id:k2-->\n  - c1\n';
+  test('menu ☰ → „Eksportuj .md bez znaczników”: lista bez <!--…-->, tekst i wcięcia te same', async ({ page }) => {
+    await page.evaluate(m => load(m), md);
+    await page.click('#bv').catch(() => {}); // z widoku .md z beforeEach wracamy do mapy
+    await page.click('#bm');
+    const [d] = await Promise.all([page.waitForEvent('download'), act(page, 'mdx').click()]);
+    expect(d.suggestedFilename()).toBe('mapa.md');
+    const out = require('fs').readFileSync(await d.path(), 'utf8');
+    expect(out).toBe('# R\n\n- a\n  - a1\n- \\<!--tekst-->\n- c\n  - c1\n');
+    expect(await page.evaluate(() => serialize(root))).toContain('<!--id:k1-->'); // sam plik bez zmian
   });
 
-  test('wyjście do mapy kończy podgląd; na mapie przycisku nie ma', async ({ page }) => {
-    await page.click('#bmc');
-    await page.click('#bv');
-    await expect(page.locator('#bmc')).toBeHidden();
-    await page.click('#bt');
-    await expect(page.locator('#bmc')).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('#txt')).toBeVisible();
+  test('widok .md nie ma już przycisku podglądu; :export md też eksportuje', async ({ page }) => {
+    await expect(page.locator('#bmc')).toHaveCount(0);
+    const [d] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => exec('export md'))]);
+    expect(d.suggestedFilename()).toBe('mapa.md');
   });
 });
 

@@ -97,13 +97,6 @@ test.describe('tryby', () => {
     await expect(mode(page)).toHaveText('TEKST · VIM');
     expect(await state(page)).toBe('# |Raz dwa\n');
   });
-
-  test('podgląd do czytania wraca do pisania', async ({ page }) => {
-    await vim(page, '# R|\n');
-    await page.click('#bmc');
-    await page.click('#bmc');
-    await expect(mode(page)).toHaveText('TEKST · INSERT');
-  });
 });
 
 test.describe('ruch', () => {

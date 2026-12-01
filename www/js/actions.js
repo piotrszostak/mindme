@@ -231,6 +231,7 @@ const ACT = [
   { id: 'new', ic: 'newmap', t: 'Nowa mapa', c: 'new', f: () => newMap('') },
   { id: 'svg', ic: 'image', t: 'Eksportuj SVG', c: 'export svg', ca: ['export'], f: () => exportImg('svg') },
   { id: 'png', ic: 'image', t: 'Eksportuj PNG', c: 'export png', f: () => exportImg('png') },
+  { id: 'mdx', ic: 'text', t: 'Eksportuj .md bez znaczników', c: 'export md', f: () => exportMd() },
   /* pomoc */
   { id: 'help', ic: 'help', t: 'Pomoc i skróty', k: ['Ctrl+/'], v: ['?'], f: () => toggleHelp() },
   {

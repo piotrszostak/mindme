@@ -87,7 +87,7 @@ const HELP = {
     [':new tytuł', 'nowa mapa'],
     [':text', 'widok Markdown'],
     [':layout ' + Object.keys(LAY)[0], 'układ: ' + Object.keys(LAY).join(', ')],
-    [':export svg', 'eksport: svg albo png'],
+    [':export svg', 'eksport: svg, png albo md (lista bez znaczników)'],
     [':theme dark', 'tryb jasny / ciemny: dark albo light'],
     [':dots', 'tło w kropki: włącz / wyłącz'],
     [':fit|:test', 'dopasuj całą mapę / test zapisu'],
