@@ -952,18 +952,29 @@ svg.dnd {
   overflow: auto;
   padding: 0 16px;
 }
-/* górna część: układ, kolory, czcionka – podpis z bieżącą wartością po prawej */
+/* grupy: nagłówek z kreską nad nim, bieżąca wartość (układ, paleta) po prawej */
 #side h3 {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin: 14px 0 6px;
-  font-size: 12px;
+  margin: 18px -16px 8px;
+  padding: 12px 16px 0;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--mut);
+}
+#side .sb > h3:first-child,
+#side .sb > div:first-child h3 {
+  margin-top: 6px;
+  border-top: 0;
 }
 #side h3 span {
   font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
 }
 #side .lays {
   display: flex;
@@ -1055,21 +1066,6 @@ svg.dnd {
 #side select option {
   font-size: 16px;
 }
-/* szczegóły */
-#side .det {
-  margin: 18px -16px 0;
-  padding: 10px 16px 0;
-  border-top: 1px solid var(--line);
-  font-size: 12px;
-  color: var(--mut);
-}
-#side h4 {
-  margin: 14px 0 4px;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--mut);
-}
 #side .row {
   margin: 6px 0 10px;
 }
@@ -1147,73 +1143,14 @@ svg.dnd {
   color: var(--acc);
   font-weight: 600;
 }
-/* wspólna skala odstępów 0–240 px: poza dozwolonym zakresem pasek blady, pod suwakiem podziałka */
-#side .scale {
-  appearance: none;
-  -webkit-appearance: none;
-  background: transparent;
-  --track: linear-gradient(
-    to right,
-    var(--off) 0 calc(8px + (100% - 16px) * var(--a)),
-    var(--acc) calc(8px + (100% - 16px) * var(--a)) calc(8px + (100% - 16px) * var(--v, 0)),
-    var(--line) calc(8px + (100% - 16px) * var(--v, 0)) calc(8px + (100% - 16px) * var(--b)),
-    var(--off) calc(8px + (100% - 16px) * var(--b))
-  );
-}
-#side .scale::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--track);
-}
-#side .scale::-moz-range-track {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--track);
-}
-#side .scale::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  margin-top: -5px;
-  border-radius: 50%;
-  background: var(--acc);
-  border: 2px solid var(--card);
-}
-#side .scale::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--acc);
-  border: 2px solid var(--card);
-}
-#side .ticks {
-  position: relative;
-  height: 18px;
-  margin: 0 8px;
-  font-size: 10px;
-  color: var(--mut);
-}
-#side .ticks span {
-  position: absolute;
-  top: 0;
-  transform: translateX(-50%);
-  padding-top: 5px;
-}
-#side .ticks span::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 1px;
-  height: 4px;
-  background: var(--line);
-}
 /* wygląd nowych map i powrót do niego */
 #side .acts {
   margin: 18px -16px 0;
   padding: 14px 16px 18px;
   background: color-mix(in srgb, var(--fg) 4%, var(--card));
   border-top: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
 }
 #side .acts button {
   display: block;
@@ -1228,19 +1165,23 @@ svg.dnd {
   color: var(--onacc);
   font-weight: 600;
 }
-#side .note {
-  margin: 6px 0 10px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--mut);
-}
 @media (max-width: 1180px) {
   #side {
     width: 320px;
   }
 }
-/* telefon: cały ekran pod wyspami */
+#side .grip {
+  display: none;
+}
+/* telefon: cały ekran pod wyspami; układ jest na dolnym pasku */
 @media (max-width: 600px) {
+  #side .glay {
+    display: none;
+  }
+  #side .glay + h3 {
+    margin-top: 6px;
+    border-top: 0;
+  }
   #side {
     width: 100%;
     border-left: 0;

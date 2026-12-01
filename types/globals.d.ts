@@ -232,8 +232,6 @@ interface SideItem {
   max?: number;
   step?: number;
   u?: string;
-  /** odstęp: suwak na wspólnej skali 0–240 px */
-  gap?: number;
 }
 
 /** Elementy strony według id – typ zwracany przez `$()`. */
