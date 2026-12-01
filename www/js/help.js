@@ -51,6 +51,10 @@ const HELP = {
   'Widok .md – tryb vim (komputer)': [
     ['Esc', 'z pisania do trybu vim (kursor-blok); w trybie vim – wróć do mapy'],
     ['i|a|I|A|o|O', 'pisanie: przed / za kursorem, na początku / końcu linii, w nowej linii pod / nad'],
+    ['h|j|k|l', 'ruch o znak / linię (licznik: 5j)'],
+    ['w|b|e', 'następne słowo / początek słowa / koniec słowa'],
+    ['0|^|$', 'początek linii / pierwszy znak / koniec linii'],
+    ['gg|G', 'pierwsza / ostatnia linia (z licznikiem – linia nr, np. 12G)'],
   ],
   'Klawiatura (zwykły | vim)': [
     ...ACT.filter(a => a.help !== false && (a.k || a.v)).map(helpRow),
