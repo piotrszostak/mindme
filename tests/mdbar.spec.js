@@ -64,7 +64,8 @@ test.describe('widok .md: pasek edycji', () => {
       await expect(b.locator('svg.ic')).toHaveCount(1);
     }
     expect(await page.evaluate(() => MDA.map(a => a.t))).toEqual(names);
-    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape'); // pisanie → tryb vim (mdvim.js)
+    await page.keyboard.press('Escape'); // tryb vim → mapa
     await expect(page.locator('#txt')).toBeHidden();
     await expect(bar).toBeHidden();
     await expect(page.locator('#mdFind')).toBeHidden();
@@ -300,7 +301,8 @@ test.describe('widok .md: pasek edycji', () => {
     expect(await page.evaluate(() => window.__saved)).toBe(2);
     await expect(page.locator('#txt')).toBeVisible();
     await page.locator('#mdQ').press('Escape');
-    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape'); // pisanie → tryb vim (mdvim.js)
+    await page.keyboard.press('Escape'); // tryb vim → mapa
     await expect(page.locator('#txt')).toBeHidden();
     await expect(page.locator('#mdBar')).toBeHidden();
     expect(await page.evaluate(() => vis().map(n => n.text))).toEqual(['R', 'a']);

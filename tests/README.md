@@ -13,6 +13,7 @@ Jeden plik = jeden obszar (szukaj testów po nazwie pliku, nie czytaj wszystkich
 | `layout.spec.js`, `wrap.spec.js`                                      | układy, brak nakładania, zawijanie, emoji w tekście                                      |
 | `topbar.spec.js`                                                      | pasek, przełącznik i widok Markdown, menu „…”                                            |
 | `mdbar.spec.js`                                                       | widok .md: pasek edycji linii, szukanie w tekście, Ctrl+Z, także w **Firefoksie**        |
+| `mdvim.spec.js`                                                       | widok .md: tryb vim (Esc, ruch, edycja, szukanie, „:”, v / V), także w **Firefoksie**    |
 | `menu.spec.js`                                                        | menu podręczne, kopiuj/wytnij/wklej/usuń                                                 |
 | `nodebar.spec.js`                                                     | „+” (klik i przeciąganie), dolny pasek telefonu, także w **Firefoksie**                  |
 | `relation.spec.js`                                                    | relacje (7.2): rysowanie, „Połącz” i „Usuń połączenia”                                   |

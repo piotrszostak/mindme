@@ -42,7 +42,15 @@ const HELP = {
     ...MDA.map(a => /** @type {[string, string]} */ ([a.k, lc1(a.t) + (a.d ? ` (${a.d})` : '')])),
     ['Enter|Shift+Enter', 'w polu szukania: następne / poprzednie trafienie (bez polskich znaków i wielkości liter)'],
     ['Ctrl+Z', 'cofnij zmianę w tekście (także czynności z paska)'],
-    ['Ctrl+S|Esc', 'zapisz / wróć do mapy (Esc w polu szukania zamyka pole)'],
+    ['Ctrl+S', 'zapisz'],
+    [
+      'Esc',
+      'na komputerze tryb vim (drugi Esc – wróć do mapy), na telefonie wróć do mapy; w polu szukania zamyka pole',
+    ],
+  ],
+  'Widok .md – tryb vim (komputer)': [
+    ['Esc', 'z pisania do trybu vim (kursor-blok); w trybie vim – wróć do mapy'],
+    ['i|a|I|A|o|O', 'pisanie: przed / za kursorem, na początku / końcu linii, w nowej linii pod / nad'],
   ],
   'Klawiatura (zwykły | vim)': [
     ...ACT.filter(a => a.help !== false && (a.k || a.v)).map(helpRow),

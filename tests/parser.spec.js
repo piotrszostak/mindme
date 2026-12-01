@@ -239,7 +239,8 @@ test('komenda :test raportuje round-trip OK', async ({ page }) => {
 test('widok tekstowy: edycja markdownu przebudowuje mapę', async ({ page }) => {
   await page.click('#bt');
   await page.fill('#txt', '# Nowa\n- x\n  - y\n- z\n');
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape'); // pisanie → tryb vim (mdvim.js)
+  await page.keyboard.press('Escape'); // tryb vim → mapa
   await expect(page.locator('#g .n')).toHaveCount(4);
   const texts = await page.$$eval('#g .n text', ts => ts.map(t => t.textContent).sort());
   expect(texts).toEqual(['Nowa', 'x', 'y', 'z']);

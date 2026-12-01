@@ -1860,3 +1860,12 @@ body.v-md #txt::selection {
   background: color-mix(in srgb, var(--acc) 35%, transparent);
   border-radius: 2px;
 }
+/* tryb vim w edytorze .md (mdvim.js): kursor-blok na warstwie pod polem, kreska pola schowana */
+body.md-vim #txt {
+  caret-color: transparent;
+}
+#mdHl .vc {
+  background: var(--fg);
+  color: var(--bg);
+  border-radius: 1px;
+}
