@@ -399,3 +399,78 @@ test.describe('zaznaczanie v / V', () => {
     expect(await state(page)).toBe('a|ef\n');
   });
 });
+
+test.describe('r, R, c (prośba użytkownika 2026-12-01) – każda zmiana jednym krokiem u', () => {
+  const cases = [
+    ['rx', 'a|bc\n', 'a|xc\n'],
+    ['3rx', 'a|bcd\n', 'axx|x\n'],
+    ['5rx', 'a|bcd\n', 'a|bcd\n'], // za mało znaków w linii – bez zmian
+    ['rxu', 'a|bc\n', 'a|bc\n'],
+    ['3rxu', 'a|bcd\n', 'a|bcd\n'],
+  ];
+  for (const [k, from, to] of cases)
+    test(`${k}: ${JSON.stringify(from)}`, async ({ page }) => {
+      await vim(page, from);
+      await keys(page, k);
+      expect(await state(page)).toBe(to);
+      await expect(mode(page)).toHaveText('TEKST · VIM');
+    });
+
+  test('r i Esc – nic nie zmienia', async ({ page }) => {
+    await vim(page, 'a|bc\n');
+    await keys(page, 'r', 'Escape');
+    expect(await state(page)).toBe('a|bc\n');
+    await expect(page.locator('#txt')).toBeVisible();
+  });
+
+  test('R nadpisuje, na końcu linii dopisuje; Backspace przywraca; Esc – vim; u cofa całość', async ({ page }) => {
+    await vim(page, 'a|bc\nd\n');
+    await page.keyboard.press('R');
+    await expect(mode(page)).toHaveText('TEKST · REPLACE');
+    await page.keyboard.type('XYZW');
+    expect(await page.inputValue('#txt')).toBe('aXYZW\nd\n');
+    await keys(page, 'Backspace', 'Backspace', 'Backspace');
+    expect(await page.inputValue('#txt')).toBe('aXc\nd\n'); // dopisane znikają, nadpisane wracają
+    await page.keyboard.press('Escape');
+    await expect(mode(page)).toHaveText('TEKST · VIM');
+    expect(await state(page)).toBe('a|Xc\nd\n');
+    await keys(page, 'u');
+    expect(await page.inputValue('#txt')).toBe('abc\nd\n');
+  });
+
+  const ch = [
+    ['ce', '|ab cd\n', 'X cd\n'],
+    ['cb', 'ab c|d\n', 'ab Xd\n'],
+    ['c0', 'ab|c\n', 'Xc\n'],
+    ['c^', '  ab|c\n', '  Xc\n'],
+    ['C', 'a|bc\nd\n', 'aX\nd\n'],
+    ['2cw', '|ab cd ef\n', 'X ef\n'],
+    ['c2w', '|ab cd ef\n', 'X ef\n'],
+    ['cc', '  a|b\nc\n', 'X\nc\n'],
+    ['vlc', 'a|bcd\n', 'aXd\n'],
+    ['Vc', 'a\n|b\nc\n', 'a\nX\nc\n'],
+  ];
+  for (const [k, from, to] of ch)
+    test(`${k}: ${JSON.stringify(from)} – zmiana, potem u cofa naraz`, async ({ page }) => {
+      await vim(page, from);
+      await keys(page, k);
+      await expect(mode(page)).toHaveText('TEKST · INSERT');
+      await page.keyboard.type('X');
+      expect(await page.inputValue('#txt')).toBe(to);
+      await page.keyboard.press('Escape');
+      await keys(page, 'u');
+      expect(await page.inputValue('#txt')).toBe(from.replace('|', ''));
+    });
+
+  test('o + pisanie kilku znaków – u cofa całość jednym krokiem', async ({ page }) => {
+    await vim(page, '|a\n');
+    await keys(page, 'o');
+    await page.keyboard.type('xyz');
+    await page.keyboard.press('Escape');
+    expect(await page.inputValue('#txt')).toBe('a\nxyz\n');
+    await keys(page, 'u');
+    expect(await page.inputValue('#txt')).toBe('a\n');
+    await page.keyboard.press('Control+r');
+    expect(await page.inputValue('#txt')).toBe('a\nxyz\n');
+  });
+});
