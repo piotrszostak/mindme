@@ -563,10 +563,12 @@ test.describe('eksport .md bez znaczników (decyzja 2026-12-01; zastępuje podgl
     expect(await page.evaluate(() => serialize(root))).toContain('<!--id:k1-->'); // sam plik bez zmian
   });
 
-  test('widok .md nie ma już przycisku podglądu; :export md też eksportuje', async ({ page }) => {
+  test('widok .md nie ma już przycisku podglądu; :export md bierze tekst z pola', async ({ page }) => {
     await expect(page.locator('#bmc')).toHaveCount(0);
+    await setMd(page, '# Nowy <!--id:k9-->\n\n- x|\n');
     const [d] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => exec('export md'))]);
     expect(d.suggestedFilename()).toBe('mapa.md');
+    expect(require('fs').readFileSync(await d.path(), 'utf8')).toBe('# Nowy\n\n- x\n');
   });
 });
 

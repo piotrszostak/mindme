@@ -44,6 +44,7 @@ Jedna nazwa na jedno pojęcie – w interfejsie, w planie (`ROADMAP.md`), w doku
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | styl mapy           | wszystkie ustawienia z panelu „Wygląd mapy”; plik zapisuje tylko różnice od domyślnych (`<!--style:…-->`)                                                           | `ST`, `DEF`      |
 | motyw mapy          | gotowy zestaw wartości stylu, wygląd według poziomów: Klasyczny, Minimalistyczny, Czytelny (5.7), Organiczny, Odręczny (7.5); samo „motyw” znaczy zawsze motyw mapy |                  |
+| tło w kropki       | kropki pod mapą, jadą wolniej niż mapa (paralaksa); ustawienie urządzenia w menu ☰ (`:dots`), nie motyw i nie styl mapy | `#dots`, `mm.dots` |
 | tryb jasny / ciemny | wygląd całej aplikacji („Tryb jasny / ciemny”, `:theme`); nie zapisuje się w pliku mapy; nie nazywaj go „motywem”                                                   | `mm.theme`       |
 | paleta kolorów      | zestaw kolorów gałęzi (grupa „Kolory” w panelu); zawsze z dopowiedzeniem „kolorów”, bo samo „paleta” myli się z paletą komend                                      | `PAL0`, `mm.pal` |
 
@@ -52,7 +53,6 @@ Jedna nazwa na jedno pojęcie – w interfejsie, w planie (`ROADMAP.md`), w doku
 | Pojęcie                                 | Znaczenie                                                                                                                                                                        | W kodzie              |
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
 | widok                                   | co zajmuje ekran: mapa, „Widok Markdown” (w planie też „.md”), później drzewko (3.6); przesuwanie i zoom mapy to „przesunięcie” i „przybliżenie” – w nowych tekstach nie „widok” | `tv`; `tx`, `ty`, `k` |
-| podgląd do czytania                     | w widoku Markdown: tekst bez znaczników `<!--…-->`, bez edycji (przycisk z okiem obok przełącznika widoku)                                                                       | `mdPv`, `#bmc`        |
 | tryb (na pasku stanu)                   | NORMAL – mapa, INSERT – edycja tekstu, COMMAND – komenda „:”, TEKST – widok Markdown (na komputerze z dopiskiem trybu vim edytora: TEKST · VIM / INSERT / VISUAL)                                                                                             | `setMode`             |
 | tryb skupienia                          | widać tylko ścieżkę do zaznaczonego węzła i jego gałąź; na pasku górnym klikalna ścieżka (4.5); osobno: tryb prezentacji (8.7)                                                   |                       |
 | łączenie (wybór celu)                   | po „Połącz z…”: źródło w przerywanej ramce, klik albo dotknięcie węzła tworzy relację; Esc, „Anuluj” albo klik w tło przerywa (3.8) | `pick`, `linkPick` |
@@ -91,7 +91,7 @@ Jedna nazwa na jedno pojęcie – w interfejsie, w planie (`ROADMAP.md`), w doku
 | schowek systemowy | tekst z innych aplikacji (Ctrl+V)                                                        |          |
 | frontmatter       | blok `---` … `---` na początku pliku; zachowany bez zmian, niewidoczny na mapie          |          |
 | pominięte linie   | linie pliku, których mapa nie pokazuje; plik z nimi nie zapisuje się sam                 |          |
-| eksport           | obraz mapy: SVG albo PNG                                                                 |          |
+| eksport           | obraz mapy (SVG albo PNG) albo „.md bez znaczników” – czysta lista bez `<!--…-->`                                                                 |          |
 | „Udostępnij”      | tekst wysłany do mindme z innej aplikacji na telefonie (T.4)                             |          |
 
 ## Plan i praca
