@@ -45,7 +45,8 @@ test.describe('górny pasek', () => {
     await expect(bt).toHaveAttribute('aria-pressed', 'true');
     await expect(bv).toHaveAttribute('aria-pressed', 'false');
     for (const id of off) await expect(page.locator('#' + id)).toBeDisabled();
-    for (const id of ['bu', 'br']) await expect(page.locator('#' + id)).toBeEnabled(); // cofanie tekstu (mdbar.spec.js)
+    await expect(page.locator('#bu')).toBeEnabled(); // cofanie tekstu (mdbar.spec.js)
+    await expect(page.locator('#br')).toBeDisabled(); // nic do ponowienia (mdbar.spec.js)
     await bt.click(); // wciśnięty widok – bez zmiany
     await expect(page.locator('#txt')).toBeVisible();
     await bv.click();

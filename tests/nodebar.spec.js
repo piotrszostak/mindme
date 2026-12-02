@@ -236,10 +236,10 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await expect(br).toBeDisabled();
     await page.keyboard.press('Control+z'); // klawisz też odświeża
     await expect(bu).toBeDisabled();
-    // w widoku .md przyciski cofają tekst – nie są szare
+    // w widoku .md przyciski cofają tekst: Cofnij aktywne, Ponów szare, dopóki nic nie cofnięto (licznik – mdbar.spec.js)
     await page.locator('#bvt').click();
     await expect(bu).toBeEnabled();
-    await expect(br).toBeEnabled();
+    await expect(br).toBeDisabled();
     await page.locator('#bvt').click();
     await expect(br).toBeEnabled();
     await expect(bu).toBeDisabled();

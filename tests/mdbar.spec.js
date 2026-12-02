@@ -147,17 +147,30 @@ test.describe('widok .md: pasek edycji', () => {
     expect(await page.inputValue('#txt')).toBe('# R\n\n    abc\n');
   });
 
-  test('Punkt: linia już jest punktem albo nagłówkiem / znacznikiem – bez zmian i bez kroku cofania', async ({
+  test('Punkt na linii, która już jest punktem: nowy punkt pod nią (pod całym tekstem), na tym samym poziomie', async ({
     page,
   }) => {
-    for (const from of [
-      '# R\n\n- a|\n',
-      '  * |x\n',
-      '- [ ] zadanie|\n',
-      '  + b|\n',
-      '# |R\n',
-      '<!--layout:down-->|\n',
-    ]) {
+    const item = async (from, to) => {
+      await setMd(page, from);
+      await btn(page, 'item').click();
+      expect(await state(page), JSON.stringify(from)).toBe(to);
+    };
+    await item('# R\n\n- a|\n', '# R\n\n- a\n- |\n');
+    await item('  - |coś\n- b\n', '  - coś\n  - |\n- b\n');
+    await item('  * |x\n', '  * x\n  * |\n');
+    await item('  + b|\n', '  + b\n  + |\n');
+    await item('- [ ] zadanie|\n', '- [ ] zadanie\n- |\n');
+    // dalszy ciąg tekstu punktu – nowy punkt pod nim
+    await item('- a|\n  dalej\n- b\n', '- a\n  dalej\n- |\n- b\n');
+    // Ctrl+Z cofa
+    await page.keyboard.press('Control+z');
+    expect(await page.inputValue('#txt')).toBe('- a\n  dalej\n- b\n');
+  });
+
+  test('Punkt: nagłówek, znacznik albo kilka linii, które już są punktami – bez zmian i bez kroku cofania', async ({
+    page,
+  }) => {
+    for (const from of ['# |R\n', '<!--layout:down-->|\n', '«- a\n  - b»\n']) {
       await setMd(page, from);
       await page.evaluate(() => {
         window.__inputs = 0;
@@ -170,7 +183,7 @@ test.describe('widok .md: pasek edycji', () => {
     }
   });
 
-  test('Punkt w pustej linii: nowy punkt pod nią, jak dotąd', async ({ page }) => {
+  test('Punkt w pustej linii: nowy punkt pod nią, na poziomie jej wcięcia', async ({ page }) => {
     const item = async (from, to) => {
       await setMd(page, from);
       await btn(page, 'item').click();
@@ -178,7 +191,8 @@ test.describe('widok .md: pasek edycji', () => {
     };
     await item('# R\n|\n- a\n', '# R\n\n- |\n- a\n');
     await item('- a\n|\n', '- a\n\n- |\n');
-    await item('  |\n', '  \n- |\n');
+    await item('  |\n', '  \n  - |\n');
+    await item('- a\n  - b\n    |\n', '- a\n  - b\n    \n    - |\n');
   });
 
   test('Punkt: ikona listy punktowanej (trzy kropki z kreską)', async ({ page }) => {
@@ -506,11 +520,52 @@ test.describe('czytelność (decyzja 2026-11-30, krok 1)', () => {
 });
 
 test.describe('widok .md: Cofnij i Ponów na górnym pasku', () => {
-  test('przyciski włączone; cofają i ponawiają wpisany tekst, fokus zostaje w polu', async ({ page }) => {
+  test('Ponów szare, gdy nie ma czego ponowić: po cofnięciu włączone, po ponowieniu i nowej zmianie znów szare', async ({
+    page,
+  }) => {
+    const br = page.locator('#br');
+    await expect(br).toBeDisabled(); /* zaraz po wejściu w widok .md */
+    await setMd(page, T + '|');
+    await expect(br).toBeDisabled();
+    await page.keyboard.insertText('x');
+    await page.keyboard.insertText('y');
+    await expect(br).toBeDisabled();
+    await page.click('#bu');
+    await page.click('#bu');
+    await expect(br).toBeEnabled();
+    await page.click('#br');
+    await expect(br).toBeEnabled(); /* zostało jeszcze jedno */
+    await page.click('#br');
+    await expect(br).toBeDisabled();
+    expect(await page.inputValue('#txt')).toBe(T + 'xy');
+    /* Ctrl+Z / Ctrl+Shift+Z z klawiatury liczą się tak samo */
+    await page.keyboard.press('Control+z');
+    await expect(br).toBeEnabled();
+    await page.keyboard.press('Control+Shift+z');
+    await expect(br).toBeDisabled();
+    /* nowa zmiana po cofnięciu (wpis albo czynność paska) kasuje ponawianie */
+    await page.click('#bu');
+    await expect(br).toBeEnabled();
+    await page.keyboard.insertText('z');
+    await expect(br).toBeDisabled();
+    await page.click('#bu');
+    await expect(br).toBeEnabled();
+    await btn(page, 'del').click();
+    await expect(br).toBeDisabled();
+    /* powrót do mapy i ponowne wejście – od zera */
+    await page.click('#bu');
+    await expect(br).toBeEnabled();
+    await page.evaluate(() => ($('txt').value = tvOrig)); /* bez pytania o utratę zmian */
+    await page.click('#bv');
+    await expect(page.locator('#txt')).toBeHidden();
+    await page.click('#bt');
+    await expect(br).toBeDisabled();
+  });
+
+  test('przyciski cofają i ponawiają wpisany tekst, fokus zostaje w polu', async ({ page }) => {
     await setMd(page, T + '|');
     const map = await page.evaluate(() => serialize(root));
     await expect(page.locator('#bu')).toBeEnabled();
-    await expect(page.locator('#br')).toBeEnabled();
     await page.keyboard.insertText('xyz'); /* jeden krok historii (pisanie znak po znaku Chromium cofa po znaku) */
     expect(await page.inputValue('#txt')).toBe(T + 'xyz');
     await page.click('#bu');

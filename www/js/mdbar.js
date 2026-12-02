@@ -17,7 +17,7 @@ const MDA = [
     t: 'Nowy punkt listy',
     k: 'Enter',
     l: 'Punkt',
-    d: 'Enter na linii listy; przycisk – „- ” przed tekstem linii, na pustej linii nowy punkt pod nią',
+    d: 'Enter na linii listy; przycisk – „- ” przed tekstem linii (za wcięciem), na punkcie i pustej linii nowy punkt pod nią',
     p: 1,
   },
   { id: 'find', ic: 'search', t: 'Szukaj w tekście', k: 'Ctrl+F', l: 'Szukaj', sep: true },
@@ -52,17 +52,6 @@ function mdLines(v, s, e) {
 const listMark = l => l.match(/^(\s*)([-*+]) /);
 /** szerokość wcięcia (tab = 2 spacje, jak w `parse`) @param {string} l */
 const indW = l => (l.match(/^\s*/)?.[0] ?? '').replace(/\t/g, '  ').length;
-/**
- * punkt listy, do którego należy linia i: ona sama albo punkt nad nią, gdy to dalszy ciąg jego tekstu
- * (wcięta linia bez myślnika tuż pod punktem, jak w `parse`); -1 – linia poza listą
- * @param {string[]} L @param {number} i
- */
-function itemOf(L, i) {
-  if (listMark(L[i])) return i;
-  if (!L[i].trim() || !indW(L[i])) return -1;
-  for (let j = i - 1; j >= 0 && L[j].trim(); j--) if (listMark(L[j])) return indW(L[j]) < indW(L[i]) ? j : -1;
-  return -1;
-}
 
 /**
  * zmiana tekstu przez czynność: zastąp [from, to) tekstem `text`, potem zaznacz [s, e) (pozycje w nowym tekście);
@@ -110,7 +99,16 @@ function mdEdit(id, v, s, e) {
     return { from: st[a], to: end(b), text, s: map(s, s < e), e: map(e, false) };
   }
   if (id === 'item') {
-    /* niepusta linia bez znaku listy: „- ” po wcięciu, przed tekstem; punkt, nagłówek i znacznik zostają */
+    /** nowy punkt pod linią i (pod całym tekstem punktu), na jej poziomie wcięcia i z jej znakiem listy @param {number} i */
+    const below = i => {
+      const m = listMark(L[i]);
+      let k = i;
+      while (m && k + 1 < L.length && L[k + 1].trim() && !listMark(L[k + 1]) && indW(L[k + 1]) > indW(L[i])) k++;
+      const ins = '\n' + (m ? m[1] + m[2] : (L[i].match(/^\s*/)?.[0] ?? '') + '-') + ' ',
+        p = end(k) + ins.length;
+      return { from: end(k), to: end(k), text: ins, s: p, e: p };
+    };
+    /* niepusta linia bez znaku listy: „- ” po wcięciu, przed tekstem; nagłówek i znacznik zostają */
     const live = L.slice(a, b + 1).filter(l => l.trim());
     if (live.length) {
       /** @type {number[]} miejsca wstawienia „- ” (pozycje w starym tekście) */
@@ -118,7 +116,8 @@ function mdEdit(id, v, s, e) {
       for (let i = a; i <= b; i++)
         if (L[i].trim() && !listMark(L[i]) && !/^\s*(#|<!--)/.test(L[i]))
           at.push(st[i] + (L[i].match(/^\s*/)?.[0].length ?? 0));
-      if (!at.length) return null;
+      /* jedna linia, która już jest punktem – nowy punkt pod nią; kilka punktów – bez zmian */
+      if (!at.length) return a === b && listMark(L[a]) ? below(a) : null;
       /** pozycja po zmianie; kursor we wcięciu – za nowym znakiem @param {number} p @param {boolean} start */
       const map = (p, start) => {
         let o = p;
@@ -133,14 +132,8 @@ function mdEdit(id, v, s, e) {
       text += v.slice(at[at.length - 1], end(b));
       return { from: st[a], to: end(b), text, s: map(s, s < e), e: map(e, false) };
     }
-    /* pusta linia: nowy punkt pod nią, a na punkcie z dalszym ciągiem tekstu – pod całym tekstem */
-    const j = itemOf(L, b),
-      m = j < 0 ? null : listMark(L[j]);
-    let k = b;
-    while (m && k + 1 < L.length && L[k + 1].trim() && !listMark(L[k + 1]) && indW(L[k + 1]) > indW(L[j])) k++;
-    const ins = '\n' + (m ? m[1] + m[2] : '-') + ' ',
-      p = end(k) + ins.length;
-    return { from: end(k), to: end(k), text: ins, s: p, e: p };
+    /* pusta linia (same spacje też): nowy punkt pod nią, na poziomie jej wcięcia */
+    return below(b);
   }
   if (id === 'enter') {
     /* Enter na linii listy (kursor za znakiem listy): nowy punkt; na pustym punkcie – koniec listy */
@@ -174,6 +167,15 @@ function mdHistory(c) {
   $('txt').focus();
   document.execCommand(c);
 }
+/** ile kroków da się ponowić w polu (przeglądarka tego nie podaje): cofnięcie +1, ponowienie −1, inna zmiana – 0 */
+let mdRedoN = 0;
+/** „Ponów” na górnym pasku w widoku .md – szare, gdy nie ma czego ponowić */
+const mdRedoSync = () => tv && ($('br').disabled = !mdRedoN);
+$('txt').addEventListener('input', e => {
+  const k = e instanceof InputEvent ? e.inputType : '';
+  mdRedoN = k === 'historyUndo' ? mdRedoN + 1 : k === 'historyRedo' ? Math.max(0, mdRedoN - 1) : 0;
+  mdRedoSync();
+});
 /** czynność paska na liniach z kursorem / zaznaczeniem @param {string} id */
 async function mdDo(id) {
   const t = $('txt');
@@ -500,6 +502,8 @@ function mdView() {
   else mdFindClose(false);
   vimReset();
   mdMark(null);
+  mdRedoN = 0; /* tekst wczytany od nowa – historia pola bez kroków do ponowienia */
+  mdRedoSync();
 }
 window.addEventListener('resize', () => {
   if (!tv) return;

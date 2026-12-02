@@ -333,10 +333,11 @@ function bzSync() {
   b.dataset.tip = nbTip(a);
   b.setAttribute('aria-label', b.dataset.tip);
 }
-/** Cofnij / Ponów na górnej wyspie: na mapie szare, gdy historia pusta; w widoku .md cofają tekst (zawsze dostępne) */
+/** Cofnij / Ponów na górnej wyspie: na mapie szare, gdy historia pusta; w widoku .md cofają tekst
+ * (Cofnij zawsze dostępne, Ponów – według licznika `mdRedoN` z mdbar.js) */
 function histSync() {
   $('bu').disabled = !tv && !undoS.length;
-  $('br').disabled = !tv && !redoS.length;
+  $('br').disabled = tv ? !mdRedoN : !redoS.length;
 }
 /** „Więcej” → Mapa: „Rozwiń wszystko”, gdy choć jeden węzeł (także ukryty) jest zwinięty, inaczej „Zwiń wszystko”;
  * szare, gdy nie ma czego zwinąć @returns {MenuItem} */
