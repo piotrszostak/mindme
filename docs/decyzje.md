@@ -8,6 +8,8 @@ Wpis: data, decyzja, powód, odrzucone opcje. Założenia agenta oznaczone jako 
 
 ## Podjęte
 
+- **2026-12-02 – „+” wyrasta z węzła z opóźnieniem** (prośba użytkownika: dwukliknięcie łatwo trafiało w „+” i dodawało dziecko zamiast edytować węzeł). Po zaznaczeniu innego węzła półkole „+” pojawia się po 250 ms i wyrasta z brzegu węzła w 170 ms; aż do 450 ms (dłużej niż okno dwukliku, 400 ms) nie daje się kliknąć. Założenia agenta: po edycji tego samego węzła „+” wraca od razu; przy ograniczonym ruchu (ustawienie systemu) bez wzrostu – samo pojawienie się po tej samej przerwie.
+
 - **2026-12-02 – „Pomoc i skróty” na telefonie jako wyspa** (prośba użytkownika: „w podobny sposób” jak paleta). Panel pod górnym paskiem do dolnego paska z odstępami `--barGap`, tło, ramka, zaokrąglenie i cień wysp; ✕ jak przycisk górnego paska (bez ramki, `--btnR`, `--btnH`). Treść i układ pomocy bez zmian. Założenie agenta: dotyczy też dotykowych ekranów do 700 px (ta sama reguła co dotąd „pełny ekran”).
 
 - **2026-12-02 – Paleta komend na telefonie: wyspy** (wybór użytkownika w prototypie `paleta`: wariant A z listą do klawiatury). Pole i lista to wyspy jak paski aplikacji (zmienne `--isl…`), pole w miejscu górnego paska z ✕ na miejscu lupy, lista sięga do górnej krawędzi klawiatury (bez niej – do dołu ekranu, odstęp jak dolny pasek). Wybrana pozycja – jak dotąd pełne tło w kolorze akcentu (decyzja 2026-11-26; agent zmienił ją bez pytania na szare tło z kreską, użytkownik kazał przywrócić), tylko z zaokrągleniem wysp. Odrzucone: okno nad przyciemnioną mapą do połowy ekranu (B). Przy okazji (prośba użytkownika): bez prostokątnego błysku stuknięcia w Chromium na Androidzie (`-webkit-tap-highlight-color`).

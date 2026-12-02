@@ -115,7 +115,7 @@ test.describe('relacje: „Połącz” i „Usuń połączenia”', () => {
   const select = (page, t) => page.evaluate(t => go(vis().find(n => n.text === t).id), t);
   /** przeciągnij „+” zaznaczonego węzła i puść w punkcie (x, y) */
   const dragPlusTo = async (page, x, y) => {
-    const r = await page.locator('#plus').boundingBox();
+    const r = await page.locator('#plus:visible:not(.grow)').boundingBox(); /* po wyrośnięciu – wcześniej nieklikalny */
     await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
     await page.mouse.down();
     await page.mouse.move((r.x + x) / 2, (r.y + y) / 2, { steps: 3 });

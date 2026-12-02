@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => open(page));
 const plus = page => page.locator('#plus:visible');
 /** środek widocznego „+” */
 const plusBox = async page => {
-  const r = await plus(page).boundingBox();
+  const r = await page.locator('#plus:visible:not(.grow)').boundingBox(); /* po wyrośnięciu – wcześniej nieklikalny */
   return { ...r, cx: r.x + r.width / 2, cy: r.y + r.height / 2 };
 };
 const select = (page, t) => page.evaluate(t => go(vis().find(n => n.text === t).id), t);
@@ -742,6 +742,32 @@ test.describe('przycisk „+” przy węźle', () => {
       await page.keyboard.press('Enter');
       expect(await page.evaluate(() => vis().length)).toBe(before + 1);
     });
+
+  test('wyrasta z opóźnieniem: przez okno dwukliku nieklikalny, po edycji tego samego węzła od razu', async ({
+    page,
+  }) => {
+    await loadMap(page, MAP);
+    const pe = () =>
+      page.locator('#plus').evaluate(e => [e.classList.contains('grow'), getComputedStyle(e).pointerEvents]);
+    /* czas od zaznaczenia do klikalności – dłuższy niż okno dwukliku (400 ms, pointer.js) */
+    const ms = await page.evaluate(async () => {
+      go(vis().find(n => n.text === 'b').id);
+      const t0 = performance.now();
+      if (getComputedStyle(plusEl).pointerEvents !== 'none') return 0;
+      await new Promise(ok => {
+        const o = new MutationObserver(() => plusEl.classList.contains('grow') || (o.disconnect(), ok(0)));
+        o.observe(plusEl, { attributes: true });
+      });
+      return performance.now() - t0;
+    });
+    expect(ms).toBeGreaterThan(400);
+    expect(await pe()).toEqual([false, 'auto']);
+    await page.evaluate(() => startEdit(sel));
+    await page.keyboard.press('Escape');
+    expect(await pe()).toEqual([false, 'auto']);
+    await select(page, 'a');
+    expect(await pe()).toEqual([true, 'none']);
+  });
 
   test('klik dodaje dziecko i od razu edytuje; cofanie usuwa', async ({ page }) => {
     await loadMap(page, MAP);

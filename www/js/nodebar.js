@@ -100,7 +100,10 @@ document.addEventListener(
 
 /* ---- położenie: liczone w każdej klatce animacji (draw/apply), więc tylko z danych w pamięci, bez pomiarów DOM ---- */
 /** stan z ostatniego `render()` */
-const nbS = { on: false, s: 1 };
+const nbS = { on: false, s: 1, id: 0, t: 0 };
+/** czas od zaznaczenia nowego węzła do chwili, gdy „+” daje się kliknąć: dłuższy niż okno dwukliku (400 ms, pointer.js) –
+    drugie stuknięcie dwukliku nie trafi w „+” zamiast w węzeł (2026-12-02); animacja w app.css (`.plus.grow`) */
+const PLUS_WAIT = 450;
 /** obszar kliknięcia „+” (`--hit` w app.css; na dotyku 44 px) */
 const nbM = { H: 32 };
 function nbMeasure() {
@@ -376,8 +379,18 @@ function nbSync() {
   const f = sel && !edId && !editing && !dnd && !tv && !pick ? S() : null; /* 3.8: bez „+” przy wybieraniu celu */
   nbS.on = !!f;
   plusEl.hidden = !f;
+  if (!sel) nbS.id = 0;
   if (!f) plusLn.toggleAttribute('hidden', true);
   if (!f) return;
+  if (nbS.id !== sel) {
+    /* nowy węzeł: „+” wyrasta z brzegu z opóźnieniem, do końca nieklikalny; po edycji tego samego – od razu */
+    nbS.id = sel;
+    plusEl.classList.remove('grow');
+    void plusEl.offsetWidth; /* restart animacji */
+    plusEl.classList.add('grow');
+    clearTimeout(nbS.t);
+    nbS.t = setTimeout(() => plusEl.classList.remove('grow'), PLUS_WAIT);
+  }
   const root1 = f.p === root;
   nbS.s = dir === 'down' ? 0 : root1 ? (dir === 'left' ? -1 : 1) : f.n.s || 1;
   const d = drawN.find(d => d.n === f.n);

@@ -1727,6 +1727,44 @@ body.sr-off #top #srBtn {
   top: calc(var(--r) * 0.02);
   left: calc(50% - var(--r) * 0.475);
 }
+/* wyrastanie z brzegu węzła po zaznaczeniu (2026-12-02): przerwa, potem wzrost; do końca nieklikalny –
+   drugie stuknięcie dwukliku trafia w węzeł (edycja), nie w „+”; czas razem z `PLUS_WAIT` w nodebar.js */
+.plus.grow {
+  pointer-events: none;
+}
+.plus.grow::before,
+.plus.grow .ic {
+  animation: plusGrow 170ms cubic-bezier(0.3, 1.4, 0.6, 1) 250ms both;
+}
+.plus[data-side='r']::before {
+  transform-origin: left center;
+}
+.plus[data-side='l']::before {
+  transform-origin: right center;
+}
+.plus[data-side='d']::before {
+  transform-origin: center top;
+}
+.plus[data-free]::before {
+  transform-origin: center;
+}
+@keyframes plusGrow {
+  from {
+    scale: 0;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plus.grow::before,
+  .plus.grow .ic {
+    animation: plusShow 0s 250ms both;
+  }
+}
+@keyframes plusShow {
+  from {
+    opacity: 0;
+  }
+}
 .plus:focus-visible {
   outline: 2px solid var(--c, var(--acc));
   outline-offset: -2px;
