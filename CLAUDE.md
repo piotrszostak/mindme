@@ -61,7 +61,7 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Druga sesja, która pisze kod, startuje we własnym worktree (`start_session` z `use_worktree: true` – worktree zakłada aplikacja; agent komendą `git worktree add` nie może, bo sandbox ma `.git/worktrees` tylko do odczytu); w tym samym katalogu tylko sesje czytające. Jej gałąź łączy po kolei sesja główna (`git merge --ff-only` albo merge), przez bramkę.
 - Otwarte błędy i rzeczy do sprawdzenia → `docs/znane-problemy.md` (w gicie); `HANDOVER.md` (lokalny) tylko na bieżącą pracę.
 - Zmiany widoczne na ekranie oglądasz w panelu podglądu (serwer `mindme`), także w rozmiarze telefonu. Dotyk, przeciąganie i płynność: `/na-telefonie`.
-- Prototypy (`/prototyp`): `www/_prototyp/<temat>/`, w podglądzie `/_prototyp/<temat>/`; katalog jest w `.gitignore` – prototypów nie commitujesz.
+- Prototypy (`/prototyp`): `www/_prototyp/<temat>/`, w podglądzie `/_prototyp/<temat>/`; katalog jest w `.gitignore` – prototypów nie commitujesz; po skończonym zadaniu (wybór wpisany do `docs/decyzje.md`, wdrożenie w commicie) usuwasz katalog prototypu bez pytania.
 
 ## Pułapki (już raz nas ugryzły)
 
@@ -86,7 +86,7 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Bramka zawodzi na pomiarze wydajności (`npm run perf`), gdy komputer jest zajęty (np. gra) → najpierw `uptime` i `ps -eo pcpu,comm --sort=-pcpu | head`, potem pomiar poprzedniego commitu (`git stash`, `npm run perf`, `git stash pop`); bramki nie omijasz – commit po zwolnieniu komputera.
 - Awaryjnie, gdy mimo zasady o worktree dwie sesje piszą w tym katalogu: bramka sprawdza dysk i odrzuca commit przy cudzych niezapisanych zmianach w `www/` / `tests/` → poczekaj na commit drugiej; gdy obie czekają, czekająca odkłada **tylko swoje** (`git stash push --keep-index -- www tests`), druga commituje, potem `git stash pop`; cudzej pracy nie stashujesz, bramki nie omijasz, `git add` tylko własnych plików.
 - Kilka gotowych zmian naraz → osobne commity: bramka wymaga, by wszystkie zmiany w `www/` / `tests/` były w commicie, więc przed każdym `git add` jego plików, `git stash push --keep-index --include-untracked -- www tests`, commit, `git stash pop` (skrypt w tle – każdy commit to ok. 2 min bramki; w tym czasie nie edytuj `www/` ani `tests/`).
-- `ps` w sandboxie nie widzi procesów innych komend (osobna przestrzeń procesów) – brak procesu ≠ koniec pracy w tle; czekaj na powiadomienie.
+- Komenda w tle: postęp czytasz z jej pliku wyjścia, więc bez `| grep` / `| tail` na końcu (potok oddaje tekst dopiero po zakończeniu) – skrypt sam wypisuje krótkie linie postępu; `ps` nic nie powie, bo w sandboxie nie widzi procesów innych komend.
 - `git commit -F` / `--template` blokuje blokada gita → dłuższy opis przez kilka `-m`.
 - `innerHTML` zapisuje elementy SVG jako `<rect …></rect>`, nie `<rect …/>` → wzorce wycinające coś z eksportu (`exportSvg`) muszą łapać obie formy.
 - Pomocnicy w osobnych kopiach repozytorium (worktree) startują z `origin/main`, nie z lokalnego `main` → najpierw `git merge --ff-only main`; testy z `PW_PORT=31xx` (inaczej trafią na serwer podglądu na :3000 z innym kodem); bez commitów – zmiany łączy i przepuszcza przez bramkę po kolei sesja główna.
