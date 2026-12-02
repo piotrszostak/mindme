@@ -10,6 +10,8 @@ Otwarte sprawy, które nie są zadaniem w planie (`ROADMAP.md`) ani decyzją (`d
 
 - **Wklej w Firefoksie na Androidzie przez https** (po wysłaniu commitów, https://piotrszostak.github.io/mindme/): czy po powrocie z innej aplikacji „Wklej” czyta schowek sam (okienko Firefoksa „Wklej”), czy pokazuje nasze okienko z polem. Przez `http://` (2026-12-02, runda 3): okienko z polem – zgodnie z planem; stara gałąź już się nie wkleja; użytkownik zostawia okienko.
 
+- **Runda 4 na telefonie (2026-12-02)**: potwierdzone – „+” z opóźnieniem (dwustuknięcie edytuje, czekanie nie przeszkadza), dymek nad dolnym paskiem w Firefox Focus, paleta z wysuniętą klawiaturą. Do sprawdzenia: dymek w drugim forku Firefoksa (wcześniej się nie pokazywał; brak odpowiedzi), poprawki z tej rundy – pomoc zasłaniająca dolny pasek, „+” równo z ramką węzła przy dużym przybliżeniu.
+
 - **Układ telefonu 2026-11-30 na prawdziwym telefonie** (sprawdzone przez użytkownika, przeglądarka nieznana): pasek .md nad klawiaturą działa; edycja węzła bez paska – dobrze. Poprawki z tej rundy (górny pasek z nazwą i kropką zapisu, bez linii stanu, „Punkt” na początku i we wcięciu, zaznaczenie treści przy edycji na dotyku) – do ponownego sprawdzenia. Niesprawdzone: druga przeglądarka na Androidzie (Chrome / Firefox), Safari na iOS (tam pasek podnosi tylko zapas `--kb`).
 
 - **Etap 2 na prawdziwych urządzeniach** (2026-11-27, testy przechodzą w Chromium i Firefoksie): Ctrl+M („Przenieś do…”) w prawdziwym Firefoksie nie wycisza karty (testy widzą tylko, że strona dostaje klawisz); na telefonie przycisk „wszystkie” i lista trafień, „Przenieś do…” z menu po przytrzymaniu węzła (wysuwa się klawiatura), dymek podpowiedzi nie przeszkadza.
