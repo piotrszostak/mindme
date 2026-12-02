@@ -538,6 +538,45 @@ test.describe('paleta: menu ☰ i telefon', () => {
       await page.keyboard.press('n');
       expect(await selText(page)).toBe('x3');
     });
+
+    test('wygląd (2026-12-02): pole i lista to wyspy jak górny pasek, ✕ w polu, lista do klawiatury, wybrana pozycja bez pełnego akcentu', async ({
+      page,
+    }) => {
+      await loadMap(page, MD);
+      await page.evaluate(() => document.documentElement.style.setProperty('--kb', '300px'));
+      await page.tap('#srBtn');
+      await expect(pal(page)).toBeVisible();
+      const s = await page.evaluate(() => {
+        const cs = id => getComputedStyle(document.getElementById(id)),
+          r = id => document.getElementById(id).getBoundingClientRect(),
+          isl = cs('tl'),
+          hi = /** @type {HTMLElement} */ (document.querySelector('#srL .pi.hi'));
+        return {
+          isl: [isl.backgroundColor, isl.borderTopWidth, isl.borderRadius, isl.boxShadow],
+          box: ['srBox', 'srRes'].map(id => [
+            cs(id).backgroundColor,
+            cs(id).borderTopWidth,
+            cs(id).borderRadius,
+            cs(id).boxShadow,
+          ]),
+          boxR: r('srBox'),
+          btn: r('srBtn'),
+          wBottom: r('srW').bottom,
+          h: innerHeight,
+          hiBg: getComputedStyle(hi).backgroundColor,
+          acc: getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(),
+        };
+      });
+      for (const b of s.box) expect(b).toEqual(s.isl);
+      // ✕ (lupa paska) w polu, przy prawym brzegu
+      expect(s.btn.left).toBeGreaterThan(s.boxR.left);
+      expect(s.btn.right).toBeLessThanOrEqual(s.boxR.right);
+      expect(s.btn.top).toBeGreaterThanOrEqual(s.boxR.top);
+      expect(s.btn.bottom).toBeLessThanOrEqual(s.boxR.bottom);
+      expect(s.wBottom).toBe(s.h - 300);
+      expect(s.hiBg).not.toBe('rgb(47, 111, 237)'); // nie pełny akcent (#2f6fed)
+      expect(s.hiBg).not.toBe('rgba(0, 0, 0, 0)');
+    });
   });
 });
 
