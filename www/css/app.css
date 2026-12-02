@@ -479,11 +479,13 @@ svg {
 }
 @media (max-width: 700px), (hover: none) {
   /* pomoc jako wyspa (2026-12-02, jak paleta): odstępy jak między paskami, ramka, zaokrąglenie i cień wysp */
+  /* zasłania dolny pasek: `fixed`, bo #main przycina; dół jak dół paska (odstęp + pasek gestów systemu), z-index nad paskiem */
   #help {
-    top: calc(var(--topH) + var(--barGap));
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + var(--topH) + var(--barGap));
     left: var(--barGap);
     right: var(--barGap);
-    bottom: var(--barGap);
+    bottom: calc(var(--barGap) + env(safe-area-inset-bottom, 0px));
     height: auto;
     overflow: hidden;
     background: var(--islBg);

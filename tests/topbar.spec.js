@@ -241,7 +241,7 @@ test.describe('pasek: kolejność', () => {
 
   test.describe('na dotyku (przyciski 40 px)', () => {
     test.use({ hasTouch: true, isMobile: true });
-    test('pomoc jak wyspa górnego paska (2026-12-02): tło, ramka, promień, cień; odstęp od pasków; ✕ jak przycisk paska', async ({
+    test('pomoc jak wyspa górnego paska (2026-12-02): tło, ramka, promień, cień; odstęp od górnego paska, zasłania dolny; ✕ jak przycisk paska', async ({
       page,
     }) => {
       await page.setViewportSize({ width: 360, height: 740 });
@@ -261,6 +261,11 @@ test.describe('pasek: kolejność', () => {
           h: r('help'),
           tl: r('tl'),
           pbar: r('pbar'),
+          // środek dolnego paska: trafia w pomoc, gdy panel leży nad paskiem
+          overBar: (() => {
+            const p = r('pbar');
+            return !!document.elementFromPoint(p.left + p.width / 2, p.top + p.height / 2)?.closest('#help');
+          })(),
           x: [x.borderTopWidth, x.borderRadius, x.height],
           bu: [b.borderTopWidth, b.borderRadius, b.height],
         };
@@ -269,7 +274,11 @@ test.describe('pasek: kolejność', () => {
       expect(s.x).toEqual(s.bu);
       expect(s.h.left).toBeCloseTo(s.tl.left, 0);
       expect(s.h.top).toBeGreaterThan(s.tl.bottom);
-      expect(s.h.bottom).toBeLessThan(s.pbar.top);
+      // zasłania dolny pasek (2026-12-02): kończy się tam, gdzie pasek, i leży nad nim
+      expect(s.pbar.height).toBeGreaterThan(0);
+      expect(s.h.bottom).toBeGreaterThanOrEqual(s.pbar.bottom - 1);
+      expect(s.h.bottom).toBeLessThanOrEqual(s.pbar.bottom + 1);
+      expect(s.overBar).toBe(true);
     });
     test('dolny pasek jak wyspa górnego, przycisk 40 px', async ({ page }) => {
       await expectSameIslands(page);
