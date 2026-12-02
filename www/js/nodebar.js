@@ -124,12 +124,11 @@ const PB_BAR = /** @type {[string, string][]} */ ([
   ['edit', 'Edytuj'],
   ['link', 'Połącz'],
   ['del', 'Usuń'],
-  ['lay', 'Układ'],
-  ['fit', 'Dopasuj'],
   ['menu', 'Więcej'],
 ]);
 /* jeden pasek z zaznaczeniem i bez (decyzja 2026-11-30, druga runda): czynności węzła bez zaznaczenia szare;
-   „Zwiń / Rozwiń wszystko” i „Wygląd” – w „Więcej”, sekcja „Mapa”; „Zwiń / Rozwiń” węzła i „Duplikuj” – w „Więcej” */
+   „Układ”, „Dopasuj”, „Zwiń / Rozwiń wszystko” i „Wygląd” – w „Więcej”, sekcja „Mapa” (`moreItems`, 2026-12-02);
+   „Zwiń / Rozwiń” węzła i „Duplikuj” – w „Więcej” */
 const PB = {
   mapa: PB_BAR,
   węzeł: PB_BAR,
@@ -140,7 +139,6 @@ const PB = {
 const PB_OWN = /** @type {Record<string, [string, string]>} */ ({
   add: ['plus', 'Dodaj brata albo dziecko'],
   paste: ['paste', 'Wklej jako brata albo dziecko'],
-  lay: ['lright', 'Układ mapy'],
   menu: ['more', 'Więcej czynności'],
   cancel: ['close', 'Anuluj łączenie'],
 });
@@ -166,19 +164,15 @@ function pbSync() {
     const a = actOf(id);
     b.disabled = !!(a.off && a.off());
   }
-  /* ikona „Układ” – bieżący układ mapy */
-  const lb = bar.querySelector('[data-pb="lay"]');
-  if (lb instanceof HTMLElement && lb.dataset.dir !== dir) {
-    lb.dataset.dir = dir;
-    lb.querySelector('svg')?.replaceWith(document.createRange().createContextualFragment(icon(LAY[dir][0])));
-  }
 }
 /** przy zaznaczonym korzeniu albo bez zaznaczenia brat to nowy korzeń */
 const pbSibRoot = () => {
   const f = S();
   return !f || f.p === root;
 };
-/** „Dodaj” z dolnego paska: menu Brat / Dziecko jak w menu podręcznym; bez zaznaczenia brat = nowy korzeń, dziecko szare
+/** ostatni wskaźnik to palec (albo urządzenie bez najechania) – wklejanie może otworzyć okienko „wklej tutaj” */
+const pbTouch = () => document.documentElement.classList.contains('pt-touch') || matchMedia('(hover: none)').matches;
+/** „Dodaj” z dolnego paska przy zaznaczeniu: menu Brat / Dziecko jak w menu podręcznym (bez zaznaczenia menu nie ma – nowy korzeń)
  * @param {number} x @param {number} y */
 function addMenu(x, y) {
   openMenu(
@@ -192,10 +186,10 @@ function addMenu(x, y) {
     true
   );
 }
-/** „Wklej” z dolnego paska: jako brat albo jako dziecko zaznaczonego (schowek systemowy jak w menu podręcznym);
- * brat przy korzeniu albo bez zaznaczenia – nowy korzeń @param {number} x @param {number} y */
+/** „Wklej” z dolnego paska przy zaznaczeniu: jako brat albo jako dziecko (schowek systemowy jak w menu podręcznym);
+ * brat przy korzeniu – nowy korzeń; bez zaznaczenia menu nie ma – od razu nowy korzeń @param {number} x @param {number} y */
 function pasteMenu(x, y) {
-  const touch = document.documentElement.classList.contains('pt-touch') || matchMedia('(hover: none)').matches;
+  const touch = pbTouch();
   openMenu(
     [
       { head: 'Wklej' },
@@ -212,19 +206,24 @@ function pasteMenu(x, y) {
     true
   );
 }
-/** menu wyboru układu nad przyciskiem „Układ” @param {number} x @param {number} y */
+/** menu wyboru układu (z „Więcej” → „Układ”) @param {number} x @param {number} y */
 function layMenu(x, y) {
   openMenu([{ head: 'Układ' }, ...Object.keys(LAY).map(d => mi('lay-' + d, { on: d === dir }))], x, y, true);
 }
+/** przycisk „Więcej” dolnego paska – nad nim otwiera się jego menu (także z przytrzymania tła) */
+const barMoreBtn = () => $('pbar').querySelector('[data-pb="menu"]') || $('pbar');
+/** „Więcej” nad przyciskiem paska */
+const barMore = () => menuAbove(barMoreBtn(), (x, y) => ctxMenu(x, y, true, true));
 $('pbar').addEventListener('mousedown', e => e.preventDefault()); /* klik nie zabiera fokusu mapie */
 $('pbar').addEventListener('click', e => {
   const b = asEl(e.target)?.closest('button');
   if (!(b instanceof HTMLButtonElement) || b.disabled) return;
   const id = b.dataset.pb || '';
-  if (id === 'add') return menuAbove(b, addMenu);
-  if (id === 'paste') return menuAbove(b, pasteMenu);
-  if (id === 'lay') return menuAbove(b, layMenu);
-  if (id === 'menu') return menuAbove(b, (x, y) => ctxMenu(x, y, true, true));
+  /* bez zaznaczenia nie ma wyboru brat / dziecko – od razu nowy korzeń (2026-12-02) */
+  if (!S() && (id === 'add' || id === 'paste')) closeMenu();
+  if (id === 'add') return S() ? menuAbove(b, addMenu) : actOf('sib').f?.();
+  if (id === 'paste') return S() ? menuAbove(b, pasteMenu) : void pasteClip(false, pbTouch());
+  if (id === 'menu') return barMore();
   if (id === 'cancel') return pickEnd(0);
   actOf(id).f?.();
 });
@@ -302,8 +301,22 @@ function toast(t, act) {
     e.append(' ', b);
   }
   e.classList.toggle('on', !!t);
+  if (t && !toastRaf) toastPlace();
   const hide = () => (pick ? (toastT = setTimeout(hide, 500)) : e.classList.remove('on'));
   if (t) toastT = setTimeout(hide, act ? 5000 : 3000);
+}
+let toastRaf = 0;
+/** miejsce dymka (2026-12-02): `--toastAt` = górna krawędź widocznego dolnego paska (#pbar, w widoku .md #mdBar),
+ * bez paska – dolna krawędź widocznego obszaru; co klatkę, dopóki dymek widać, więc idzie za paskiem
+ * (klawiatura, zmiana trybu); wcześniej stała w CSS rozjeżdżała się z paskiem (Firefox Focus) */
+function toastPlace() {
+  const e = $('toast');
+  if (!e.classList.contains('on')) return void (toastRaf = 0);
+  const bar = [$('pbar'), $('mdBar')].find(b => b.getClientRects().length),
+    v = window.visualViewport,
+    y = bar ? bar.getBoundingClientRect().top : v ? v.offsetTop + v.height : innerHeight;
+  e.style.setProperty('--toastAt', y + 'px');
+  toastRaf = requestAnimationFrame(toastPlace);
 }
 
 /**

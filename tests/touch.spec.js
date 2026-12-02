@@ -68,7 +68,10 @@ test.describe('dotyk', () => {
     await expect(page.locator('#ed')).toBeFocused();
   });
 
-  test('przytrzymanie tła → odznacza węzeł i otwiera menu całej mapy (z wklejaniem)', async ({ page }) => {
+  // telefon (dolny pasek): przytrzymanie tła otwiera „Więcej” bez odznaczania – nodebar.spec.js
+  test('przytrzymanie tła bez dolnego paska → odznacza węzeł i otwiera menu całej mapy (z wklejaniem)', async ({
+    page,
+  }) => {
     await loadMap(page, MD);
     const b = await box(page, 'Dwa');
     await tap(page, b.cx, b.cy);

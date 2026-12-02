@@ -91,6 +91,16 @@ button:disabled {
 /* górny pasek (3.2, wariant C): wyspy nad mapą – z lewej menu i historia, z prawej widoki i „Aa” */
 :root {
   --topH: 52px; /* dolna krawędź wysp – stąd zaczynają się panele i tekst .md */
+  /* wyspa – wspólny wygląd górnego i dolnego paska (2026-12-02) */
+  --islBg: var(--card);
+  --islBd: 1px solid var(--line);
+  --islR: 10px;
+  --islShadow: 0 2px 10px #0002;
+  --islPad: 3px;
+  --btnH: 36px; /* przycisk na wyspie; na dotyku 40 px */
+  --btnR: 7px;
+  --barH: calc(var(--btnH) + 2 * var(--islPad) + 2px); /* wysokość wyspy z ramką: 44 px, na dotyku 48 px */
+  --barGap: 6px; /* odstęp dolnego paska (telefon) od krawędzi ekranu */
 }
 #top {
   position: fixed;
@@ -112,7 +122,7 @@ button:disabled {
 #tr > .island {
   display: flex;
   align-items: center;
-  padding: 3px;
+  padding: var(--islPad);
   gap: 2px;
 }
 #tr {
@@ -120,19 +130,19 @@ button:disabled {
   gap: 8px;
 }
 .island {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: 0 2px 10px #0002;
+  background: var(--islBg);
+  border: var(--islBd);
+  border-radius: var(--islR);
+  box-shadow: var(--islShadow);
 }
 #top button {
-  width: 36px;
-  height: 36px;
+  width: var(--btnH);
+  height: var(--btnH);
   padding: 0;
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--btnR);
   background: transparent;
 }
 #top button:active:not(:disabled) {
@@ -325,21 +335,29 @@ svg {
   #st {
     display: none;
   }
+  /* miejsce (2026-12-02): 10 px nad górną krawędzią widocznego dolnego paska – `--toastAt` ustawia `toastPlace`
+     (nodebar.js) z jego faktycznego położenia (#pbar, w widoku .md #mdBar, bez paska – dół ekranu); zanim to
+     nastąpi – górna krawędź #pbar ze zmiennych paska; wcześniej stała 60 px rozjeżdżała się z paskiem (Firefox Focus) */
   #toast {
     display: block;
     position: fixed;
     left: 12px;
     right: 12px;
-    bottom: calc(var(--kb, 0px) + 60px + env(safe-area-inset-bottom, 0px) + 10px);
+    top: calc(
+      var(--toastAt, 100% - var(--kb, 0px) - var(--barH) - var(--barGap) - env(safe-area-inset-bottom, 0px)) - 10px
+    );
+    transform: translateY(-100%);
     width: fit-content;
     max-width: calc(100% - 24px);
     margin: 0 auto;
     box-sizing: border-box;
     padding: 8px 14px;
-    border-radius: 10px;
-    background: var(--fg);
-    color: var(--bg);
-    box-shadow: 0 2px 10px #0004;
+    /* wyspa jak górne (.island) i dolny pasek – zmienne wysp */
+    background: var(--islBg);
+    border: var(--islBd);
+    border-radius: var(--islR);
+    box-shadow: var(--islShadow);
+    color: var(--fg);
     font-size: 14px;
     line-height: 1.35;
     text-align: center;
@@ -359,13 +377,18 @@ svg {
   /* przycisk w dymku (np. „Cofnij” po usunięciu): dymek nie łapie dotyku, przycisk tak (schowany dymek – `visibility: hidden`) */
   #toast button {
     pointer-events: auto;
-    margin-left: 10px;
-    padding: 2px 6px;
+    margin: -4px -8px -4px 8px; /* większe pole dotyku bez powiększania dymka */
+    padding: 4px 10px;
     border: 0;
+    border-radius: var(--btnR);
     background: transparent;
+    background: color-mix(in srgb, var(--acc) 14%, transparent);
     color: var(--acc);
     font: inherit;
     font-weight: 600;
+  }
+  #toast button:active {
+    background: color-mix(in srgb, var(--acc) 26%, transparent);
   }
 }
 /* pomoc: na komputerze panel na dolnej połowie, na telefonie pełny ekran */
@@ -566,12 +589,9 @@ svg {
   #menu kbd {
     display: none;
   }
-  #top button {
-    width: 40px;
-    height: 40px;
-  }
   :root {
     --topH: 56px;
+    --btnH: 40px;
   }
 }
 .n {
@@ -1701,16 +1721,17 @@ body.sr-off #top #srBtn {
   #pbar {
     display: flex;
     box-sizing: border-box;
-    flex: 0 0 48px; /* jak górne wyspy: przyciski 40 px + 3 px odstępu + ramka (2026-11-30) */
+    flex: 0 0 var(--barH); /* jak górne wyspy (zmienne wysp, 2026-12-02) */
     align-items: stretch;
     justify-content: space-around;
-    padding: 3px;
+    gap: 2px;
+    padding: var(--islPad);
     /* wyspa jak górne (2026-11-30): odsunięta od krawędzi, zaokrąglona, z cieniem */
-    margin: 0 6px calc(6px + env(safe-area-inset-bottom, 0px));
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    box-shadow: 0 2px 10px #0002;
+    margin: 0 var(--barGap) var(--barGap); /* pasek gestów systemu: już w `padding-bottom` na :root */
+    background: var(--islBg);
+    border: var(--islBd);
+    border-radius: var(--islR);
+    box-shadow: var(--islShadow);
     color: var(--fg);
   }
   /* widok .md ma własny pasek na dole; panel wyglądu – na cały ekran */
@@ -1722,7 +1743,7 @@ body.sr-off #top #srBtn {
   #pbar button {
     flex: 1;
     max-width: 76px;
-    min-width: 0; /* 8 przycisków na 360 px (2026-11-30) */
+    min-width: 0; /* 6–8 przycisków na 360 px */
     border: 0;
     background: transparent;
     color: inherit;
@@ -1735,13 +1756,18 @@ body.sr-off #top #srBtn {
       10px/1.1 system-ui,
       sans-serif;
     padding: 0;
-    border-radius: 7px;
+    border-radius: var(--btnR);
   }
   #pbar button:disabled {
     opacity: 0.35;
   }
-  #pbar button:active {
+  #pbar button:active:not(:disabled) {
     background: color-mix(in srgb, var(--fg) 10%, transparent);
+  }
+  @media (hover: hover) {
+    #pbar button:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--fg) 10%, transparent);
+    }
   }
   #pbar svg {
     width: 20px;
