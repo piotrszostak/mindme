@@ -315,6 +315,7 @@ test.describe('„Wklej” w menu (dotyk i mysz) bierze schowek systemowy jak Ct
       Object.defineProperty(navigator, 'clipboard', { value: { read: no, readText: no, writeText: no } });
       go(vis().find(n => n.text === 'a').id);
       copy();
+      window.dispatchEvent(new Event('blur')); // wyjście z aplikacji – „Wklej” znów pyta schowek systemowy
       go(vis().find(n => n.text === 'b').id);
     });
     await openTouchMenu(page);

@@ -163,7 +163,17 @@ function clipPut(n) {
     try {
       navigator.clipboard.writeText(t).catch(() => {});
     } catch (e) {}
+  yankOwn = true; /* po execCommand: jego zdarzenie „copy” (wyżej) nie kasuje flagi */
 }
+/** schowek systemowy na pewno ma gałąź `yank`: skopiowana w aplikacji i od tego czasu nie wyszliśmy z niej ani nie
+ * skopiowano tekstu – „Wklej” z menu nie czyta schowka (Android przy każdym odczycie pokazuje okienko „Wklej”) */
+let yankOwn = false;
+const yankStale = () => (yankOwn = false);
+/* wyjście z aplikacji (mogła skopiować coś inna) albo kopiowanie tekstu w polu edycji / widoku .md */
+window.addEventListener('blur', yankStale);
+document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && yankStale());
+document.addEventListener('copy', yankStale, true); /* przechwytywanie – stopPropagation w polu nie przeszkodzi */
+document.addEventListener('cut', yankStale, true);
 /* bez zaznaczenia wklejana gałąź staje się bratem korzeni (nowym korzeniem) */
 /** wklej gałąź z wewnętrznego schowka (vim p / P, menu) @param {boolean} asChild jako dziecko zaznaczonego (inaczej jako brat) */
 function paste(asChild) {
@@ -184,11 +194,13 @@ function pasteText(t, asChild, html = '') {
   if (!ns.length) return paste(asChild);
   insert(ns, asChild);
 }
-/** „Wklej” z menu (jak Ctrl+V): tekst (i HTML) ze schowka systemowego; gdy przeglądarka nie daje dostępu (http,
+/** „Wklej” z menu (jak Ctrl+V): świeżo skopiowana gałąź (`yankOwn`) – od razu, bez odczytu;
+ * inaczej tekst (i HTML) ze schowka systemowego; gdy przeglądarka nie daje dostępu (http,
  * Firefox na Androidzie, WebView) albo odmówi – na dotyku okienko z polem, w które wkleja się systemowym „Wklej”,
  * a myszą gałąź skopiowana w mapie (na komputerze tekst z innych aplikacji wkleja Ctrl+V)
  * @param {boolean} asChild @param {boolean} [dialog] okienko „wklej tutaj” przy braku dostępu (dotyk) */
 async function pasteClip(asChild, dialog = true) {
+  if (yankOwn && yank) return paste(asChild);
   let t = '',
     html = '',
     ok = false;
