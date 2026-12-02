@@ -17,6 +17,17 @@ const {
 
 test.beforeEach(async ({ page }) => open(page));
 
+test('stuknięcie bez prostokątnego błysku Chromium (Brave, Chrome na Androidzie) – podświetla `:active` z zaokrągleniem', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'własność tylko w Chromium');
+  for (const sel of ['#pbar button', '#top button', 'body'])
+    expect(await page.evaluate(s => getComputedStyle(document.querySelector(s)).webkitTapHighlightColor, sel)).toBe(
+      'rgba(0, 0, 0, 0)'
+    );
+});
+
 test.describe('dotyk', () => {
   const touch = (page, type, x, y, id = 7) =>
     page.evaluate(
