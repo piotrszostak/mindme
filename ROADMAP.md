@@ -66,7 +66,7 @@ mindme ma być **prosta, intuicyjna i przejrzysta**, a dopiero potem bogata w fu
 
 Tylko wywiad i makiety, **bez zmian w kodzie aplikacji**. Cel: **na wierzchu mniej niż dziś** (wzór: Excalidraw).
 
-1. **Spis** tego, co jest w panelu „Wygląd mapy”, menu podręcznym, „…” i menu układu, oraz co dojdzie: motywy (5.7) w miejsce przełączników (co zostaje pod „Więcej”, co znika z panelu – pola nadal czytają się i zapisują w pliku); lista układów; przyciski „+” (3.4); przełącznik widoków Mapa / .md / Drzewko (3.6, jeden z wariantów – kolumny jak w Gingko Writer); miejsca dla minimapy, relacji, „Podsumuj”, „Nowa kartka” (etap X) – bez kodu; lista „Rozszerzenia” (8.0); pytanie: czy potrzebny panel właściwości węzła.
+1. **Spis** tego, co jest w panelu „Wygląd mapy”, menu podręcznym, „…” i menu układu, oraz co dojdzie: motywy (5.7) w miejsce przełączników (co zostaje pod „Więcej”, co znika z panelu – pola nadal czytają się i zapisują w pliku); lista układów; przyciski „+” (3.4); przełącznik widoków Mapa / .md / Drzewko (3.6, jeden z wariantów – kolumny jak w Gingko Writer); miejsca dla minimapy, relacji, „Podsumuj”, „Nowa kartka” (etap X) – bez kodu; lista „Rozszerzenia” (8.0); pytanie: czy potrzebny panel właściwości węzła. Wariant do makiet (wzór z rynku, 2026-12-02): panel wyglądu od dołu z zakładkami Układ / Motyw / Inne, układy i motywy jako kafelki z miniaturą podglądu zamiast listy przełączników.
 2. **Wywiad** (`/wypytaj`): co przeszkadza, czego używasz najrzadziej; komputer czy telefon; panel z boku czy od dołu; zawsze czy na żądanie; podział „Mapa / Węzeł / Ustawienia aplikacji”; ikony czy podpisy.
 3. **Makiety** (`/prototyp`, `www/_prototyp/panel/`): 2–3 warianty, komputer i telefon, jasny i ciemny, zmienne kolorów z `app.css`; każda wypisuje, **co znika z wierzchu**. Pokaż w podglądzie i na telefonie.
 4. **Czekaj na wybór**; zapisz w `docs/decyzje.md` wariant, powody i odrzucone opcje.
@@ -104,6 +104,8 @@ Jeden opis pól (nazwa, rodzaj, odczyt i zapis do węzła) buduje panel; każda 
 ### 3.6 Widok drzewa
 
 Trzeci widok obok „Mapa” i „.md”, **na cały ekran** (decyzja 2026-11-26; odrzucone: panel obok mapy). Co da się w nim robić – z wywiadu 3.2, bez drugiej drogi do tego, co już jest. Testy w `view.spec.js`.
+
+Wzór na telefon (zrzut aplikacji z rynku, 2026-12-02): u góry przełącznik z dwiema pigułkami Konspekt / Mapa; wiersz = kropka w kolorze gałęzi, tekst, uchwyt ⋮⋮ do przeciągania po prawej; strzałka zwijania przy rodzicu; pionowa linia wcięcia pod rozwiniętym rodzicem; pod tytułem mapy liczba węzłów. Do wywiadu 3.2, nie jako przesądzone.
 
 ## R.2 Testy utrwalające dzisiejsze zachowanie (przed etapem 4)
 
@@ -166,7 +168,7 @@ Lista problemów w trybie listy z 2.5, bez automatycznych poprawek: pusty węze�
 1. **Wyrastanie gałęzi:** krawędź `pathLength="1"` i `stroke-dashoffset` 1 → 0 przez ok. 200 ms; węzeł krycie 0 → 1 i skala 0,9 → 1 od ok. 60% czasu krawędzi; zwijanie – istniejące „duchy”. Test w `animation.spec.js` (`no-preference` i `reduce`).
 2. **Lot kamery:** `go()`, skok do trafienia, `zz`, Shift+2 poza ekran – płynna zmiana `tx`, `ty` (i `k`) przez ok. 250 ms; ruch użytkownika przerywa lot.
 3. **Ścieżka do korzenia:** krawędzie do zaznaczonego węzła z klasą `path` (odrobinę grubsze). Bez przyciemniania reszty.
-4. **Licznik ukrytych:** zwinięty węzeł pokazuje „+N”.
+4. **Licznik ukrytych:** zwinięty węzeł pokazuje „+N”. Musi dać się odróżnić od numeracji (5.8): licznik na końcu węzła, po stronie dzieci, numer przed tekstem.
 5. **Poświata zaznaczenia:** `drop-shadow` w kolorze gałęzi zamiast ramki; poza eksportem. Pokaż „przed i po”.
 6. **Ruch kreskami** tylko na krawędzi do miejsca upuszczenia przy przeciąganiu.
 7. **Motywy mapy** (decyzja 2026-11-26, opcja C; prototyp `www/_prototyp/motywy/`). Wygląd zależy od **poziomu** (korzeń, poziom 1, głębsze), nigdy od węzła:
@@ -175,6 +177,7 @@ Lista problemów w trybie listy z 2.5, bez automatycznych poprawek: pusty węze�
    - **Czytelny** – korzeń: ciemna pigułka; poziom 1: pigułka w kolorze gałęzi, tekst według luminancji; głębsze: jasne tło w kolorze gałęzi; większy tekst; kolanka z zaokrągleniem.
 
    Motyw to zestaw pól stylu: plik zapisuje tylko różnice od `DEF`, **bez klucza „motyw”**; panel rozpoznaje motyw po wartościach („Własny” po zmianie szczegółów); motyw nie zmienia palety. Nowe pola w `DEF` z wartościami dającymi dzisiejszy wygląd (np. `edgeStyle: 'round'`, grubość malejąca z poziomem, kształt węzła według poziomu). Testy w `style.spec.js`: każdy motyw ustawia swoje pola; „Klasyczny” zapisuje się bajt w bajt jak dziś; round-trip nowych pól. Organiczny i Odręczny – 7.5.
+8. **Numeracja 🗳** (prośba użytkownika 2026-12-02; wzór: SimpleMind) – opcja wyglądu, **domyślnie wyłączona**, włączana i wyłączana w panelu wyglądu: numery 1, 1.1, 1.1.1 przed tekstem węzła, liczone w każdej mapie osobno, korzeń bez numeru. Numer to tylko rysunek – tekst węzła i jego linia w pliku bez zmian; w pliku najwyżej pole stylu (np. `num`), zapisywane tylko po włączeniu. Nie gryzie się z licznikiem ukrytych (5.4): numer przed tekstem, mniejszy i przygaszony, „+N” na końcu; zwinięcie nie przenumerowuje rodzeństwa. **Karta:** pełne numery czy tylko numer gałęzi (1–9 w kółku przy poziomie 1); czy w eksporcie SVG/PNG i Markdown (domyślnie: obrazek tak, Markdown nie). Testy: `style.spec.js` (round-trip, plik bez zmian po wyłączeniu), numer razem z „+N”.
 
 ## Etap 6 – Poprawki układów (`layout.js`)
 
@@ -183,6 +186,8 @@ Bez elkjs; zmiany wyglądu istniejących map – „przed i po” i pytanie.
 1. **Upakowanie wielu map** w siatkę metodą „półek”, w kolejności z pliku, w proporcjach okna.
 2. **Zwarty układ „w dół”:** gdy wszystkie dzieci są liśćmi – pionowo pod rodzicem. Bez nowej pozycji w menu.
 3. _(opcjonalnie, zapytaj)_ **Kompaktowe drzewo** (Reingold–Tilford).
+5. **Układ „wcięcia” w prawo i w lewo 🗳** (prośba użytkownika 2026-12-02; wzór: „Tree chart” z aplikacji z rynku; uchyla odrzucony „konspekt drzewiasty” – nowy powód: na wąskim ekranie telefonu mapa rośnie w dół, nie wszerz). Korzeń u góry, dzieci jedno pod drugim pod rodzicem, wcięte w prawo (albo w lewo); linia schodzi pionowo z rodzica i odbija poziomo do każdego dziecka, jak drzewo folderów. Dwie pozycje w menu układu z ikonami, `:layout`, `<!--layout:…-->` (**karta:** nazwy w pliku). Nawigacja: ↓ / ↑ po kolejnych węzłach jak w liście, → do pierwszego dziecka, ← do rodzica (do potwierdzenia); przeciąganie – miejsce upuszczenia jak w liście. Robić po R.6 (układ jako jeden opis) – inaczej to łatki w `arrow`, `edgeD`, `dnd.js`; rozważyć wcześniejsze R.6, bo wersja na telefon jest teraz pierwsza. Nazwa „wcięcia” robocza – nie „drzewo”, żeby nie mylić z widokiem drzewka (3.6). Testy: `layout.spec.js` (brak nakładania, wiele korzeni), `navigation.spec.js`.
+6. **„W dół” z wcięciami ⏸** (do przegadania, 2026-12-02; wzór: SimpleMind) – korzeń i poziom 1 jak w „w dół”, pod każdym węzłem poziomu 1 jego gałąź we „wcięciach”. Bardzo zwarte na telefonie. Najpierw rozmowa: osobny układ, wariant 6.2 (dziś: tylko gdy wszystkie dzieci są liśćmi), czy przełącznik przy „w dół”. Po 6.5.
 
 ---
 
@@ -193,6 +198,10 @@ Bez elkjs; zmiany wyglądu istniejących map – „przed i po” i pytanie.
 ### 8.0 Lista rozszerzeń 🗳
 
 Tabela `EXT` (id, nazwa, opis); czynności w `ACT` dostają pole `ext`, więc wyłączone rozszerzenie znika z menu, palety i pomocy bez osobnego kodu. Lista z przełącznikami w miejscu z 3.2. **Karta:** gdzie pamiętać włączone (pamięć przeglądarki czy plik). Wyłączone nie zmienia zapisu pliku. Testy: menu, paleta i pomoc w obu stanach; plik bez zmian.
+
+### 8.10 Układy dodatkowe: oś czasu i ość ryby 🗳 (decyzja użytkownika 2026-12-02 – rozszerzenie, nie podstawa)
+
+Przeniesione z etapu 9. Po R.6 i 8.0: każdy układ to osobny plik i wpis z polem `ext`, więc wyłączony znika z menu układu i palety. **Oś czasu** – korzeń z lewej (wariant: z prawej), dzieci w kolejności z pliku na poziomej osi, ich gałęzie nad i pod osią na przemian; wariant pionowy – oś w dół, gałęzie na przemian w lewo i w prawo (wzór: zrzut „Dissertation”). **Ość ryby** – korzeń jako głowa z prawej (wariant: z lewej), dzieci jako ości ukośne na przemian w górę i w dół, wnuki poziomo na ościach. Plik z takim układem przy wyłączonym rozszerzeniu: **karta** – włączyć samo czy pokazać w „w prawo” bez utraty `<!--layout:…-->`. Testy: `layout.spec.js`, plik bez zmian po wczytaniu.
 
 ### 8.2 Szukanie zaawansowane (wzór: KFind)
 
@@ -238,7 +247,7 @@ Każde zadanie zaczyna się od sprawdzenia, czy przygotowanie z R jest gotowe; z
 - **7.4 Minimapa** (R.7) – podgląd pliku z prostokątem widoku, klik i przeciąganie przesuwa widok; pojawia się sama, gdy mapa się nie mieści; nie na telefonie, nie w pliku, nie w eksporcie.
 - **7.1 Zaznaczanie wielu węzłów** (R.4) – Shift+klik, vim `v` + ruch, lasso Shift+przeciąganie tła; gest na dotyku ustal. Operacje: usuń, kopiuj / wytnij, przeciągnij, zwiń / rozwiń, wsuń / wysuń, przełącz zadanie. `sel` zostaje głównym węzłem, lista (np. `msel`) – do słowniczka w `CLAUDE.md`. Testy: `multiselect.spec.js`, `dnd.spec.js`.
 - **7.5 Motywy Organiczny i Odręczny** (R.6, R.7) – Organiczny: koła malejące od korzenia, grube gałęzie zwężające się, krzywe od środka do środka. Odręczny: drżące podwójne linie (stałe dla węzła, także w eksporcie), kreskowanie, owal / prostokąt / kreska według poziomu. **Karta (czcionka):** darmowa czcionka odręczna (np. Excalifont, OFL) – rozmiar, licencja, plik w `www/` i `sw.js`.
-- **6.4 Układ radialny** (R.6) – osobny plik i wpis; `:layout radial`, `<!--layout:radial-->`; korzeń w środku, poziomy na okręgach, kąt poddrzewa proporcjonalny do liczby liści (Eades), promień rośnie do braku nakładania; tekst poziomo; nawigacja → na zewnątrz, ← do środka, ↑ / ↓ po kącie; przeciąganie i wiele korzeni. Testy: `layout.spec.js`, `navigation.spec.js`.
+- **6.4 Układ radialny** (R.6) – osobny plik i wpis; `:layout radial`, `<!--layout:radial-->`; korzeń w środku, poziomy na okręgach, kąt poddrzewa proporcjonalny do liczby liści (Eades), promień rośnie do braku nakładania; tekst poziomo; nawigacja → na zewnątrz, ← do środka, ↑ / ↓ po kącie; przeciąganie i wiele korzeni. Wzór wyglądu (zrzut „Orbital Station”, 2026-12-02): radialny z motywem Organiczny (7.5) – korzeń jako duże koło w środku, poziom 1 jako kółka na okręgu, głębsze mniejsze na zewnątrz; to pokrywa warianty orbitalne i „bąbelkowe”, bez osobnych układów. Testy: `layout.spec.js`, `navigation.spec.js`.
 - **7.2 Relacje** (R.5, R.7) – **część zrobiona 2026-11-29** (wcześniej, z 3.7): zapis, rysowanie ze strzałką, „Połącz” z „+”, „Usuń połączenia” w menu podręcznym, usunięcie celu usuwa; „Połącz z…” i „Usuń połączenia” w `ACT` ze skrótami (3.8); **zostaje:** etykieta, „W obie strony” / „Odwróć kierunek”. Pierwotny opis: zakrzywiona przerywana linia ze strzałką i etykietą, neutralny kolor, Bézier bez omijania przeszkód, **bez uchwytów**; domyślnie w jedną stronę, w menu „W obie strony” i „Odwróć kierunek”. „Połącz z…” w menu i palecie, potem wybór celu (`info('wybierz węzeł docelowy, Esc anuluje')`). Zawsze widoczne; w skupieniu tylko między widocznymi. Przeniesienie nie zrywa, usunięcie celu usuwa (cofnięcie przywraca). W eksporcie.
 - **7.3 Klamra podsumowania 🗳** (7.1, R.5–R.7) – klamra przy kilku sąsiednich braciach z krótkim tekstem, bez dzieci; „Podsumuj” z zaznaczenia; zajmuje miejsce w układzie; co przy przeniesieniu lub usunięciu brata – ustal. **Karta:** zapis w pliku. W eksporcie.
 - **7.6 Kartka 🗳** (R.5, R.7) – swobodna ramka z tekstem (legenda, tl;dr), dowolnie wiele, miejsce liczone od korzenia jej mapy; pasek edycji wstawia znaczniki Markdown. „Nowa kartka” w menu mapy i palecie. **Karta:** zapis czytelny w innym edytorze, niemylący się z węzłami ani z pominiętymi liniami. W eksporcie.
@@ -265,7 +274,7 @@ Zaczynamy dopiero, gdy użytkownik uzna PWA za gotową. **Pierwsza karta decyzji
 - Import notatki Markdown (np. z Obsidiana) jako nowa mapa – nagłówki i listy to węzły, akapity, tabele i kod to notatki (wymaga 4.1); oryginał nietknięty.
 - Eksport mapy jako dokument (nagłówki i akapity; wzór: Gingko Writer).
 - Szybkie wpisywanie pomysłów; eksport i import PDF / OPML / FreeMind / Xmind; AI; historia wersji; współpraca na żywo (zob. 0.10).
-- Układ dla jednej gałęzi (`<!--layout:nazwa-->` na końcu linii węzła); układy oś czasu i ość ryby; granice (obrys gałęzi) – przeniesione do 7.7.
+- Układ dla jednej gałęzi (`<!--layout:nazwa-->` na końcu linii węzła); granice (obrys gałęzi) – przeniesione do 7.7; oś czasu i ość ryby – przeniesione do 8.10.
 - Eksport do Mermaid `mindmap` i do jednego pliku HTML ze zwijaniem (jak Markmap).
 - Z Workflowy: stała ścieżka nad mapą, ukrywanie wykonanych zadań, węzły lustrzane. Z Freeplane i Logseq: style warunkowe, pola `klucz:: wartość`.
 - Własne szablony z wybranego folderu.
@@ -275,7 +284,8 @@ Zaczynamy dopiero, gdy użytkownik uzna PWA za gotową. **Pierwsza karta decyzji
 - Burza mózgów z licznikiem i głosowaniem (aplikacja dla jednej osoby).
 - Pełna zgodność z notatkami Obsidiana z przełącznikiem (zastąpiona ochroną: frontmatter zostaje, pominięte linie są liczone; import w etapie 9).
 - Kalkulator w palecie; ranking palety według częstości (zostaje „5 ostatnio użytych”); paleta dla zaawansowanych (prefiksy `@`, `#`, własne komendy); osobne szukanie węzłów w palecie (jest 2.5).
-- Zoom kontekstowy (węzły znikające przy oddalaniu); układ „konspekt drzewiasty” (dubluje 4.6); układ grawitacyjny z `<!--pin-->`.
+- Zoom kontekstowy (węzły znikające przy oddalaniu); układ grawitacyjny z `<!--pin-->` (układ „konspekt drzewiasty” wrócił 2026-12-02 jako „wcięcia”, 6.5).
+- Układy „schemat organizacyjny w górę” (lustro „w dół”, mały pożytek) i „mapa pojęć” (swobodne rozmieszczenie – nie pasuje do pliku Markdown) (2026-12-02).
 - Osobne przełączniki wyglądu (są motywy 5.7); wygląd pojedynczego węzła; tło z kropek; zdjęcie w tle mapy; uchwyty do wyginania relacji; „+” po najechaniu myszą.
 - Mechanizm wtyczek (wystarczy lista z flagami 8.0); grupowanie według tagu; folder jako vault, `[[wikilinki]]` i linki zwrotne (do tego jest Obsidian); ukryte aliasy klawiszy na przyszłość.
 - Przeglądarka plików na Androidzie (wystarczą systemowe okienka); drzewko obok mapy (drzewko to osobny widok 3.6).
