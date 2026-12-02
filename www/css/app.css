@@ -231,7 +231,8 @@ button:disabled {
   width: calc(100% + 48px);
   height: calc(100% + 48px);
   pointer-events: none;
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--fg) 22%, transparent) 1.2px, transparent 1.6px);
+  /* subtelne (2026-12-02, wariant A2 z prototypu zoom): kropka 0,9 px, 13% koloru tekstu */
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--fg) 13%, transparent) 0.9px, transparent 1.3px);
   background-size: 24px 24px;
   will-change: transform;
 }
@@ -1629,6 +1630,24 @@ body.sr-off #top #srBtn {
   width: calc(2 * var(--r));
   height: var(--r);
   border-radius: 0 0 var(--r) var(--r);
+}
+/* odklejone (węzeł na ekranie niższy niż 28 px, nodebar.js): pełne kółko na środku obszaru kliknięcia */
+.plus[data-free]::before,
+.plus[data-free][data-side]::before {
+  inset: auto;
+  top: calc(50% - var(--r));
+  left: calc(50% - var(--r));
+  width: calc(2 * var(--r));
+  height: calc(2 * var(--r));
+  border-radius: 50%;
+}
+.plus[data-free] .ic,
+.plus[data-free][data-side] .ic {
+  inset: auto;
+  top: calc(50% - var(--r) * 0.55);
+  left: calc(50% - var(--r) * 0.55);
+  width: calc(var(--r) * 1.1);
+  height: calc(var(--r) * 1.1);
 }
 .plus:active::before {
   filter: brightness(1.15);

@@ -382,10 +382,18 @@ function placeNb() {
     h = n.h * k,
     T = (q.y - n.h / 2) * k + ty,
     cy = q.y * k + ty,
-    H = nbM.H;
-  /* półkole przyklejone do brzegu po stronie dzieci, na środku; obszar kliknięcia od brzegu na zewnątrz */
+    H = nbM.H,
+    R = H === 44 ? 14 : 11; /* zwykły promień półkola (`--r` w app.css) */
+  /* półkole przyklejone do brzegu po stronie dzieci, na środku; obszar kliknięcia od brzegu na zewnątrz;
+     średnica najwyżej 80% wysokości węzła, a przy węźle niższym niż 28 px – pełne kółko 4 px obok (2026-12-02) */
   const side = nbS.s === 0 ? 'd' : nbS.s > 0 ? 'r' : 'l',
-    [x, y] = side === 'd' ? [L + w / 2 - H / 2, T + h] : [side === 'r' ? L + w : L - H, cy - H / 2];
+    free = h < 28,
+    r = free ? R : Math.min(R, 0.4 * h),
+    o = free ? 4 + R - H / 2 : 0 /* środek kółka 4 px + promień od brzegu, na środku obszaru kliknięcia */,
+    [x, y] = side === 'd' ? [L + w / 2 - H / 2, T + h + o] : [side === 'r' ? L + w + o : L - H - o, cy - H / 2];
   if (plusEl.dataset.side !== side) plusEl.dataset.side = side;
+  if (plusEl.hasAttribute('data-free') !== free) plusEl.toggleAttribute('data-free', free);
+  const rs = r === R ? '' : r.toFixed(1) + 'px';
+  if (plusEl.style.getPropertyValue('--r') !== rs) plusEl.style.setProperty('--r', rs);
   plusEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
 }

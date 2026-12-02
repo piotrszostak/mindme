@@ -550,6 +550,62 @@ test.describe('przycisk „+” przy węźle', () => {
       else expect(v.h).toBeCloseTo(2 * v.w, 0);
     });
 
+  /** powiększenie, przy którym węzeł „a” ma na ekranie wysokość hPx @param {number} hPx */
+  const zoomTo = (page, hPx) =>
+    page.evaluate(h => {
+      const n = vis().find(n => n.text === 'a');
+      k = h / n.h;
+      apply();
+    }, hPx);
+  /** półkole / kółko „+” (::before): rozmiar i czy odklejone */
+  const plusShape = page =>
+    plus(page).evaluate(e => {
+      const s = getComputedStyle(e, '::before');
+      return { w: parseFloat(s.width), h: parseFloat(s.height), free: e.hasAttribute('data-free') };
+    });
+
+  for (const d of ['right', 'left', 'down'])
+    test(`układ ${d}: przy oddaleniu półkole „+” najwyżej 80% wysokości węzła, poniżej 28 px odkleja się w kółko (2026-12-02)`, async ({
+      page,
+    }) => {
+      await page.evaluate(() => document.documentElement.classList.add('pt-touch'));
+      await loadMap(page, d === 'right' ? MAP : withLayout(d));
+      await select(page, 'a');
+      /* zwykłe powiększenie – półkole jak dotąd (promień 14 px na dotyku) */
+      await zoomTo(page, 60);
+      let s = await plusShape(page);
+      expect(s.free).toBe(false);
+      expect(Math.max(s.w, s.h)).toBeCloseTo(28, 0);
+      /* węzeł 30 px: średnica ≤ 24 px, nadal przyklejone */
+      await zoomTo(page, 30);
+      s = await plusShape(page);
+      expect(s.free).toBe(false);
+      expect(Math.max(s.w, s.h)).toBeLessThanOrEqual(30 * 0.8 + 0.5);
+      let n = await box(page, 'a'),
+        c = await plusBox(page);
+      if (d === 'right') expect(Math.abs(c.x - (n.x + n.w))).toBeLessThan(2);
+      if (d === 'left') expect(Math.abs(c.x + c.width - n.x)).toBeLessThan(2);
+      if (d === 'down') expect(Math.abs(c.y - (n.y + n.h))).toBeLessThan(2);
+      /* węzeł 20 px: pełne kółko w zwykłym rozmiarze, 4 px od brzegu, obszar stuknięcia 44 px */
+      await zoomTo(page, 20);
+      s = await plusShape(page);
+      expect(s.free).toBe(true);
+      expect(s.w).toBeCloseTo(28, 0);
+      expect(s.h).toBeCloseTo(28, 0);
+      n = await box(page, 'a');
+      c = await plusBox(page);
+      expect(Math.round(c.width)).toBeGreaterThanOrEqual(44);
+      /* środek kółka 4 px + promień od brzegu (położenie zaokrąglane do piksela) */
+      const gap = d === 'right' ? c.cx - (n.x + n.w) : d === 'left' ? n.x - c.cx : c.cy - (n.y + n.h);
+      expect(Math.abs(gap - (4 + 14))).toBeLessThan(1.5);
+      /* klik w kółko dodaje dziecko */
+      const before = await page.evaluate(() => vis().length);
+      await plus(page).click();
+      await page.keyboard.type('nowy');
+      await page.keyboard.press('Enter');
+      expect(await page.evaluate(() => vis().length)).toBe(before + 1);
+    });
+
   test('klik dodaje dziecko i od razu edytuje; cofanie usuwa', async ({ page }) => {
     await loadMap(page, MAP);
     await select(page, 'b');
