@@ -33,10 +33,11 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await expect(page.locator('#views')).toBeHidden();
     await page.evaluate(() => deselect());
     await expect(pb(page)).toHaveAttribute('data-mode', 'mapa');
-    const BAR = ['add', 'paste', 'edit', 'link', 'del', 'lay', 'fit', 'menu']; // jeden pasek z zaznaczeniem i bez (2026-11-30)
+    // jeden pasek z zaznaczeniem i bez (2026-11-30); „Układ” i „Dopasuj” w „Więcej” (2026-12-02)
+    const BAR = ['add', 'paste', 'edit', 'link', 'del', 'menu'];
     expect(await ids(page)).toEqual(BAR);
     for (const id of ['edit', 'link', 'del']) await expect(pbBtn(page, id)).toBeDisabled();
-    for (const id of ['add', 'paste', 'lay', 'fit', 'menu']) await expect(pbBtn(page, id)).toBeEnabled();
+    for (const id of ['add', 'paste', 'menu']) await expect(pbBtn(page, id)).toBeEnabled();
     await select(page, 'Jeden');
     await expect(pb(page)).toHaveAttribute('data-mode', 'węzeł');
     expect(await ids(page)).toEqual(BAR); // bez „Zwiń” węzła
@@ -138,17 +139,13 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     expect(await page.evaluate(() => serialize(root))).toBe(before);
   });
 
-  test('Dodaj i Wklej – menu brat / dziecko (bez zaznaczenia brat = nowy korzeń); Układ; Dopasuj; Więcej → Mapa: Zwiń / Rozwiń wszystko, Wygląd', async ({
+  test('Dodaj i Wklej – menu brat / dziecko (bez zaznaczenia od razu nowy korzeń); Więcej → Mapa: Układ, Dopasuj, Zwiń / Rozwiń wszystko, Wygląd', async ({
     page,
   }) => {
     const m = id => page.locator(`#menu [data-act="${id}"]`);
     await page.evaluate(() => deselect());
-    await pbBtn(page, 'add').click();
-    await expect(m('sib')).toBeEnabled();
-    await expect(m('sib')).toContainText('nowy korzeń');
-    await expect(m('child')).toBeDisabled(); // bez zaznaczenia dziecko szare
-    await expect(m('pb-root')).toHaveCount(0); // bez osobnej pozycji „Korzeń”
-    await m('sib').click(); // nowy korzeń obok obecnego, od razu edycja
+    await pbBtn(page, 'add').click(); // bez zaznaczenia bez menu: od razu nowy korzeń obok obecnego i edycja (2026-12-02)
+    await expect(page.locator('#menu')).toBeHidden();
     expect(await page.evaluate(() => !!editing && S().p === root && root.children.length)).toBe(2);
     await page.keyboard.type('Drugi');
     await page.keyboard.press('Enter');
@@ -162,7 +159,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await pbBtn(page, 'add').click();
     await expect(m('sib')).toContainText('nowy korzeń'); // przy korzeniu brat to nowy korzeń
     await page.evaluate(() => closeMenu());
-    // Wklej: jako brat albo dziecko; przy korzeniu brat = nowy korzeń; bez zaznaczenia dziecko szare
+    // Wklej: jako brat albo dziecko; przy korzeniu brat = nowy korzeń; bez zaznaczenia od razu nowy korzeń
     await select(page, 'Trzy');
     await page.evaluate(() => copy());
     await select(page, 'Drugi');
@@ -179,18 +176,23 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
       .poll(() => page.evaluate(() => root.children[0].children.map(n => n.text)))
       .toEqual(['Jeden', 'Trzy', 'Dwa', 'Trzy']);
     await page.evaluate(() => deselect());
-    await pbBtn(page, 'paste').click();
-    await expect(m('pb-pchild')).toBeDisabled();
-    await expect(m('pb-psib')).toBeEnabled();
-    await page.evaluate(() => closeMenu());
-    // Układ: menu z czterema układami, bieżący wyróżniony
-    await pbBtn(page, 'lay').click();
+    await pbBtn(page, 'paste').click(); // bez menu: wklejona gałąź to nowy korzeń na końcu
+    await expect(page.locator('#menu')).toBeHidden();
+    await expect
+      .poll(() => page.evaluate(() => root.children.map(n => n.text)))
+      .toEqual(['Środek', 'Drugi', 'Trzy', 'Trzy']);
+    // Więcej → Mapa → Układ: menu z czterema układami nad paskiem, bieżący wyróżniony
+    await pbBtn(page, 'menu').click();
+    await m('pb-lay').click();
     await expect(m('lay-right')).toHaveClass(/on/);
+    const lm = await page.locator('#menu').boundingBox();
+    expect(lm.y + lm.height).toBeLessThanOrEqual((await pb(page).boundingBox()).y);
     await m('lay-down').click();
     expect(await page.evaluate(() => dir)).toBe('down');
-    // Dopasuj
+    // Więcej → Mapa → Dopasuj
     await page.evaluate(() => (tx = ty = 300));
-    await pbBtn(page, 'fit').click();
+    await pbBtn(page, 'menu').click();
+    await m('fit').click();
     expect(await page.evaluate(() => tx !== 300 || ty !== 300)).toBe(true);
     // Więcej → Mapa: nic nie jest zwinięte – „Zwiń wszystko”
     await pbBtn(page, 'menu').click();
@@ -286,7 +288,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await expect(toast).toBeHidden();
   });
 
-  test('8 przycisków mieści się na 360 px', async ({ page }) => {
+  test('6 przycisków mieści się na 360 px', async ({ page }) => {
     const bar = await pb(page).boundingBox();
     for (const b of await page.locator('#pbar button').all()) {
       const r = await b.boundingBox();
@@ -329,10 +331,85 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     const m = await page.locator('#menu').boundingBox();
     expect(m.y + m.height).toBeLessThanOrEqual(top);
     await expect(page.locator('#menu [data-act="fold"]')).toBeVisible();
+    // sekcja „Mapa”: Układ, Dopasuj, Zwiń / Rozwiń wszystko, Wygląd mapy – na końcu menu
+    const acts = await page.$$eval('#menu .mi', bs => bs.map(b => b.dataset.act));
+    expect(acts.slice(-4)).toEqual(['pb-lay', 'fit', 'foldall', 'side']);
+    await expect(page.locator('#menu [data-act="pb-lay"] span')).toHaveText('Układ');
     await page.evaluate(() => closeMenu());
     await page.evaluate(() => deselect());
     await pbBtn(page, 'menu').click();
     expect((await page.locator('#menu').boundingBox()).y).toBeLessThan(top);
+  });
+
+  test('przytrzymanie tła: nie odznacza, otwiera „Więcej” tam, gdzie przycisk; przytrzymanie węzła – menu przy palcu', async ({
+    page,
+  }) => {
+    /** palec: wciśnięcie, 650 ms, puszczenie (jak w touch.spec.js) */
+    const hold = (x, y) =>
+      page.evaluate(
+        ([x, y]) =>
+          new Promise(res => {
+            const ev = (/** @type {string} */ type, /** @type {Element} */ t) =>
+              t.dispatchEvent(
+                new PointerEvent(type, {
+                  pointerType: 'touch',
+                  pointerId: 7,
+                  isPrimary: true,
+                  bubbles: true,
+                  cancelable: true,
+                  clientX: x,
+                  clientY: y,
+                  button: 0,
+                })
+              );
+            ev('pointerdown', document.elementFromPoint(x, y));
+            setTimeout(() => {
+              ev('pointerup', document.getElementById('sv'));
+              res(0);
+            }, 650);
+          }),
+        [x, y]
+      );
+    const menuBox = () => page.locator('#menu').boundingBox();
+    const heads = page.locator('#menu .mh');
+    /** miejsce i treść menu „Więcej” otwartego palcem przyciskiem paska (po dotyku pozycje są większe – `pt-touch`) */
+    const viaButton = async () => {
+      await page.$eval('#pbar [data-pb="menu"]', b => {
+        b.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
+        /** @type {HTMLElement} */ (b).click();
+      });
+      const r = [await menuBox(), await page.locator('#menu').innerText()];
+      await page.evaluate(() => closeMenu());
+      await page.waitForTimeout(450);
+      return r;
+    };
+    const sv = await page.locator('#sv').boundingBox();
+    // tło z zaznaczeniem: zaznaczenie zostaje, to samo menu „Więcej” w tym samym miejscu
+    await select(page, 'Jeden');
+    const [ref, refText] = await viaButton();
+    await hold(sv.x + 15, sv.y + 60);
+    await expect(page.locator('#menu')).toBeVisible();
+    expect(await page.evaluate(() => S()?.n.text)).toBe('Jeden');
+    await expect(heads).toHaveText(['Węzeł: Jeden', 'Mapa']);
+    expect(await page.locator('#menu').innerText()).toBe(refText);
+    expect(await menuBox()).toEqual(ref);
+    await page.evaluate(() => closeMenu());
+    // tło bez zaznaczenia: menu „Więcej” całej mapy, też nad przyciskiem
+    await page.evaluate(() => deselect());
+    const [ref2, refText2] = await viaButton();
+    await hold(sv.x + 15, sv.y + 60);
+    await expect(heads).toHaveText(['Brak zaznaczenia – cała mapa', 'Mapa']);
+    expect(await page.locator('#menu').innerText()).toBe(refText2);
+    expect(await menuBox()).toEqual(ref2);
+    await page.evaluate(() => closeMenu());
+    // węzeł: bez zmian – zaznacza, menu podręczne przy palcu (bez sekcji „Mapa”)
+    await page.waitForTimeout(450);
+    const b = await box(page, 'Trzy');
+    await hold(b.cx, b.cy);
+    expect(await page.evaluate(() => S()?.n.text)).toBe('Trzy');
+    await expect(heads).toHaveText(['Węzeł: Trzy']);
+    const m3 = await menuBox();
+    expect(Math.abs(m3.x - ref.x) + Math.abs(m3.y - ref.y)).toBeGreaterThan(2); // nie nad „Więcej”
   });
 
   test('górny pasek: ☰ | Cofnij, Ponów | nazwa pliku z kropką | przełącznik widoku | Szukaj; bez Dopasuj, Zwiń wszystko i „Aa”', async ({
@@ -861,5 +938,66 @@ test.describe('drugie kliknięcie przycisku zamyka jego menu', () => {
     await page.setViewportSize({ width: 1000, height: 700 });
     await page.evaluate(() => closeMenu());
     await twice('#bm');
+  });
+});
+
+/* dymek stoi nad faktycznym dolnym paskiem (#pbar, w widoku .md #mdBar), nie nad stałą liczbą pikseli –
+   w Firefox Focus stał w złym miejscu (2026-12-02) */
+test.describe('dymek nad dolnym paskiem', () => {
+  const r = (page, sel) => page.locator(sel).boundingBox();
+  const show = page => page.evaluate(() => toast('Usunięto', { t: 'Cofnij', f: () => {} }));
+  /** dolna krawędź dymka 10 px nad górną krawędzią paska, dymek poziomo na środku ekranu */
+  async function expectAbove(page, barSel) {
+    await expect(page.locator('#toast')).toBeVisible();
+    await expect
+      .poll(async () => {
+        const t = await r(page, '#toast'),
+          b = await r(page, barSel);
+        return Math.round(b.y - (t.y + t.height));
+      })
+      .toBe(10);
+    const t = await r(page, '#toast');
+    expect(Math.abs(t.x + t.width / 2 - 180)).toBeLessThanOrEqual(1);
+    expect(t.y).toBeGreaterThanOrEqual(0);
+  }
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await loadMap(page, MD);
+  });
+
+  test('zwykły pasek', async ({ page }) => {
+    await show(page);
+    await expectAbove(page, '#pbar');
+  });
+
+  test('pasek innej wysokości – dymek liczony od paska, nie od stałej', async ({ page }) => {
+    await page.evaluate(() => {
+      $('pbar').style.flexBasis = '72px';
+    });
+    await show(page);
+    await expectAbove(page, '#pbar');
+  });
+
+  test('klawiatura (--kb): dymek idzie w górę razem z paskiem, także gdy już jest widoczny', async ({ page }) => {
+    await show(page);
+    await expectAbove(page, '#pbar');
+    await page.evaluate(() => document.documentElement.style.setProperty('--kb', '280px'));
+    await expectAbove(page, '#pbar');
+  });
+
+  test('widok .md: nad paskiem edycji linii', async ({ page }) => {
+    await page.locator('#bvt').click();
+    await expect(page.locator('#mdBar')).toBeVisible();
+    await show(page);
+    await expectAbove(page, '#mdBar');
+  });
+
+  test('bez dolnego paska (edycja węzła): 10 px nad dolną krawędzią ekranu', async ({ page }) => {
+    await select(page, 'Dwa');
+    await page.evaluate(() => startEdit(sel));
+    await expect(page.locator('#pbar')).toBeHidden();
+    await show(page);
+    const t = await r(page, '#toast');
+    expect(Math.round(740 - (t.y + t.height))).toBe(10);
   });
 });

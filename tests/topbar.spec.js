@@ -193,6 +193,60 @@ test.describe('pasek: kolejność', () => {
     expect(r.x + r.width).toBeLessThanOrEqual(360);
   });
 
+  /** wygląd wyspy górnego paska (☰) i dolnego paska telefonu oraz ich przycisków, w trybie jasnym i ciemnym */
+  const islandLook = page =>
+    page.evaluate(() =>
+      ['light', 'dark'].map(theme => {
+        document.documentElement.dataset.theme = theme;
+        const look = (/** @type {Element} */ e) => {
+          const s = getComputedStyle(e);
+          return [
+            s.backgroundColor,
+            s.borderTopWidth,
+            s.borderTopColor,
+            s.borderTopLeftRadius,
+            s.boxShadow,
+            s.paddingTop,
+          ];
+        };
+        const btn = (/** @type {Element} */ b) => {
+          const s = getComputedStyle(b),
+            ic = /** @type {Element} */ (b.querySelector('svg')).getBoundingClientRect();
+          return [b.getBoundingClientRect().height, s.borderTopLeftRadius, s.backgroundColor, ic.width, ic.height];
+        };
+        return {
+          top: look(/** @type {Element} */ ($('tl'))),
+          bar: look($('pbar')),
+          topBtn: btn($('bu')),
+          barBtn: btn(/** @type {Element} */ ($('pbar').querySelector('button'))),
+          topH: $('tl').getBoundingClientRect().height,
+          barH: $('pbar').getBoundingClientRect().height,
+        };
+      })
+    );
+  const expectSameIslands = async (/** @type {import('@playwright/test').Page} */ page) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await loadMap(page, MD);
+    const [light, dark] = await islandLook(page);
+    for (const l of [light, dark]) {
+      expect(l.bar).toEqual(l.top); // tło, ramka, zaokrąglenie, cień, odstęp
+      expect(l.barBtn).toEqual(l.topBtn); // wysokość i zaokrąglenie przycisku, tło, rozmiar ikony
+      expect(l.barH).toBe(l.topH);
+    }
+    expect(dark.bar[0]).not.toBe(light.bar[0]); // tło idzie za trybem
+  };
+  test('telefon: dolny pasek wygląda jak wyspa górnego (wysokość, promień, tło, cień, ikony; jasny i ciemny)', async ({
+    page,
+  }) => expectSameIslands(page));
+
+  test.describe('na dotyku (przyciski 40 px)', () => {
+    test.use({ hasTouch: true, isMobile: true });
+    test('dolny pasek jak wyspa górnego, przycisk 40 px', async ({ page }) => {
+      await expectSameIslands(page);
+      expect(await page.locator('#bu').evaluate(b => b.getBoundingClientRect().height)).toBe(40);
+    });
+  });
+
   test('„Zapisz” jest w menu „…” zaraz pod „Otwórz”, ze skrótem Ctrl+S', async ({ page }) => {
     await page.click('#bm');
     expect(await page.$$eval('#menu button', bs => bs.slice(0, 2).map(b => b.dataset.act))).toEqual(['open', 'save']);

@@ -45,9 +45,11 @@ function holdFire() {
   drag = null;
   if (editing) endEdit();
   if (d.id) go(d.id, true);
+  else if (barMoreBtn().getClientRects().length)
+    return barMore(); /* telefon: „Więcej” paska, zaznaczenie zostaje (2026-12-02) */
   else deselect();
   ctxMenu(d.x, d.y, true);
-} /* przytrzymanie: węzeł → jego menu; tło → odznacz i menu całej mapy (tam „Wklej jako nowy korzeń”) */
+} /* przytrzymanie: węzeł → jego menu; tło → na telefonie „Więcej” dolnego paska, bez paska – odznacz i menu całej mapy */
 sv.addEventListener('pointermove', e => {
   if (!drag) return;
   if (dnd) return dndMove(e.clientX, e.clientY);

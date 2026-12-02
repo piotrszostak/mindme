@@ -100,37 +100,47 @@ function mi(id, o) {
 }
 /** jedno menu podręczne – zawsze dla zaznaczonego węzła @param {number} x @param {number} y @param {boolean} [touch] @param {boolean} [bar] z „Więcej” dolnego paska – dochodzi sekcja „Mapa” */
 function ctxMenu(x, y, touch, bar) {
+  openMenu(bar ? moreItems() : ctxItems(!!touch), x, y, touch);
+}
+/** pozycje menu podręcznego zaznaczonego węzła (albo całej mapy) @param {boolean} touch otwarte palcem @returns {MenuEntry[]} */
+function ctxItems(touch) {
   const f = S(),
     n = f && f.n,
     isRoot = !!f && f.p === root;
-  openMenu(
-    [
-      { head: n ? 'Węzeł: ' + (n.text || '…') : 'Brak zaznaczenia – cała mapa' },
-      /* 3.8: 8 pozycji w stałej kolejności (dodaj | schowek | połączenia, usuń); reszta w palecie i pod skrótami */
-      mi('child'),
-      mi('sib', { t: !n ? 'Nowy korzeń' : isRoot ? 'Dodaj brata (nowy korzeń)' : 'Dodaj brata' }),
-      mi('fold', n && n.collapsed ? { ic: 'unfold', t: 'Rozwiń' } : { t: 'Zwiń' }),
-      '-',
-      mi('copy'),
-      mi('cut'),
-      mi('paste', {
-        t: n ? 'Wklej jako dziecko' : 'Wklej jako nowy korzeń',
-        /* jak Ctrl+V: schowek systemowy (przeglądarka może zapytać o zgodę); bez dostępu na dotyku okienko z polem */
-        tip: 'Tekst z innych aplikacji (lista → gałąź) albo gałąź skopiowana w mapie – jak Ctrl+V',
-        f: () => pasteClip(true, !!touch) /* przy PPM `touch` bywa pominięte */,
-        off: false,
-      }),
-      '-',
-      mi('link'),
-      ...(n && relCount(n) ? [mi('unlink')] : []),
-      mi('del'),
-      /* „Więcej” z dolnego paska telefonu: czynności mapy, których pasek nie ma (decyzja 2026-11-30) */
-      ...(bar ? [{ head: 'Mapa' }, pbFoldItem(), mi('side', { t: 'Wygląd mapy' })] : []),
-    ],
-    x,
-    y,
-    touch
-  );
+  return [
+    { head: n ? 'Węzeł: ' + (n.text || '…') : 'Brak zaznaczenia – cała mapa' },
+    /* 3.8: 8 pozycji w stałej kolejności (dodaj | schowek | połączenia, usuń); reszta w palecie i pod skrótami */
+    mi('child'),
+    mi('sib', { t: !n ? 'Nowy korzeń' : isRoot ? 'Dodaj brata (nowy korzeń)' : 'Dodaj brata' }),
+    mi('fold', n && n.collapsed ? { ic: 'unfold', t: 'Rozwiń' } : { t: 'Zwiń' }),
+    '-',
+    mi('copy'),
+    mi('cut'),
+    mi('paste', {
+      t: n ? 'Wklej jako dziecko' : 'Wklej jako nowy korzeń',
+      /* jak Ctrl+V: schowek systemowy (przeglądarka może zapytać o zgodę); bez dostępu na dotyku okienko z polem */
+      tip: 'Tekst z innych aplikacji (lista → gałąź) albo gałąź skopiowana w mapie – jak Ctrl+V',
+      f: () => pasteClip(true, touch) /* przy PPM `touch` bywa pominięte */,
+      off: false,
+    }),
+    '-',
+    mi('link'),
+    ...(n && relCount(n) ? [mi('unlink')] : []),
+    mi('del'),
+  ];
+}
+/** „Więcej” dolnego paska telefonu – jedyna lista jego pozycji (do wzięcia też na komputer): czynności węzła
+ * jak w menu podręcznym i sekcja „Mapa” z tym, czego pasek nie ma (decyzje 2026-11-30, 2026-12-02) @returns {MenuEntry[]} */
+function moreItems() {
+  return [
+    ...ctxItems(true),
+    { head: 'Mapa' },
+    /* „Układ” otwiera wybór układu w tym samym miejscu, nad przyciskiem „Więcej” */
+    { id: 'pb-lay', ic: LAY[dir][0], t: 'Układ', f: () => menuAbove(barMoreBtn(), layMenu) },
+    mi('fit'),
+    pbFoldItem(),
+    mi('side', { t: 'Wygląd mapy' }),
+  ];
 }
 /** @param {number} x @param {number} y */
 function moreMenu(x, y) {

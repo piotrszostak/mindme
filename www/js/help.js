@@ -25,7 +25,7 @@ const HELP = {
     ['stuknij tło', 'odznacz węzeł (albo zamknij menu)'],
     ['stuknij 2× węzeł', 'edytuj w węźle'],
     ['przytrzymaj węzeł', 'zaznacz i otwórz menu podręczne'],
-    ['przytrzymaj tło', 'odznacz węzeł i otwórz menu całej mapy'],
+    ['przytrzymaj tło', 'telefon: menu „Więcej” (zaznaczenie zostaje); szerszy ekran: odznacz i menu całej mapy'],
     ['przeciągnij węzeł', 'przenieś (jak myszą)'],
     ['przeciągnij tło', 'przesuń widok'],
     ['dwa palce', 'zoom'],
