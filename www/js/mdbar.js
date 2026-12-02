@@ -319,6 +319,10 @@ let mdHits = [];
 let mdHi = -1;
 /** pozycja kursora przy otwarciu pola – od niej szuka się pierwszego trafienia */
 let mdFrom = 0;
+/** kursor / zaznaczenie przy otwarciu pola – wraca, gdy szukanie nic nie znajdzie @type {[number, number]} */
+let mdOld = [0, 0];
+/** zaznaczenie w tekście to trafienie postawione przez szukanie (nie kursor użytkownika) */
+let mdMoved = false;
 /**
  * wystąpienia zapytania bez polskich znaków i wielkości liter (jak szukanie na mapie)
  * @param {string} q @param {string} v @returns {[number, number][]}
@@ -348,6 +352,8 @@ function mdFindOpen() {
     q = $('mdQ'),
     sel = t.value.slice(t.selectionStart, t.selectionEnd);
   mdFrom = t.selectionStart;
+  mdOld = [t.selectionStart, t.selectionEnd];
+  mdMoved = false;
   if (sel && !sel.includes('\n')) q.value = sel;
   $('mdFind').hidden = false;
   document.body.classList.add('md-find');
@@ -373,6 +379,9 @@ function mdSearch(d) {
     n = $('mdQn');
   mdHits = textHits(q.value, t.value);
   if (!q.value || !mdHits.length) {
+    /* trafienie z wcześniejszej litery („ab” przed „abx”) nie zostaje zaznaczone – kursor wraca */
+    if (mdMoved) t.setSelectionRange(mdOld[0], mdOld[1]);
+    mdMoved = false;
     mdMark(null);
     return (n.textContent = q.value ? '0 trafień' : '');
   }
@@ -387,6 +396,7 @@ function mdSearch(d) {
   /* zaznaczenie w tekście; chwilowy fokus przewija pole do trafienia */
   t.focus({ preventScroll: true });
   t.setSelectionRange(a, b);
+  mdMoved = true;
   q.focus({ preventScroll: true });
   mdMark([a, b]);
 }
@@ -479,7 +489,11 @@ $('mdQ').addEventListener('keydown', e => {
 });
 $('mdQx').addEventListener('click', () => mdFindClose());
 /* tekst się zmienił – wyróżnienie nieaktualne; przewijanie – warstwa jedzie z tekstem */
-$('txt').addEventListener('input', () => mdMark(null));
+$('txt').addEventListener('input', () => {
+  mdMoved = false; /* kursor po pisaniu należy do użytkownika */
+  mdMark(null);
+});
+$('txt').addEventListener('pointerdown', () => (mdMoved = false)); /* kursor postawiony palcem / myszą */
 $('txt').addEventListener('scroll', () => ($('mdHl').scrollTop = $('txt').scrollTop));
 /** pasek między wyspami górnego paska (na telefonie CSS kładzie go na dole) */
 function mdPlace() {

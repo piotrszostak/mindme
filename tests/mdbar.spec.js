@@ -299,6 +299,40 @@ test.describe('widok .md: pasek edycji', () => {
     expect(await state(page)).toBe('# Żółw\n\n- zolw\n  - «b»\n- ZÓŁW\n');
   });
 
+  test('szukaj bez trafienia: po zamknięciu (Esc, ✕) kursor tam, gdzie był przed szukaniem, bez zaznaczenia', async ({
+    page,
+  }) => {
+    const q = page.locator('#mdQ'),
+      n = page.locator('#mdQn');
+    // pisane po literze: „ab” jest w tekście (zaznaczone w trakcie), „abx” – nie
+    for (const close of ['Escape', 'x']) {
+      await setMd(page, '# R\n\n- ab|c\n- d\n');
+      await page.keyboard.press('Control+f');
+      await q.pressSequentially('abx');
+      await expect(n).toHaveText('0 trafień');
+      if (close === 'Escape') await q.press('Escape');
+      else await page.locator('#mdQx').click();
+      await expect(page.locator('#mdFind')).toBeHidden();
+      await expect(page.locator('#txt')).toBeFocused();
+      expect(await state(page), close).toBe('# R\n\n- ab|c\n- d\n');
+    }
+    // fraza, której nie ma wcale, i przycisk lupy
+    await setMd(page, '# R\n\n- abc\n- |d\n');
+    await btn(page, 'find').click();
+    await q.pressSequentially('zz');
+    await expect(n).toHaveText('0 trafień');
+    await q.press('Escape');
+    expect(await state(page)).toBe('# R\n\n- abc\n- |d\n');
+    // trafienie po drodze, potem fraza skrócona do trafienia – zostaje zaznaczone trafienie (jak dziś)
+    await setMd(page, '# R\n\n- abc\n- |d\n');
+    await page.keyboard.press('Control+f');
+    await q.pressSequentially('abx');
+    await q.press('Backspace');
+    await expect(n).toHaveText('1 z 1');
+    await q.press('Escape');
+    expect(await state(page)).toBe('# R\n\n- «ab»c\n- d\n');
+  });
+
   test('szukaj: zaznaczony tekst trafia do pola; przycisk otwiera pole; trafienie daleko w tekście jest widoczne', async ({
     page,
   }) => {
