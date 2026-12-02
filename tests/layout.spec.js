@@ -158,6 +158,39 @@ test(':layout i układ w panelu wyglądu zmieniają układ i są zapisywane w ma
   expect(b['Jeden'].right).toBeLessThan(b['Środek'].x);
 });
 
+test('zmiana układu dopasowuje mapę do widoku', async ({ page }) => {
+  await page.evaluate(() =>
+    load('# A\n\n- a\n  - a1\n  - a2\n  - a3\n- b\n  - b1\n  - b2\n- c\n  - c1\n  - c2\n  - c3\n  - c4\n')
+  );
+  await page.evaluate(() => {
+    k = 3; /* mocne przybliżenie i mapa daleko poza ekranem */
+    tx = -3000;
+    ty = 2000;
+    apply();
+    setLayout('down');
+  });
+  /* prostokąty węzłów na ekranie, względem #sv */
+  const { w, h, rs } = await page.evaluate(() => {
+    const r = $('sv').getBoundingClientRect();
+    return {
+      w: r.width,
+      h: r.height,
+      rs: vis().map(n => ({
+        x0: n.x * k + tx,
+        x1: (n.x + n.w) * k + tx,
+        y0: (n.y - n.h / 2) * k + ty,
+        y1: (n.y + n.h / 2) * k + ty,
+      })),
+    };
+  });
+  for (const b of rs) {
+    expect(b.x0).toBeGreaterThanOrEqual(0);
+    expect(b.x1).toBeLessThanOrEqual(w);
+    expect(b.y0).toBeGreaterThanOrEqual(0);
+    expect(b.y1).toBeLessThanOrEqual(h);
+  }
+});
+
 test('cofanie obejmuje układ: zmianę układu i wczytanie pliku z innym układem', async ({ page }) => {
   const state = () =>
     page.evaluate(() => [dir, first().text, document.querySelector('#side .lays .on')?.getAttribute('data-act')]);
