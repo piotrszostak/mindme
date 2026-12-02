@@ -307,7 +307,7 @@ function deselect() {
   if (!sel) return;
   sel = 0;
   render(true);
-  info('odznaczono');
+  info('odznaczono', true); /* tylko pasek stanu – dymek na telefonie byłby szumem */
 }
 const first = () => root.children[0];
 /** @type {(n?: MapNode, a?: MapNode[]) => MapNode[]} widoczne węzły (bez zwiniętych) */
