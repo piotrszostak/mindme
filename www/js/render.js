@@ -102,8 +102,21 @@ function nodeHTML(n, col, extra = '') {
   const on = ST.fill !== 'none',
     fs = on ? ` style="fill:${cl};fill-opacity:${ST.fill === 'tint' ? 0.16 : 1}"` : '',
     tf = on && ST.fill === 'solid' ? ' style="fill:#fff"' : '';
-  return `<g class="${cls}" data-id="${n.id}"><title>${esc(n.text)}</title><rect x="${n.x}" y="${n.y - n.h / 2}" width="${n.w}" height="${n.h}" rx="${ST.radius}" stroke="${cl}"${fs}/>${n.id === sel ? selRing(n) : ''}<text${tf}>${ts}</text></g>`;
+  const pd = n.id === sel && !extra ? plusDisc(cl) : '';
+  return `${pd && plusMask(n)}<g class="${cls}" data-id="${n.id}"><title>${esc(n.text)}</title>${pd}<rect x="${n.x}" y="${n.y - n.h / 2}" width="${n.w}" height="${n.h}" rx="${ST.radius}" stroke="${cl}"${fs}/>${n.id === sel ? selRing(n) : ''}<text${tf}>${ts}</text></g>`;
 }
+/** kółko „+” pod zaznaczonym węzłem (2026-12-02): przed prostokątem, więc węzeł zasłania jego wewnętrzną połowę;
+    ukryte, dopóki `nbSync` nie pokaże, położenie i rozmiar – `placeNb` (nodebar.js); w eksporcie wycinane
+    @param {string} cl */
+const plusDisc = cl => `<g class="pd" display="none"><circle mask="url(#pdm)" style="fill:${cl}"/><line/><line/></g>`;
+/** maska kółka „+”: wycina wnętrze węzła – przy półprzezroczystym wypełnieniu kółko nie prześwituje; przed grupą
+    węzła (jej pierwszy `rect` to ramka – testy i pomiary), współrzędne i tak liczone w układzie kółka
+    @param {MapNode} n */
+const plusMask = n => {
+  const t = n.y - n.h / 2,
+    B = 1e5;
+  return `<mask id="pdm" maskUnits="userSpaceOnUse" x="${n.x - B}" y="${t - B}" width="${2 * B}" height="${2 * B}"><rect x="${n.x - B}" y="${t - B}" width="${2 * B}" height="${2 * B}" style="fill:#fff;stroke:none"/><rect x="${n.x}" y="${t}" width="${n.w}" height="${n.h}" rx="${ST.radius}" style="fill:#000;stroke:none"/></mask>`;
+};
 /** zaznaczenie (2026-12-01): przerywana obwódka 4 px do środka węzła; w eksporcie wycinana @param {MapNode} n */
 const selRing = n =>
   `<rect class="si" x="${n.x + 4}" y="${n.y - n.h / 2 + 4}" width="${n.w - 8}" height="${n.h - 8}" rx="${Math.max(0, ST.radius - 3)}"/>`;

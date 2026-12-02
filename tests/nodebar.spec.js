@@ -594,8 +594,34 @@ test.describe('przycisk „+” przy węźle', () => {
       else expect(p.cx).toBeGreaterThan(r.x + r.w);
     });
 
+  /** widoczna część kółka „+” w mapie (2026-12-02; połowa pod węzłem, odklejone – całe): ekranowy prostokąt i czy odklejone */
+  const plusShape = page =>
+    page.evaluate(() => {
+      const b = /** @type {Element} */ (document.querySelector('.pd circle')).getBoundingClientRect(),
+        r = b.width / 2,
+        side = plusEl.dataset.side,
+        free = plusEl.hasAttribute('data-free');
+      let [l, t, w, h] = [b.left, b.top, b.width, b.height];
+      if (!free && side === 'r') [l, w] = [l + r, r];
+      if (!free && side === 'l') w = r;
+      if (!free && side === 'd') [t, h] = [t + r, r];
+      return { l, t, w, h, free };
+    });
+  /** odległość środka kółka „+” od zewnętrznej krawędzi ramki węzła (px na ekranie, na zewnątrz dodatnia) */
+  const discGap = page =>
+    page.evaluate(() => {
+      const n = S().n,
+        half = (ST.nb / 2) * k,
+        sv = /** @type {SVGSVGElement} */ ($('g').ownerSVGElement).getBoundingClientRect(),
+        c = /** @type {Element} */ (document.querySelector('.pd circle')).getBoundingClientRect(),
+        [cx, cy] = [c.left + c.width / 2, c.top + c.height / 2],
+        [L, T] = [n.x * k + tx + sv.left, (n.y - n.h / 2) * k + ty + sv.top],
+        side = plusEl.dataset.side;
+      return side === 'r' ? cx - (L + n.w * k + half) : side === 'l' ? L - half - cx : cy - (T + n.h * k + half);
+    });
+
   for (const d of ['right', 'left', 'down'])
-    test(`układ ${d}: „+” to półkole przyklejone do brzegu węzła, obszar stuknięcia 44 px na dotyku (2026-12-01)`, async ({
+    test(`układ ${d}: „+” to kółko wychodzące spod węzła, obszar stuknięcia 44 px na dotyku (2026-12-01)`, async ({
       page,
     }) => {
       await page.evaluate(() => document.documentElement.classList.add('pt-touch'));
@@ -605,27 +631,30 @@ test.describe('przycisk „+” przy węźle', () => {
         c = await plusBox(page);
       expect(Math.round(c.width)).toBeGreaterThanOrEqual(44);
       expect(Math.round(c.height)).toBeGreaterThanOrEqual(44);
-      /* obszar stuknięcia zaczyna się na ramce węzła (od 2026-12-02 na jej wewnętrznej krawędzi; `box` w Firefoksie
-         obejmuje ramkę, w Chromium nie – stąd tolerancja 2,5 px) */
+      /* obszar stuknięcia zaczyna się na zewnętrznej krawędzi ramki (`box` w Firefoksie obejmuje ramkę, w Chromium nie –
+         stąd tolerancja 2,5 px) */
       if (d === 'right') expect(Math.abs(c.x - (n.x + n.w))).toBeLessThan(2.5);
       if (d === 'left') expect(Math.abs(c.x + c.width - n.x)).toBeLessThan(2.5);
       if (d === 'down') expect(Math.abs(c.y - (n.y + n.h))).toBeLessThan(2.5);
-      /* widoczne półkole w kolorze gałęzi, przy brzegu węzła */
-      const v = await plus(page).evaluate(e => {
-        const s = getComputedStyle(e, '::before'),
-          b = e.getBoundingClientRect();
+      /* widoczne kółko w kolorze gałęzi, pod węzłem (w jego grupie przed prostokątem), środek na krawędzi ramki;
+         przycisk sam niewidoczny */
+      const v = await page.evaluate(() => {
+        const pd = /** @type {Element} */ (document.querySelector('.pd'));
         return {
-          bg: s.backgroundColor,
-          w: parseFloat(s.width),
-          h: parseFloat(s.height),
-          bd: getComputedStyle(e).borderTopWidth,
-          side: e.dataset.side,
+          fill: getComputedStyle(/** @type {Element} */ (pd.querySelector('circle'))).fill,
+          under: pd.parentElement?.classList.contains('sel') && pd.nextElementSibling?.tagName === 'rect',
+          bd: getComputedStyle(plusEl).borderTopWidth,
+          bg: getComputedStyle(plusEl).backgroundColor,
         };
       });
-      expect(v.bg).not.toBe('rgba(0, 0, 0, 0)');
+      expect(v.fill).not.toBe('none');
+      expect(v.under).toBe(true);
       expect(v.bd).toBe('0px');
-      if (d === 'down') expect(v.w).toBeCloseTo(2 * v.h, 0);
-      else expect(v.h).toBeCloseTo(2 * v.w, 0);
+      expect(v.bg).toBe('rgba(0, 0, 0, 0)');
+      expect(Math.abs(await discGap(page))).toBeLessThan(0.6);
+      const s = await plusShape(page);
+      if (d === 'down') expect(s.w).toBeCloseTo(2 * s.h, 0);
+      else expect(s.h).toBeCloseTo(2 * s.w, 0);
     });
 
   /** powiększenie, przy którym węzeł „a” ma na ekranie wysokość hPx @param {number} hPx */
@@ -635,13 +664,6 @@ test.describe('przycisk „+” przy węźle', () => {
       k = h / n.h;
       apply();
     }, hPx);
-  /** półkole / kółko „+” (::before): rozmiar i czy odklejone */
-  const plusShape = page =>
-    plus(page).evaluate(e => {
-      const s = getComputedStyle(e, '::before');
-      return { w: parseFloat(s.width), h: parseFloat(s.height), free: e.hasAttribute('data-free') };
-    });
-
   for (const d of ['right', 'left', 'down'])
     test(`układ ${d}: przy oddaleniu półkole „+” najwyżej 80% wysokości węzła, poniżej 28 px odkleja się w kółko (2026-12-02)`, async ({
       page,
@@ -698,40 +720,16 @@ test.describe('przycisk „+” przy węźle', () => {
         const dia = Math.max(s.w, s.h);
         expect(dia).toBeGreaterThanOrEqual(hPx * 0.5 - 0.5);
         expect(dia).toBeLessThanOrEqual(hPx * 0.8 + 0.5);
-        /* nadal przyklejone do brzegu węzła – z położenia w modelu (prostokąt SVG w Firefoksie
-           obejmuje obrys, który przy dużym zoomie ma kilka pikseli); od 2026-12-02 od wewnętrznej krawędzi obrysu */
-        const gap = await plus(page).evaluate((e, d) => {
-          const n = S().n,
-            half = (ST.nb / 2) * k,
-            p = /** @type {HTMLElement} */ (e.offsetParent).getBoundingClientRect(),
-            b = e.getBoundingClientRect(),
-            [L, T] = [n.x * k + tx + p.left + half, (n.y - n.h / 2) * k + ty + p.top + half];
-          return d === 'right'
-            ? b.left - (L + n.w * k - 2 * half)
-            : d === 'left'
-              ? L - b.right
-              : b.top - (T + n.h * k - 2 * half);
-        }, d);
-        expect(Math.abs(gap)).toBeLessThan(2);
+        /* nadal na krawędzi ramki – środek kółka na jej zewnętrznej krawędzi (z położenia w modelu) */
+        expect(Math.abs(await discGap(page))).toBeLessThan(0.6);
         const c = await plusBox(page);
-        /* obszar stuknięcia nie mniejszy niż 44 px i obejmuje całe widoczne półkole */
+        /* obszar stuknięcia nie mniejszy niż 44 px i obejmuje całą widoczną część kółka (zaokrąglenie do piksela) */
         expect(Math.round(c.width)).toBeGreaterThanOrEqual(44);
         expect(Math.round(c.height)).toBeGreaterThanOrEqual(44);
-        const v = await plus(page).evaluate(e => {
-          const b = e.getBoundingClientRect(),
-            s = getComputedStyle(e, '::before');
-          return {
-            b: { l: b.left, t: b.top, r: b.right, btm: b.bottom },
-            l: b.left + parseFloat(s.left),
-            t: b.top + parseFloat(s.top),
-            w: parseFloat(s.width),
-            h: parseFloat(s.height),
-          };
-        });
-        expect(v.l).toBeGreaterThanOrEqual(v.b.l - 0.5);
-        expect(v.t).toBeGreaterThanOrEqual(v.b.t - 0.5);
-        expect(v.l + v.w).toBeLessThanOrEqual(v.b.r + 0.5);
-        expect(v.t + v.h).toBeLessThanOrEqual(v.b.btm + 0.5);
+        expect(s.l).toBeGreaterThanOrEqual(c.x - 1);
+        expect(s.t).toBeGreaterThanOrEqual(c.y - 1);
+        expect(s.l + s.w).toBeLessThanOrEqual(c.x + c.width + 1);
+        expect(s.t + s.h).toBeLessThanOrEqual(c.y + c.height + 1);
       }
       /* stuknięcie w półkole blisko jego krawędzi (daleko od środka) dodaje dziecko */
       const c = await plusBox(page),
@@ -750,33 +748,38 @@ test.describe('przycisk „+” przy węźle', () => {
     });
 
   for (const d of ['right', 'left', 'down'])
-    test(`układ ${d}: półkole „+” wyrasta z obrysu węzła – przykrywa go całego, bez przerwy, także przy dużym przybliżeniu (2026-12-02)`, async ({
+    test(`układ ${d}: kółko „+” wychodzi spod ramki przy każdej grubości, zaokrągleniu i wypełnieniu, także przy dużym przybliżeniu (2026-12-02)`, async ({
       page,
     }) => {
       await page.evaluate(() => document.documentElement.classList.add('pt-touch'));
-      await loadMap(page, d === 'right' ? MAP : withLayout(d));
-      await select(page, 'a');
-      for (const kk of [1, 4]) {
-        await page.evaluate(kk => {
-          k = kk;
-          apply();
-        }, kk);
-        /* odstęp od zewnętrznej krawędzi obrysu (prostokąt z modelu + połowa grubości obrysu × k) do półkola
-           i grubość obrysu na ekranie */
-        const [gap, bw] = await plus(page).evaluate((e, d) => {
-          const n = S().n,
-            rect = /** @type {SVGRectElement} */ (document.querySelector(`.n[data-id="${n.id}"] rect:not(.si)`)),
-            half = (parseFloat(getComputedStyle(rect).strokeWidth) / 2) * k,
-            p = /** @type {HTMLElement} */ (e.offsetParent).getBoundingClientRect(),
-            b = e.getBoundingClientRect(),
-            s = getComputedStyle(e, '::before'),
-            [L, T] = [n.x * k + tx + p.left - half, (n.y - n.h / 2) * k + ty + p.top - half],
-            [W, H] = [n.w * k + 2 * half, n.h * k + 2 * half],
-            [l, t] = [b.left + parseFloat(s.left), b.top + parseFloat(s.top)];
-          return [d === 'right' ? l - (L + W) : d === 'left' ? L - (l + parseFloat(s.width)) : t - (T + H), 2 * half];
-        }, d);
-        expect(gap).toBeLessThanOrEqual(-bw + 0.5); // przykrywa cały obrys – bez szczeliny
-        expect(gap).toBeGreaterThan(-bw - 1.5); // ale nie wchodzi do środka węzła
+      for (const st of [
+        '',
+        '<!--style:{"nb":6,"radius":24,"fill":"tint"}-->\n',
+        '<!--style:{"nb":0,"fill":"solid"}-->\n',
+      ]) {
+        await loadMap(page, (d === 'right' ? MAP : withLayout(d)).replace('\n', '\n' + st));
+        await select(page, 'a');
+        for (const kk of [1, 4]) {
+          await page.evaluate(kk => {
+            k = kk;
+            apply();
+          }, kk);
+          expect(Math.abs(await discGap(page))).toBeLessThan(0.6); // środek na zewnętrznej krawędzi ramki
+          /* pod węzłem; maska wycina wnętrze węzła (półprzezroczyste wypełnienie nie pokazuje kółka) */
+          const v = await page.evaluate(() => {
+            const pd = /** @type {Element} */ (document.querySelector('.pd')),
+              m = document.querySelector('#pdm rect:last-child');
+            return {
+              under: pd.nextElementSibling?.tagName === 'rect',
+              mask: pd.querySelector('circle')?.getAttribute('mask'),
+              hole: m && [m.getAttribute('width'), m.getAttribute('height')].map(Number),
+              node: [S().n.w, S().n.h],
+            };
+          });
+          expect(v.under).toBe(true);
+          expect(v.mask).toBe('url(#pdm)');
+          expect(v.hole).toEqual(v.node);
+        }
       }
     });
 

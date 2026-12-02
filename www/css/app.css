@@ -1639,11 +1639,9 @@ body.sr-off #top #srBtn {
   stroke-dasharray: 6 5;
   stroke-linecap: round;
 }
-/* „+” (2026-12-01): półkole w kolorze gałęzi przyklejone do brzegu węzła po stronie dzieci (`data-side`: r, l, d);
-   przycisk to niewidoczny obszar kliknięcia od brzegu na zewnątrz (`--hit`), półkole (`--r`) to `::before`;
-   te same rozmiary liczy nodebar.js – `nbMeasure` */
+/* „+” (2026-12-01): przycisk to niewidoczny obszar kliknięcia od zewnętrznej krawędzi ramki na zewnątrz (`--hit`,
+   ten sam rozmiar liczy nodebar.js – `nbMeasure`); widoczne kółko rysuje mapa pod węzłem (`.pd`, 2026-12-02) */
 .plus {
-  --r: 11px;
   --hit: 32px;
   touch-action: none; /* przeciągnięcie z „+” na dotyku nie przesuwa strony */
   position: absolute;
@@ -1657,103 +1655,34 @@ body.sr-off #top #srBtn {
   background: none;
   color: #fff;
 }
-.plus::before {
-  content: '';
-  position: absolute;
-  background: var(--c, var(--acc));
-  box-shadow: 0 1px 3px #0003;
+/* kółko „+” w mapie (2026-12-02): pierwsze w grupie zaznaczonego węzła, więc węzeł zasłania jego wewnętrzną połowę –
+   „+” wychodzi spod ramki przy każdej grubości, zaokrągleniu i wypełnieniu (maska `#pdm` – pod półprzezroczystym
+   wypełnieniem); położenie i rozmiar ustawia `placeNb` w nodebar.js; w eksporcie wycinane (pointer.js) */
+.pd {
+  pointer-events: none;
 }
-.plus[data-side='r']::before,
-.plus[data-side='l']::before {
-  top: calc(50% - var(--r));
-  width: var(--r);
-  height: calc(2 * var(--r));
+.pd line {
+  stroke: #fff;
+  stroke-linecap: round;
 }
-/* cień przycięty po stronie węzła – nie pada na jego obrys (2026-12-02) */
-.plus[data-side='r']::before {
-  left: 0;
-  border-radius: 0 var(--r) var(--r) 0;
-  clip-path: inset(-8px -8px -8px 0);
-}
-.plus[data-side='l']::before {
-  right: 0;
-  border-radius: var(--r) 0 0 var(--r);
-  clip-path: inset(-8px 0 -8px -8px);
-}
-.plus[data-side='d']::before {
-  top: 0;
-  left: calc(50% - var(--r));
-  width: calc(2 * var(--r));
-  height: var(--r);
-  border-radius: 0 0 var(--r) var(--r);
-  clip-path: inset(0 -8px -8px -8px);
-}
-/* odklejone (węzeł na ekranie niższy niż 28 px, nodebar.js): pełne kółko na środku obszaru kliknięcia */
-.plus[data-free]::before,
-.plus[data-free][data-side]::before {
-  inset: auto;
-  top: calc(50% - var(--r));
-  left: calc(50% - var(--r));
-  width: calc(2 * var(--r));
-  height: calc(2 * var(--r));
-  border-radius: 50%;
-  clip-path: none;
-}
-.plus[data-free] .ic,
-.plus[data-free][data-side] .ic {
-  inset: auto;
-  top: calc(50% - var(--r) * 0.55);
-  left: calc(50% - var(--r) * 0.55);
-  width: calc(var(--r) * 1.1);
-  height: calc(var(--r) * 1.1);
-}
-.plus:active::before {
+body:has(.plus:active) .pd circle {
   filter: brightness(1.15);
 }
 @media (hover: hover) {
-  .plus:hover::before {
+  body:has(.plus:hover) .pd circle {
     filter: brightness(1.15);
   }
-}
-/* znak „+” w półkolu */
-.plus .ic {
-  position: absolute;
-  width: calc(var(--r) * 0.95);
-  height: calc(var(--r) * 0.95);
-  stroke-width: 3;
-}
-.plus[data-side='r'] .ic {
-  left: calc(var(--r) * 0.02);
-  top: calc(50% - var(--r) * 0.475);
-}
-.plus[data-side='l'] .ic {
-  right: calc(var(--r) * 0.02);
-  top: calc(50% - var(--r) * 0.475);
-}
-.plus[data-side='d'] .ic {
-  top: calc(var(--r) * 0.02);
-  left: calc(50% - var(--r) * 0.475);
 }
 /* wyrastanie z brzegu węzła po zaznaczeniu (2026-12-02): przerwa, potem wzrost; do końca nieklikalny –
    drugie stuknięcie dwukliku trafia w węzeł (edycja), nie w „+”; czas razem z `PLUS_WAIT` w nodebar.js */
 .plus.grow {
   pointer-events: none;
 }
-.plus.grow::before,
-.plus.grow .ic {
-  animation: plusGrow 170ms cubic-bezier(0.3, 1.4, 0.6, 1) 250ms both;
-}
-.plus[data-side='r']::before {
-  transform-origin: left center;
-}
-.plus[data-side='l']::before {
-  transform-origin: right center;
-}
-.plus[data-side='d']::before {
-  transform-origin: center top;
-}
-.plus[data-free]::before {
+/* kółko rośnie wokół swojego środka – na brzegu ramki, więc wychodzi spod węzła */
+.pd.grow > * {
+  transform-box: fill-box;
   transform-origin: center;
+  animation: plusGrow 170ms cubic-bezier(0.3, 1.4, 0.6, 1) 250ms both;
 }
 @keyframes plusGrow {
   from {
@@ -1762,8 +1691,7 @@ body.sr-off #top #srBtn {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .plus.grow::before,
-  .plus.grow .ic {
+  .pd.grow > * {
     animation: plusShow 0s 250ms both;
   }
 }
@@ -1777,14 +1705,12 @@ body.sr-off #top #srBtn {
   outline-offset: -2px;
   border-radius: 6px;
 }
-/* dotyk: większe półkole, obszar stuknięcia 44 px */
+/* dotyk: obszar stuknięcia 44 px (większe kółko liczy nodebar.js) */
 :root.pt-touch .plus {
-  --r: 14px;
   --hit: 44px;
 }
 @media (hover: none) {
   .plus {
-    --r: 14px;
     --hit: 44px;
   }
 }
