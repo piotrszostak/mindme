@@ -68,8 +68,11 @@ button {
   font: inherit;
   cursor: pointer;
 }
-button:hover {
-  border-color: var(--acc);
+/* podświetlenie pod kursorem tylko przy myszy – na dotyku :hover zostaje po stuknięciu */
+@media (hover: hover) {
+  button:hover {
+    border-color: var(--acc);
+  }
 }
 button:disabled {
   opacity: 0.35;
@@ -132,8 +135,13 @@ button:disabled {
   border-radius: 7px;
   background: transparent;
 }
-#top button:hover:not(:disabled) {
+#top button:active:not(:disabled) {
   background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
+@media (hover: hover) {
+  #top button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--fg) 10%, transparent);
+  }
 }
 #top button[aria-pressed='true'],
 #top button.on {
@@ -535,10 +543,15 @@ svg {
     12px ui-monospace,
     monospace;
 }
-#menu button:not(:disabled):hover,
-#menu button:focus-visible {
+#menu button:focus-visible,
+#menu button:not(:disabled):active {
   background: var(--bar);
   outline: none;
+}
+@media (hover: hover) {
+  #menu button:not(:disabled):hover {
+    background: var(--bar);
+  }
 }
 #menu hr {
   border: 0;
@@ -638,8 +651,13 @@ svg {
   border-radius: 6px;
   line-height: 1.25;
 }
-#emo .grid button:hover {
+#emo .grid button:active {
   background: var(--bar);
+}
+@media (hover: hover) {
+  #emo .grid button:hover {
+    background: var(--bar);
+  }
 }
 /* niewidoczne pole na Ctrl+V w trybie mapy (keys.js) – poza ekranem, ale nie display:none, bo musi przyjąć fokus */
 #clip {
@@ -1612,8 +1630,13 @@ body.sr-off #top #srBtn {
   height: var(--r);
   border-radius: 0 0 var(--r) var(--r);
 }
-.plus:hover::before {
+.plus:active::before {
   filter: brightness(1.15);
+}
+@media (hover: hover) {
+  .plus:hover::before {
+    filter: brightness(1.15);
+  }
 }
 /* znak „+” w półkolu */
 .plus .ic {
@@ -1751,9 +1774,15 @@ body.v-md #mdFind:not([hidden]) {
   border-radius: 7px;
   background: transparent;
 }
-#mdBar button:hover,
-#mdQx:hover {
+#mdBar button:active,
+#mdQx:active {
   background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
+@media (hover: hover) {
+  #mdBar button:hover,
+  #mdQx:hover {
+    background: color-mix(in srgb, var(--fg) 10%, transparent);
+  }
 }
 #mdBar .ml {
   display: none;
