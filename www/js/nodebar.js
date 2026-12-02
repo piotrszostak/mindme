@@ -5,9 +5,9 @@ const nbTip = a => {
   const ks = [a.k && a.k[0], a.v && a.v[0]].filter(Boolean).join(', ');
   return a.t + (ks ? ` (${ks})` : '');
 };
-/** jeden „+” przy zaznaczonym węźle: klik dodaje dziecko (decyzja 2026-11-29) */
+/** jeden „+” przy zaznaczonym węźle: klik dodaje dziecko (decyzja 2026-11-29); tu tylko obszar kliknięcia,
+    widoczne kółko rysuje mapa pod węzłem (`plusDisc` w render.js, 2026-12-02) */
 const plusEl = $('plus');
-plusEl.innerHTML = icon('plus');
 plusEl.dataset.tip = nbTip(actOf('child'));
 plusEl.setAttribute('aria-label', actOf('child').t);
 /* klik nie zabiera fokusu: klawisze dalej trafiają do mapy */
@@ -100,7 +100,8 @@ document.addEventListener(
 
 /* ---- położenie: liczone w każdej klatce animacji (draw/apply), więc tylko z danych w pamięci, bez pomiarów DOM ---- */
 /** stan z ostatniego `render()` */
-const nbS = { on: false, s: 1, id: 0, t: 0 };
+/** @type {{on: boolean, s: number, id: number, t: number, pd: SVGGElement | null}} `pd` – kółko „+” w mapie */
+const nbS = { on: false, s: 1, id: 0, t: 0, pd: null };
 /** czas od zaznaczenia nowego węzła do chwili, gdy „+” daje się kliknąć: dłuższy niż okno dwukliku (400 ms, pointer.js) –
     drugie stuknięcie dwukliku nie trafi w „+” zamiast w węzeł (2026-12-02); animacja w app.css (`.plus.grow`) */
 const PLUS_WAIT = 450;
@@ -379,9 +380,10 @@ function nbSync() {
   const f = sel && !edId && !editing && !dnd && !tv && !pick ? S() : null; /* 3.8: bez „+” przy wybieraniu celu */
   nbS.on = !!f;
   plusEl.hidden = !f;
+  nbS.pd = /** @type {SVGGElement | null} */ ($('g').querySelector('.pd'));
   if (!sel) nbS.id = 0;
   if (!f) plusLn.toggleAttribute('hidden', true);
-  if (!f) return;
+  if (!f) return void nbS.pd?.setAttribute('display', 'none');
   if (nbS.id !== sel) {
     /* nowy węzeł: „+” wyrasta z brzegu z opóźnieniem, do końca nieklikalny; po edycji tego samego – od razu */
     nbS.id = sel;
@@ -389,12 +391,23 @@ function nbSync() {
     void plusEl.offsetWidth; /* restart animacji */
     plusEl.classList.add('grow');
     clearTimeout(nbS.t);
-    nbS.t = setTimeout(() => plusEl.classList.remove('grow'), PLUS_WAIT);
+    nbS.t = setTimeout(() => {
+      plusEl.classList.remove('grow');
+      nbS.pd?.classList.remove('grow');
+    }, PLUS_WAIT);
+  }
+  if (nbS.pd) {
+    nbS.pd.removeAttribute('display');
+    nbS.pd.classList.toggle('grow', plusEl.classList.contains('grow'));
   }
   const root1 = f.p === root;
   nbS.s = dir === 'down' ? 0 : root1 ? (dir === 'left' ? -1 : 1) : f.n.s || 1;
   const d = drawN.find(d => d.n === f.n);
   plusEl.style.setProperty('--c', (d && d.col) || 'var(--acc)');
+}
+/** atrybuty liczbowe elementu SVG (2 miejsca po przecinku) @param {Element} e @param {Record<string, number>} at */
+function setAt(e, at) {
+  for (const [key, val] of Object.entries(at)) e.setAttribute(key, val.toFixed(2));
 }
 /** „+” przy wyświetlanej pozycji zaznaczonego węzła (jedzie razem z animacją, przesuwaniem i zoomem) */
 function placeNb() {
@@ -418,19 +431,34 @@ function placeNb() {
     r = free ? R : Math.min(Math.max(R, 0.25 * h), 0.4 * h),
     hit = Math.max(H, Math.ceil(2 * r)),
     o = free ? 4 + R - H / 2 : 0 /* środek kółka 4 px + promień od brzegu, na środku obszaru kliknięcia */,
-    /* obrys SVG leży w połowie na zewnątrz prostokąta i rośnie z k (2026-12-02): półkole zaczyna się na jego
-       wewnętrznej krawędzi i przykrywa go całego (ten sam kolor) – wygląda, jakby wyrastało z ramki, bez szczeliny;
-       zaokrąglenie zawsze w stronę węzła; odklejone kółko – 4 px od zewnętrznej krawędzi */
-    b = ((ST.nb || 0) / 2) * k * (free ? 1 : -1),
+    /* od zewnętrznej krawędzi ramki (2026-12-02): obrys SVG leży w połowie na zewnątrz prostokąta i rośnie z k */
+    half = (ST.nb || 0) / 2,
+    b = half * k,
     [x, y] =
       side === 'd'
-        ? [Math.round(L + w / 2 - hit / 2), Math.floor(T + h + b + o)]
-        : [side === 'r' ? Math.floor(L + w + b + o) : Math.ceil(L - b - hit - o), Math.round(cy - hit / 2)];
+        ? [L + w / 2 - hit / 2, T + h + b + o]
+        : [side === 'r' ? L + w + b + o : L - b - hit - o, cy - hit / 2];
   if (plusEl.dataset.side !== side) plusEl.dataset.side = side;
   if (plusEl.hasAttribute('data-free') !== free) plusEl.toggleAttribute('data-free', free);
-  const rs = r === R ? '' : r.toFixed(1) + 'px';
-  if (plusEl.style.getPropertyValue('--r') !== rs) plusEl.style.setProperty('--r', rs);
   const hs = hit === H ? '' : hit + 'px';
   if (plusEl.style.getPropertyValue('--hit') !== hs) plusEl.style.setProperty('--hit', hs);
-  plusEl.style.transform = `translate(${x}px, ${y}px)`;
+  plusEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  /* widoczne kółko w mapie (współrzędne węzła z modelu – grupa węzła jedzie razem z animacją): środek na zewnętrznej
+     krawędzi ramki, węzeł zasłania wewnętrzną połowę; odklejone – całe, 4 px obok; znak „+” na środku widocznej części */
+  const pd = nbS.pd;
+  if (!pd) return;
+  const [ux, uy] = side === 'd' ? [0, 1] : side === 'r' ? [1, 0] : [-1, 0],
+    ex = side === 'd' ? n.x + n.w / 2 : side === 'r' ? n.x + n.w + half : n.x - half,
+    ey = side === 'd' ? n.y + n.h / 2 + half : n.y,
+    rm = r / k,
+    c0 = free ? (4 + R) / k : 0 /* środek kółka od krawędzi ramki */,
+    s0 = free ? c0 : rm / 2 /* środek znaku „+” */,
+    [cx, cY, sx, sy] = [ex + ux * c0, ey + uy * c0, ex + ux * s0, ey + uy * s0],
+    a = rm * (free ? 0.23 : 0.2) /* pół długości kreski (jak dawna ikona 24 px) */,
+    [c, lh, lv] = [...pd.children];
+  setAt(c, { cx, cy: cY, r: rm });
+  /* znak „+” z dwóch kresek (`line`, nie `path` – ścieżki w mapie to krawędzie) */
+  setAt(lh, { x1: sx - a, y1: sy, x2: sx + a, y2: sy });
+  setAt(lv, { x1: sx, y1: sy - a, x2: sx, y2: sy + a });
+  pd.style.strokeWidth = (rm * (free ? 0.14 : 0.12)).toFixed(2);
 }
