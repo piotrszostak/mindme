@@ -187,9 +187,9 @@ function setLayout(d) {
   if (!LAY[d] || d === dir) return;
   snap(); /* układ zapisuje się w pliku, więc jego zmianę da się cofnąć */
   dir = d;
-  ty = 0;
   syncLayout();
-  changed();
+  changed(true);
+  fitView(); /* nowy układ ma inny kształt – cała mapa w widoku */
 }
 /** bieżący układ wciśnięty w panelu wyglądu */
 function syncLayout() {
