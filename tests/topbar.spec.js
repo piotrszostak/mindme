@@ -241,6 +241,36 @@ test.describe('pasek: kolejność', () => {
 
   test.describe('na dotyku (przyciski 40 px)', () => {
     test.use({ hasTouch: true, isMobile: true });
+    test('pomoc jak wyspa górnego paska (2026-12-02): tło, ramka, promień, cień; odstęp od pasków; ✕ jak przycisk paska', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.evaluate(() => toggleHelp());
+      await expect(page.locator('#help')).toBeVisible();
+      const s = await page.evaluate(() => {
+        const st = e => {
+            const c = getComputedStyle(e);
+            return [c.backgroundColor, c.borderTopWidth, c.borderRadius, c.boxShadow];
+          },
+          r = id => document.getElementById(id).getBoundingClientRect(),
+          x = getComputedStyle(document.getElementById('hx')),
+          b = getComputedStyle(document.getElementById('bu'));
+        return {
+          help: st(document.getElementById('help')),
+          isl: st(document.getElementById('tl')),
+          h: r('help'),
+          tl: r('tl'),
+          pbar: r('pbar'),
+          x: [x.borderTopWidth, x.borderRadius, x.height],
+          bu: [b.borderTopWidth, b.borderRadius, b.height],
+        };
+      });
+      expect(s.help).toEqual(s.isl);
+      expect(s.x).toEqual(s.bu);
+      expect(s.h.left).toBeCloseTo(s.tl.left, 0);
+      expect(s.h.top).toBeGreaterThan(s.tl.bottom);
+      expect(s.h.bottom).toBeLessThan(s.pbar.top);
+    });
     test('dolny pasek jak wyspa górnego, przycisk 40 px', async ({ page }) => {
       await expectSameIslands(page);
       expect(await page.locator('#bu').evaluate(b => b.getBoundingClientRect().height)).toBe(40);

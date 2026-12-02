@@ -539,7 +539,7 @@ test.describe('paleta: menu ☰ i telefon', () => {
       expect(await selText(page)).toBe('x3');
     });
 
-    test('wygląd (2026-12-02): pole i lista to wyspy jak górny pasek, ✕ w polu, lista do klawiatury, wybrana pozycja bez pełnego akcentu', async ({
+    test('wygląd (2026-12-02): pole i lista to wyspy jak górny pasek, ✕ w polu, lista do klawiatury, wybrana pozycja w kolorze akcentu', async ({
       page,
     }) => {
       await loadMap(page, MD);
@@ -564,7 +564,14 @@ test.describe('paleta: menu ☰ i telefon', () => {
           wBottom: r('srW').bottom,
           h: innerHeight,
           hiBg: getComputedStyle(hi).backgroundColor,
-          acc: getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(),
+          acc: (() => {
+            const p = document.createElement('i');
+            p.style.color = 'var(--acc)';
+            document.body.append(p);
+            const c = getComputedStyle(p).color;
+            p.remove();
+            return c;
+          })(),
         };
       });
       for (const b of s.box) expect(b).toEqual(s.isl);
@@ -574,8 +581,7 @@ test.describe('paleta: menu ☰ i telefon', () => {
       expect(s.btn.top).toBeGreaterThanOrEqual(s.boxR.top);
       expect(s.btn.bottom).toBeLessThanOrEqual(s.boxR.bottom);
       expect(s.wBottom).toBe(s.h - 300);
-      expect(s.hiBg).not.toBe('rgb(47, 111, 237)'); // nie pełny akcent (#2f6fed)
-      expect(s.hiBg).not.toBe('rgba(0, 0, 0, 0)');
+      expect(s.hiBg).toBe(s.acc); // wybrana pozycja: pełne tło w kolorze akcentu (decyzja 2026-11-26)
     });
   });
 });

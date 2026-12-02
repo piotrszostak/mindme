@@ -478,14 +478,32 @@ svg {
   white-space: nowrap;
 }
 @media (max-width: 700px), (hover: none) {
+  /* pomoc jako wyspa (2026-12-02, jak paleta): odstępy jak między paskami, ramka, zaokrąglenie i cień wysp */
   #help {
-    top: var(--topH);
+    top: calc(var(--topH) + var(--barGap));
+    left: var(--barGap);
+    right: var(--barGap);
+    bottom: var(--barGap);
     height: auto;
-    border-top: 0;
+    overflow: hidden;
+    background: var(--islBg);
+    border: var(--islBd);
+    border-radius: var(--islR);
+    box-shadow: var(--islShadow);
     font-size: 16px;
   }
   #help .hh {
-    padding: 8px 8px 8px 16px;
+    padding: var(--islPad) var(--islPad) var(--islPad) 16px;
+  }
+  /* ✕ jak przyciski górnego paska: bez ramki, zaokrąglenie przycisku, tło paska po stuknięciu */
+  #help .hh button {
+    border: 0;
+    border-radius: var(--btnR);
+    background: none;
+    color: var(--fg);
+  }
+  #help .hh button:active {
+    background: var(--bar);
   }
   #help .hh b {
     font-size: 18px;
@@ -494,8 +512,8 @@ svg {
     display: none;
   }
   #help .hh button {
-    width: 44px;
-    height: 44px;
+    width: var(--btnH);
+    height: var(--btnH);
   }
   #help .hb {
     grid-template-columns: 1fr;
@@ -1585,21 +1603,8 @@ body.srch #srK {
     min-height: 0;
     max-height: none;
   }
-  /* wybrana pozycja jak w menu: tło paska z zaokrągleniem i kreska w kolorze akcentu (na komputerze pełny akcent) */
   #srL .pi {
     border-radius: var(--btnR);
-  }
-  #srL .pi.hi {
-    background: var(--bar);
-    color: var(--fg);
-    box-shadow: inset 3px 0 0 var(--acc);
-  }
-  #srL .pi.hi .m {
-    color: var(--acc);
-    font-weight: inherit;
-  }
-  #srL .pi.hi .ps {
-    opacity: 0.6;
   }
 }
 /* widok .md: w miejscu pola pasek edycji Markdown (krok 5) – `srAvail(false)` w palette.js */
