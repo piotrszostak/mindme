@@ -8,7 +8,7 @@ Otwarte sprawy, które nie są zadaniem w planie (`ROADMAP.md`) ani decyzją (`d
 
 ## Do sprawdzenia
 
-- **Druga lista uwag z telefonu** (2026-12-02, testy przechodzą w Chromium i Firefoksie): czy Firefox na Androidzie wysyła `blur` / `visibilitychange` przy przejściu do innej aplikacji (inaczej po skopiowaniu tekstu gdzie indziej „Wklej” wklei starą gałąź z mindme); czy po stuknięciu przycisku paska .md i górnych paneli podświetlenie znika; „Punkt” we wciętej linii i na punkcie; „Ponów” w widoku .md szare do pierwszego cofnięcia.
+- **Wklej w Firefoksie na Androidzie przez https** (po wysłaniu commitów, https://piotrszostak.github.io/mindme/): czy po powrocie z innej aplikacji „Wklej” czyta schowek sam (okienko Firefoksa „Wklej”), czy pokazuje nasze okienko z polem. Przez `http://` (2026-12-02, runda 3): okienko z polem – zgodnie z planem; stara gałąź już się nie wkleja; użytkownik zostawia okienko.
 
 - **Układ telefonu 2026-11-30 na prawdziwym telefonie** (sprawdzone przez użytkownika, przeglądarka nieznana): pasek .md nad klawiaturą działa; edycja węzła bez paska – dobrze. Poprawki z tej rundy (górny pasek z nazwą i kropką zapisu, bez linii stanu, „Punkt” na początku i we wcięciu, zaznaczenie treści przy edycji na dotyku) – do ponownego sprawdzenia. Niesprawdzone: druga przeglądarka na Androidzie (Chrome / Firefox), Safari na iOS (tam pasek podnosi tylko zapas `--kb`).
 
