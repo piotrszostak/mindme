@@ -1535,22 +1535,29 @@ body.srch #srK {
   body.srch #tr {
     visibility: hidden;
   }
+  /* paleta na telefonie (2026-12-02, prototyp `paleta`, wariant A): pole i lista jako wyspy jak paski aplikacji,
+     pole w miejscu górnego paska (✕ = lupa paska na swoim miejscu), lista do górnej krawędzi klawiatury */
   body.srch #srW {
     display: flex;
     flex-direction: column;
+    gap: 6px;
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: var(--kb, 0px);
     margin: 0;
-    padding-top: env(safe-area-inset-top, 0px);
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 6px var(--barGap);
     background: var(--bg);
   }
   body.srch #srBox {
     flex: none;
-    height: 56px;
-    padding-left: 4px;
-    border-width: 0 0 1px;
-    border-radius: 0;
-    box-shadow: none;
+    height: var(--barH);
+    padding: 0 calc(var(--btnH) + 8px) 0 10px;
+    background: var(--islBg);
+    border: var(--islBd);
+    border-radius: var(--islR);
+    box-shadow: var(--islShadow);
   }
   /* zamykanie (2026-12-01): lupa zmienia się w ✕ i zostaje na swoim miejscu nad polem (palette.js `srBtnClose`);
      dawne „Wróć” z lewej schowane, tam znów ikona lupy */
@@ -1566,16 +1573,33 @@ body.srch #srK {
     flex-direction: column;
     width: auto;
     margin: 0;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    background: var(--bg);
+    padding: 4px;
+    background: var(--islBg);
+    border: var(--islBd);
+    border-radius: var(--islR);
+    box-shadow: var(--islShadow);
   }
   body.srch #srL {
     --ph: 48px;
     flex: 1;
     min-height: 0;
     max-height: none;
+  }
+  /* wybrana pozycja jak w menu: tło paska z zaokrągleniem i kreska w kolorze akcentu (na komputerze pełny akcent) */
+  #srL .pi {
+    border-radius: var(--btnR);
+  }
+  #srL .pi.hi {
+    background: var(--bar);
+    color: var(--fg);
+    box-shadow: inset 3px 0 0 var(--acc);
+  }
+  #srL .pi.hi .m {
+    color: var(--acc);
+    font-weight: inherit;
+  }
+  #srL .pi.hi .ps {
+    opacity: 0.6;
   }
 }
 /* widok .md: w miejscu pola pasek edycji Markdown (krok 5) – `srAvail(false)` w palette.js */
