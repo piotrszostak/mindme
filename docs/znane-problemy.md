@@ -8,6 +8,8 @@ Otwarte sprawy, które nie są zadaniem w planie (`ROADMAP.md`) ani decyzją (`d
 
 ## Do sprawdzenia
 
+- **Druga lista uwag z telefonu** (2026-12-02, testy przechodzą w Chromium i Firefoksie): czy Firefox na Androidzie wysyła `blur` / `visibilitychange` przy przejściu do innej aplikacji (inaczej po skopiowaniu tekstu gdzie indziej „Wklej” wklei starą gałąź z mindme); czy po stuknięciu przycisku paska .md i górnych paneli podświetlenie znika; „Punkt” we wciętej linii i na punkcie; „Ponów” w widoku .md szare do pierwszego cofnięcia.
+
 - **Układ telefonu 2026-11-30 na prawdziwym telefonie** (sprawdzone przez użytkownika, przeglądarka nieznana): pasek .md nad klawiaturą działa; edycja węzła bez paska – dobrze. Poprawki z tej rundy (górny pasek z nazwą i kropką zapisu, bez linii stanu, „Punkt” na początku i we wcięciu, zaznaczenie treści przy edycji na dotyku) – do ponownego sprawdzenia. Niesprawdzone: druga przeglądarka na Androidzie (Chrome / Firefox), Safari na iOS (tam pasek podnosi tylko zapas `--kb`).
 
 - **Etap 2 na prawdziwych urządzeniach** (2026-11-27, testy przechodzą w Chromium i Firefoksie): Ctrl+M („Przenieś do…”) w prawdziwym Firefoksie nie wycisza karty (testy widzą tylko, że strona dostaje klawisz); na telefonie przycisk „wszystkie” i lista trafień, „Przenieś do…” z menu po przytrzymaniu węzła (wysuwa się klawiatura), dymek podpowiedzi nie przeszkadza.
