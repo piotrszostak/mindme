@@ -1,4 +1,6 @@
 :root {
+  /* Chromium na Androidzie (Chrome, Brave) rysuje przy stuknięciu własny prostokątny błysk – podświetlenie robi `:active` z zaokrągleniem */
+  -webkit-tap-highlight-color: transparent;
   --bg: #fafaf7;
   --fg: #222;
   --card: #fff;
