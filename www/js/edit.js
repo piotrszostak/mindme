@@ -25,7 +25,8 @@ function placeEd() {
   const eb = $('edemo'),
     mw = $('main').clientWidth,
     bw = eb.offsetWidth || 30;
-  eb.style.display = 'block';
+  /* przy oddalonej mapie (węzeł na ekranie < 24 px) przycisk byłby większy od węzła – bez niego (Ctrl+. działa) */
+  eb.style.display = n.h * k < 24 ? 'none' : 'block';
   eb.style.left = Math.min(mw - bw - 4, (q.x + n.w) * k + tx + 6) + 'px';
   eb.style.top = q.y * k + ty - bw / 2 + 'px';
 } /* 2 px zapasu po prawej; przeglądarka potrafi przewinąć pole do kursora przed powiększeniem */

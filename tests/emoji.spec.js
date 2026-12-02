@@ -23,6 +23,27 @@ test.describe('emoji', () => {
     expect(await texts(page)).toContain('- Dwa\n');
   });
 
+  test('w edycji przy oddalonej mapie (węzeł < 24 px na ekranie) przycisku 😊 nie ma (2026-12-02)', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    const eb = page.locator('#edemo');
+    await page.evaluate(() => {
+      const n = vis().find(n => n.text === 'Trzy');
+      k = 20 / n.h;
+      apply();
+      startEdit(n.id);
+    });
+    await expect(page.locator('#ed')).toBeVisible();
+    await expect(eb).toBeHidden();
+    await page.evaluate(() => {
+      k = 1;
+      apply();
+      placeEd();
+    });
+    await expect(eb).toBeVisible();
+  });
+
   test('w edycji: przycisk 😊 przy polu, wstawia na początku, kursor za emoji i spacją, edycja trwa', async ({
     page,
   }) => {

@@ -4,9 +4,11 @@ Wpis: data, decyzja, powód, odrzucone opcje. Założenia agenta oznaczone jako 
 
 ## Otwarte
 
-- **Kropki w tle, półkole „+” i przycisk emoji przy powiększaniu** – prototyp `www/_prototyp/zoom/` (A: kropki skalują się z mapą / stałe subtelniejsze / obecne; B: półkole ≤ 80% wysokości węzła / to samo z odklejeniem w kółko poniżej 28 px / obecne; C: emoji ≤ wysokość węzła / znika poniżej 24 px / obecne). Wybór użytkownika na karcie: „najpierw prototyp”.
+- Brak.
 
 ## Podjęte
+
+- **2026-12-02 – Kropki, „+” i przycisk emoji przy powiększaniu** (wybór użytkownika w prototypie `www/_prototyp/zoom/`: A2, B2, C2). Kropki tła jak dotąd (stała siatka 24 px, paralaksa), ale 0,9 px i 13% koloru tekstu. Półkole „+” ma średnicę najwyżej 80% wysokości węzła na ekranie; przy węźle niższym niż 28 px odkleja się w pełne kółko zwykłego rozmiaru, 4 px od brzegu, z tym samym obszarem stuknięcia. Przycisk emoji przy edycji znika, gdy węzeł na ekranie ma mniej niż 24 px (Ctrl+. działa). Odrzucone: kropki skalowane z mapą (A1), półkole bez odklejania (B1), emoji ograniczone do wysokości węzła (C1). Założenie agenta: odklejone kółko przy mocnym oddaleniu może wchodzić na linie do dzieci (między węzłami jest wtedy ok. 15 px).
 
 - **2026-12-02 – Druga lista uwag z telefonu – wykonanie** (plan przyjęty przez użytkownika 2026-12-02). Komunikat „odznaczono” tylko w pasku stanu, bez dymka. Zmiana układu dopasowuje całą mapę do widoku (dawniej środkowała zaznaczony). Podświetlenie „pod kursorem” tylko przy myszy (na dotyku zostawało po stuknięciu), na dotyku krótkie `:active`. Widok .md: „Punkt” na pustej linii i na punkcie dodaje punkt pod nią z tym samym wcięciem i znakiem listy; „Ponów” szare, gdy nie ma czego ponowić (zmienia „Cofnij / Ponów w widoku .md zawsze dostępne” z 2026-12-01 – nowy powód: prośba użytkownika). Wklej z menu: gałąź skopiowana w aplikacji wkleja się bez odczytu schowka systemowego (Android pyta „Wklej” przy każdym odczycie), dopóki nie wyszliśmy z aplikacji (`blur`, karta w tle) ani nie skopiowano tekstu. Założenia agenta: na punkcie z polem wyboru nowy punkt bez `[ ]`; kilka zaznaczonych punktów – „Punkt” nic nie robi; kolejne wklejenia tej samej gałęzi też bez okienka. „Dodaj” / „Wklej” bez zaznaczenia (nowy korzeń, „Dziecko” szare) – już tak działało. Odrzucone: brak.
 
