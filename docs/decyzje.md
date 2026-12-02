@@ -9,7 +9,7 @@ Wpis: data, decyzja, powód, odrzucone opcje. Założenia agenta oznaczone jako 
 ## Podjęte
 
 - **2026-12-02 – Pomoc na telefonie zasłania dolny pasek** (uwaga użytkownika z rundy 4 na telefonie). Wyspa pomocy sięga od górnego paska do miejsca, gdzie kończy się dolny pasek, i leży nad nim; reszta wyglądu bez zmian. Założenie agenta: w widoku .md zasłania tak samo pasek edycji linii.
-- **2026-12-02 – „+” równo z ramką węzła** (uwaga użytkownika z rundy 4: przy dużym przybliżeniu półkole wchodziło na węzeł). Półkole zaczyna się na zewnętrznej krawędzi ramki (połowa jej grubości × zoom dalej niż dotąd); cień półkola nie pada na węzeł. Odklejone kółko – 4 px od zewnętrznej krawędzi ramki.
+- **2026-12-02 – „+” równo z ramką węzła** (uwaga użytkownika z rundy 4: przy dużym przybliżeniu półkole wchodziło na węzeł). Półkole zaczyna się na wewnętrznej krawędzi ramki i przykrywa ją całą (ten sam kolor gałęzi) – wygląda, jakby wyrastało z ramki; cień półkola nie pada na węzeł. Odrzucone: start na zewnętrznej krawędzi ramki (pierwsza poprawka – użytkownik: „nie może być przerwy”, przy zaokrągleniu widać szczelinę). Odklejone kółko – 4 px od zewnętrznej krawędzi ramki.
 
 - **2026-12-02 – „+” wyrasta z węzła z opóźnieniem** (prośba użytkownika: dwukliknięcie łatwo trafiało w „+” i dodawało dziecko zamiast edytować węzeł). Po zaznaczeniu innego węzła półkole „+” pojawia się po 250 ms i wyrasta z brzegu węzła w 170 ms; aż do 450 ms (dłużej niż okno dwukliku, 400 ms) nie daje się kliknąć. Założenia agenta: po edycji tego samego węzła „+” wraca od razu; przy ograniczonym ruchu (ustawienie systemu) bez wzrostu – samo pojawienie się po tej samej przerwie.
 
