@@ -1669,13 +1669,16 @@ body.sr-off #top #srBtn {
   width: var(--r);
   height: calc(2 * var(--r));
 }
+/* cień przycięty po stronie węzła – nie pada na jego obrys (2026-12-02) */
 .plus[data-side='r']::before {
   left: 0;
   border-radius: 0 var(--r) var(--r) 0;
+  clip-path: inset(-8px -8px -8px 0);
 }
 .plus[data-side='l']::before {
   right: 0;
   border-radius: var(--r) 0 0 var(--r);
+  clip-path: inset(-8px 0 -8px -8px);
 }
 .plus[data-side='d']::before {
   top: 0;
@@ -1683,6 +1686,7 @@ body.sr-off #top #srBtn {
   width: calc(2 * var(--r));
   height: var(--r);
   border-radius: 0 0 var(--r) var(--r);
+  clip-path: inset(0 -8px -8px -8px);
 }
 /* odklejone (węzeł na ekranie niższy niż 28 px, nodebar.js): pełne kółko na środku obszaru kliknięcia */
 .plus[data-free]::before,
@@ -1693,6 +1697,7 @@ body.sr-off #top #srBtn {
   width: calc(2 * var(--r));
   height: calc(2 * var(--r));
   border-radius: 50%;
+  clip-path: none;
 }
 .plus[data-free] .ic,
 .plus[data-free][data-side] .ic {

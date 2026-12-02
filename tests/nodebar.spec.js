@@ -698,13 +698,18 @@ test.describe('przycisk „+” przy węźle', () => {
         expect(dia).toBeGreaterThanOrEqual(hPx * 0.5 - 0.5);
         expect(dia).toBeLessThanOrEqual(hPx * 0.8 + 0.5);
         /* nadal przyklejone do brzegu węzła – z położenia w modelu (prostokąt SVG w Firefoksie
-           obejmuje obrys, który przy dużym zoomie ma kilka pikseli) */
+           obejmuje obrys, który przy dużym zoomie ma kilka pikseli); od 2026-12-02 od zewnętrznej krawędzi obrysu */
         const gap = await plus(page).evaluate((e, d) => {
           const n = S().n,
+            half = (ST.nb / 2) * k,
             p = /** @type {HTMLElement} */ (e.offsetParent).getBoundingClientRect(),
             b = e.getBoundingClientRect(),
-            [L, T] = [n.x * k + tx + p.left, (n.y - n.h / 2) * k + ty + p.top];
-          return d === 'right' ? b.left - (L + n.w * k) : d === 'left' ? L - b.right : b.top - (T + n.h * k);
+            [L, T] = [n.x * k + tx + p.left - half, (n.y - n.h / 2) * k + ty + p.top - half];
+          return d === 'right'
+            ? b.left - (L + n.w * k + 2 * half)
+            : d === 'left'
+              ? L - b.right
+              : b.top - (T + n.h * k + 2 * half);
         }, d);
         expect(Math.abs(gap)).toBeLessThan(2);
         const c = await plusBox(page);
@@ -741,6 +746,36 @@ test.describe('przycisk „+” przy węźle', () => {
       await page.keyboard.type('nowy');
       await page.keyboard.press('Enter');
       expect(await page.evaluate(() => vis().length)).toBe(before + 1);
+    });
+
+  for (const d of ['right', 'left', 'down'])
+    test(`układ ${d}: przy dużym przybliżeniu półkole „+” nie wchodzi na obrys węzła (2026-12-02)`, async ({
+      page,
+    }) => {
+      await page.evaluate(() => document.documentElement.classList.add('pt-touch'));
+      await loadMap(page, d === 'right' ? MAP : withLayout(d));
+      await select(page, 'a');
+      for (const kk of [1, 4]) {
+        await page.evaluate(kk => {
+          k = kk;
+          apply();
+        }, kk);
+        /* odstęp od zewnętrznej krawędzi obrysu (prostokąt z modelu + połowa grubości obrysu × k) do półkola */
+        const gap = await plus(page).evaluate((e, d) => {
+          const n = S().n,
+            rect = /** @type {SVGRectElement} */ (document.querySelector(`.n[data-id="${n.id}"] rect:not(.si)`)),
+            half = (parseFloat(getComputedStyle(rect).strokeWidth) / 2) * k,
+            p = /** @type {HTMLElement} */ (e.offsetParent).getBoundingClientRect(),
+            b = e.getBoundingClientRect(),
+            s = getComputedStyle(e, '::before'),
+            [L, T] = [n.x * k + tx + p.left - half, (n.y - n.h / 2) * k + ty + p.top - half],
+            [W, H] = [n.w * k + 2 * half, n.h * k + 2 * half],
+            [l, t] = [b.left + parseFloat(s.left), b.top + parseFloat(s.top)];
+          return d === 'right' ? l - (L + W) : d === 'left' ? L - (l + parseFloat(s.width)) : t - (T + H);
+        }, d);
+        expect(gap).toBeGreaterThanOrEqual(-0.5); // nic nie wchodzi na obrys
+        expect(gap).toBeLessThan(1.5); // i nadal przyklejone
+      }
     });
 
   test('wyrasta z opóźnieniem: przez okno dwukliku nieklikalny, po edycji tego samego węzła od razu', async ({
