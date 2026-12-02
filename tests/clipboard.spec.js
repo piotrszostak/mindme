@@ -276,6 +276,7 @@ test.describe('telefon bez dostępu do schowka (http, Firefox na Androidzie, Web
 
     await select(page, 'b');
     await page.evaluate(() => copy());
+    await page.evaluate(() => window.dispatchEvent(new Event('blur'))); // wyjście z aplikacji: schowek mógł się zmienić
     await select(page, 'c');
     await touchPaste(page);
     await expect(page.locator('#askb button')).toHaveText(['Wstaw', 'Wklej skopiowaną gałąź', 'Anuluj']);
@@ -292,5 +293,86 @@ test.describe('telefon bez dostępu do schowka (http, Firefox na Androidzie, Web
     await touchPaste(page);
     await page.click('#askb >> text=Anuluj');
     expect(await md(page)).toBe('# R\n\n- a <!--c-->\n  - a1\n- b\n- c\n  - p\n    - q\n  - b\n');
+  });
+});
+
+test.describe('„Wklej” z menu po kopiowaniu w aplikacji: bez czytania schowka systemowego (Android pyta przy każdym odczycie)', () => {
+  /** schowek systemowy, który liczy odczyty (każdy odczyt na Androidzie = okienko przeglądarki) */
+  const countReads = page =>
+    page.evaluate(() => {
+      window.reads = 0;
+      const rd = () => (window.reads++, Promise.reject(new DOMException('', 'NotAllowedError')));
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { read: rd, readText: rd, writeText: () => Promise.resolve() },
+      });
+    });
+  async function menuPaste(page) {
+    await page.evaluate(() => ctxMenu(100, 100, true));
+    await page.waitForTimeout(400); /* menu dotykowe przez 350 ms nie przyjmuje stuknięć */
+    await page.click('#menu [data-act="paste"]');
+  }
+  const reads = page => page.evaluate(() => window.reads);
+
+  test('kopiowanie i wycinanie gałęzi: wkleja ją od razu, bez odczytu i bez okienka', async ({ page }) => {
+    await loadMap(page, MD);
+    await countReads(page);
+    await select(page, 'b');
+    await page.evaluate(() => copy());
+    await select(page, 'c');
+    await menuPaste(page);
+    await expect(page.locator('#info')).toHaveText('wklejono 1 węzeł');
+    await expect(page.locator('#ask')).toBeHidden();
+    await select(page, 'a1');
+    await page.evaluate(() => del(true));
+    await select(page, 'b');
+    await menuPaste(page);
+    await expect(page.locator('#info')).toHaveText('wklejono 1 węzeł');
+    expect(await md(page)).toBe('# R\n\n- a\n- b\n  - a1\n- c\n  - b\n');
+    expect(await reads(page)).toBe(0);
+  });
+
+  for (const [what, leave] of [
+    ['okno straciło fokus', () => window.dispatchEvent(new Event('blur'))],
+    [
+      'karta schowana',
+      () => {
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        delete document.visibilityState;
+      },
+    ],
+  ])
+    test(`po wyjściu z aplikacji (${what}) – znów schowek systemowy`, async ({ page }) => {
+      await loadMap(page, MD);
+      await countReads(page);
+      await select(page, 'b');
+      await page.evaluate(() => copy());
+      await page.evaluate(leave);
+      await select(page, 'c');
+      await menuPaste(page);
+      await expect(page.locator('#ask')).toBeVisible();
+      expect(await reads(page)).toBeGreaterThan(0);
+    });
+
+  test('kopiowanie tekstu w aplikacji (pole edycji, widok .md) – znów schowek systemowy', async ({ page }) => {
+    await loadMap(page, MD);
+    await select(page, 'b');
+    await page.evaluate(() => copy());
+    await copyOutside(page, 'tekst'); // zwykłe Ctrl+C w polu tekstowym strony
+    await countReads(page);
+    await select(page, 'c');
+    await menuPaste(page);
+    await expect(page.locator('#ask')).toBeVisible();
+    expect(await reads(page)).toBeGreaterThan(0);
+  });
+
+  test('Ctrl+V na komputerze bez zmian: bierze tekst ze schowka systemowego', async ({ page }) => {
+    await loadMap(page, MD);
+    await select(page, 'b');
+    await page.evaluate(() => copy());
+    await select(page, 'c');
+    await keys(page, ['Control+v']);
+    await expect(page.locator('#info')).toHaveText('wklejono 1 węzeł');
+    expect(await md(page)).toBe('# R\n\n- a <!--c-->\n  - a1\n- b\n- c\n  - b\n');
   });
 });
