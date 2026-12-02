@@ -15,7 +15,9 @@ Jedna nazwa na jedno pojęcie – w interfejsie, w planie (`ROADMAP.md`), w doku
 | rodzic, dziecko, brat | brat to węzeł o tym samym rodzicu; wszyscy razem to rodzeństwo („Między rodzeństwem”)                |                                                             |
 | poziom                | odległość od korzenia: korzeń = 0, główne gałęzie = 1 (`z1`…`z9`)                                    |                                                             |
 | linia                 | połączenie rodzica z dzieckiem („Grubość linii”, „Kształt linii” w grupie „Połączenia” panelu wyglądu); w planie i kodzie także „krawędź” | `edgeD`                                                     |
-| układ                 | rozmieszczenie mapy: w prawo, w lewo, na obie strony, w dół; później radialny (6.4)                  | `dir`, `LAY`                                                |
+| układ                 | rozmieszczenie mapy: w prawo, w lewo, na obie strony, w dół; później radialny (6.4), „wcięcia” (6.5, nazwa robocza – nie „drzewo”, bo to widok 3.6); w rozszerzeniu oś czasu i ość ryby (8.10) | `dir`, `LAY`                                                |
+| numeracja             | opcja wyglądu: numery 1, 1.1, 1.1.1 przed tekstem węzła; tylko rysunek, tekst węzła bez zmian (5.8)  |                                                             |
+| licznik ukrytych      | „+N” na końcu zwiniętego węzła – ile węzłów schowano (5.4); nie mylić z numeracją ani z licznikiem vim |                                                             |
 
 ## Treść węzła
 

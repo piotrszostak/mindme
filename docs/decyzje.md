@@ -8,6 +8,14 @@ Wpis: data, decyzja, powód, odrzucone opcje. Założenia agenta oznaczone jako 
 
 ## Podjęte
 
+- **2026-12-02 – Pomysły z aplikacji z rynku (zrzuty ekranu użytkownika)** – wpisane do `ROADMAP.md`.
+  - Układ „wcięcia” w prawo i w lewo (wzór „Tree chart”) – do planu jako 6.5; uchyla odrzucony „konspekt drzewiasty”, bo na telefonie mapa rośnie w dół, nie wszerz. Mieszanka „w dół” z „wcięciami” – do przegadania (6.6).
+  - Oś czasu i ość ryby – rozszerzenie (8.10), nie podstawa.
+  - Numeracja 1 / 1.1 / 1.1.1 – opcja wyglądu (5.8), wyłączalna, domyślnie wyłączona, nie może gryźć się z licznikiem ukrytych „+N” (5.4).
+  - Odrzucone: schemat organizacyjny w górę, mapa pojęć (swobodny układ).
+  - Warianty orbitalne i „bąbelkowe” – bez osobnych układów: pokrywa je układ radialny (6.4) z motywem Organiczny (7.5); zrzut dopisany jako wzór przy 6.4 (wybór użytkownika, karta; agent najpierw wpisał je do odrzuconych bez pytania).
+  - Założenia agenta: nazwa robocza „wcięcia” (nie „drzewo” – mylone z widokiem drzewka 3.6); wzór przełącznika Konspekt / Mapa do 3.6 i panel wyglądu z zakładkami i miniaturami do 3.2 – jako warianty do wywiadu, nie przesądzone.
+
 - **2026-12-02 – Pomoc na telefonie zasłania dolny pasek** (uwaga użytkownika z rundy 4 na telefonie). Wyspa pomocy sięga od górnego paska do miejsca, gdzie kończy się dolny pasek, i leży nad nim; reszta wyglądu bez zmian. Założenie agenta: w widoku .md zasłania tak samo pasek edycji linii.
 - **2026-12-02 – „+” równo z ramką węzła** (uwaga użytkownika z rundy 4: przy dużym przybliżeniu półkole wchodziło na węzeł). Wybór użytkownika (karta): kółko „+” rysowane w mapie pod węzłem, ze środkiem na zewnętrznej krawędzi ramki – węzeł zasłania jego wewnętrzną połowę, więc „+” wychodzi spod ramki przy każdej grubości (0–6 px), zaokrągleniu i wypełnieniu; przy wypełnieniu „pastelowe” (półprzezroczystym) maska wycina wnętrze węzła, żeby kółko nie prześwitywało. Przycisk nad mapą zostaje jako niewidoczny obszar stuknięcia. Odrzucone: półkole nad węzłem (przy ramce 6 px i dużym przybliżeniu ginęło w ramce – zrzut użytkownika), w tym obie wcześniejsze poprawki z tego dnia (start za ramką – szczelina; start na wewnętrznej krawędzi ramki). Założenia agenta: bez cienia kółka (cień w mapie rósłby z przybliżeniem); przyciemnienie po najechaniu jak dotąd. Odklejone kółko – 4 px od zewnętrznej krawędzi ramki.
 
