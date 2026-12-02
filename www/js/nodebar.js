@@ -385,15 +385,19 @@ function placeNb() {
     H = nbM.H,
     R = H === 44 ? 14 : 11; /* zwykły promień półkola (`--r` w app.css) */
   /* półkole przyklejone do brzegu po stronie dzieci, na środku; obszar kliknięcia od brzegu na zewnątrz;
-     średnica najwyżej 80% wysokości węzła, a przy węźle niższym niż 28 px – pełne kółko 4 px obok (2026-12-02) */
+     średnica najwyżej 80% wysokości węzła, a przy węźle niższym niż 28 px – pełne kółko 4 px obok (2026-12-02);
+     przy przybliżeniu średnica co najmniej 50% wysokości węzła, obszar kliknięcia rośnie razem z półkolem (2026-12-02) */
   const side = nbS.s === 0 ? 'd' : nbS.s > 0 ? 'r' : 'l',
     free = h < 28,
-    r = free ? R : Math.min(R, 0.4 * h),
+    r = free ? R : Math.min(Math.max(R, 0.25 * h), 0.4 * h),
+    hit = Math.max(H, Math.ceil(2 * r)),
     o = free ? 4 + R - H / 2 : 0 /* środek kółka 4 px + promień od brzegu, na środku obszaru kliknięcia */,
-    [x, y] = side === 'd' ? [L + w / 2 - H / 2, T + h + o] : [side === 'r' ? L + w + o : L - H - o, cy - H / 2];
+    [x, y] = side === 'd' ? [L + w / 2 - hit / 2, T + h + o] : [side === 'r' ? L + w + o : L - hit - o, cy - hit / 2];
   if (plusEl.dataset.side !== side) plusEl.dataset.side = side;
   if (plusEl.hasAttribute('data-free') !== free) plusEl.toggleAttribute('data-free', free);
   const rs = r === R ? '' : r.toFixed(1) + 'px';
   if (plusEl.style.getPropertyValue('--r') !== rs) plusEl.style.setProperty('--r', rs);
+  const hs = hit === H ? '' : hit + 'px';
+  if (plusEl.style.getPropertyValue('--hit') !== hs) plusEl.style.setProperty('--hit', hs);
   plusEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
 }

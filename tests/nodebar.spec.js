@@ -571,8 +571,8 @@ test.describe('przycisk „+” przy węźle', () => {
       await page.evaluate(() => document.documentElement.classList.add('pt-touch'));
       await loadMap(page, d === 'right' ? MAP : withLayout(d));
       await select(page, 'a');
-      /* zwykłe powiększenie – półkole jak dotąd (promień 14 px na dotyku) */
-      await zoomTo(page, 60);
+      /* zwykłe powiększenie – półkole jak dotąd (promień 14 px na dotyku; 0,5 × 50 px < 28 px) */
+      await zoomTo(page, 50);
       let s = await plusShape(page);
       expect(s.free).toBe(false);
       expect(Math.max(s.w, s.h)).toBeCloseTo(28, 0);
@@ -601,6 +601,66 @@ test.describe('przycisk „+” przy węźle', () => {
       /* klik w kółko dodaje dziecko */
       const before = await page.evaluate(() => vis().length);
       await plus(page).click();
+      await page.keyboard.type('nowy');
+      await page.keyboard.press('Enter');
+      expect(await page.evaluate(() => vis().length)).toBe(before + 1);
+    });
+
+  for (const d of ['right', 'left', 'down'])
+    test(`układ ${d}: przy przybliżeniu półkole „+” co najmniej 50% wysokości węzła, obszar stuknięcia obejmuje półkole (2026-12-02)`, async ({
+      page,
+    }) => {
+      await page.evaluate(() => document.documentElement.classList.add('pt-touch'));
+      await loadMap(page, d === 'right' ? MAP : withLayout(d));
+      await select(page, 'a');
+      for (const hPx of [80, 200]) {
+        await zoomTo(page, hPx);
+        const s = await plusShape(page);
+        expect(s.free).toBe(false);
+        const dia = Math.max(s.w, s.h);
+        expect(dia).toBeGreaterThanOrEqual(hPx * 0.5 - 0.5);
+        expect(dia).toBeLessThanOrEqual(hPx * 0.8 + 0.5);
+        /* nadal przyklejone do brzegu węzła – z położenia w modelu (prostokąt SVG w Firefoksie
+           obejmuje obrys, który przy dużym zoomie ma kilka pikseli) */
+        const gap = await plus(page).evaluate((e, d) => {
+          const n = S().n,
+            p = /** @type {HTMLElement} */ (e.offsetParent).getBoundingClientRect(),
+            b = e.getBoundingClientRect(),
+            [L, T] = [n.x * k + tx + p.left, (n.y - n.h / 2) * k + ty + p.top];
+          return d === 'right' ? b.left - (L + n.w * k) : d === 'left' ? L - b.right : b.top - (T + n.h * k);
+        }, d);
+        expect(Math.abs(gap)).toBeLessThan(2);
+        const c = await plusBox(page);
+        /* obszar stuknięcia nie mniejszy niż 44 px i obejmuje całe widoczne półkole */
+        expect(Math.round(c.width)).toBeGreaterThanOrEqual(44);
+        expect(Math.round(c.height)).toBeGreaterThanOrEqual(44);
+        const v = await plus(page).evaluate(e => {
+          const b = e.getBoundingClientRect(),
+            s = getComputedStyle(e, '::before');
+          return {
+            b: { l: b.left, t: b.top, r: b.right, btm: b.bottom },
+            l: b.left + parseFloat(s.left),
+            t: b.top + parseFloat(s.top),
+            w: parseFloat(s.width),
+            h: parseFloat(s.height),
+          };
+        });
+        expect(v.l).toBeGreaterThanOrEqual(v.b.l - 0.5);
+        expect(v.t).toBeGreaterThanOrEqual(v.b.t - 0.5);
+        expect(v.l + v.w).toBeLessThanOrEqual(v.b.r + 0.5);
+        expect(v.t + v.h).toBeLessThanOrEqual(v.b.btm + 0.5);
+      }
+      /* stuknięcie w półkole blisko jego krawędzi (daleko od środka) dodaje dziecko */
+      const c = await plusBox(page),
+        s = await plusShape(page),
+        [px, py] =
+          d === 'right'
+            ? [c.x + s.w * 0.5, c.cy + s.h * 0.35]
+            : d === 'left'
+              ? [c.x + c.width - s.w * 0.5, c.cy + s.h * 0.35]
+              : [c.cx + s.w * 0.35, c.y + s.h * 0.5];
+      const before = await page.evaluate(() => vis().length);
+      await page.mouse.click(px, py);
       await page.keyboard.type('nowy');
       await page.keyboard.press('Enter');
       expect(await page.evaluate(() => vis().length)).toBe(before + 1);
