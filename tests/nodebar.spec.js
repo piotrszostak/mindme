@@ -605,10 +605,11 @@ test.describe('przycisk „+” przy węźle', () => {
         c = await plusBox(page);
       expect(Math.round(c.width)).toBeGreaterThanOrEqual(44);
       expect(Math.round(c.height)).toBeGreaterThanOrEqual(44);
-      /* obszar stuknięcia zaczyna się na brzegu węzła i nie wchodzi na węzeł */
-      if (d === 'right') expect(Math.abs(c.x - (n.x + n.w))).toBeLessThan(2);
-      if (d === 'left') expect(Math.abs(c.x + c.width - n.x)).toBeLessThan(2);
-      if (d === 'down') expect(Math.abs(c.y - (n.y + n.h))).toBeLessThan(2);
+      /* obszar stuknięcia zaczyna się na ramce węzła (od 2026-12-02 na jej wewnętrznej krawędzi; `box` w Firefoksie
+         obejmuje ramkę, w Chromium nie – stąd tolerancja 2,5 px) */
+      if (d === 'right') expect(Math.abs(c.x - (n.x + n.w))).toBeLessThan(2.5);
+      if (d === 'left') expect(Math.abs(c.x + c.width - n.x)).toBeLessThan(2.5);
+      if (d === 'down') expect(Math.abs(c.y - (n.y + n.h))).toBeLessThan(2.5);
       /* widoczne półkole w kolorze gałęzi, przy brzegu węzła */
       const v = await plus(page).evaluate(e => {
         const s = getComputedStyle(e, '::before'),
@@ -660,9 +661,9 @@ test.describe('przycisk „+” przy węźle', () => {
       expect(Math.max(s.w, s.h)).toBeLessThanOrEqual(30 * 0.8 + 0.5);
       let n = await box(page, 'a'),
         c = await plusBox(page);
-      if (d === 'right') expect(Math.abs(c.x - (n.x + n.w))).toBeLessThan(2);
-      if (d === 'left') expect(Math.abs(c.x + c.width - n.x)).toBeLessThan(2);
-      if (d === 'down') expect(Math.abs(c.y - (n.y + n.h))).toBeLessThan(2);
+      if (d === 'right') expect(Math.abs(c.x - (n.x + n.w))).toBeLessThan(2.5); // tolerancja jak wyżej
+      if (d === 'left') expect(Math.abs(c.x + c.width - n.x)).toBeLessThan(2.5);
+      if (d === 'down') expect(Math.abs(c.y - (n.y + n.h))).toBeLessThan(2.5);
       /* węzeł 20 px: pełne kółko w zwykłym rozmiarze, 4 px od brzegu, obszar stuknięcia 44 px */
       await zoomTo(page, 20);
       s = await plusShape(page);
@@ -698,18 +699,18 @@ test.describe('przycisk „+” przy węźle', () => {
         expect(dia).toBeGreaterThanOrEqual(hPx * 0.5 - 0.5);
         expect(dia).toBeLessThanOrEqual(hPx * 0.8 + 0.5);
         /* nadal przyklejone do brzegu węzła – z położenia w modelu (prostokąt SVG w Firefoksie
-           obejmuje obrys, który przy dużym zoomie ma kilka pikseli); od 2026-12-02 od zewnętrznej krawędzi obrysu */
+           obejmuje obrys, który przy dużym zoomie ma kilka pikseli); od 2026-12-02 od wewnętrznej krawędzi obrysu */
         const gap = await plus(page).evaluate((e, d) => {
           const n = S().n,
             half = (ST.nb / 2) * k,
             p = /** @type {HTMLElement} */ (e.offsetParent).getBoundingClientRect(),
             b = e.getBoundingClientRect(),
-            [L, T] = [n.x * k + tx + p.left - half, (n.y - n.h / 2) * k + ty + p.top - half];
+            [L, T] = [n.x * k + tx + p.left + half, (n.y - n.h / 2) * k + ty + p.top + half];
           return d === 'right'
-            ? b.left - (L + n.w * k + 2 * half)
+            ? b.left - (L + n.w * k - 2 * half)
             : d === 'left'
               ? L - b.right
-              : b.top - (T + n.h * k + 2 * half);
+              : b.top - (T + n.h * k - 2 * half);
         }, d);
         expect(Math.abs(gap)).toBeLessThan(2);
         const c = await plusBox(page);
@@ -749,7 +750,7 @@ test.describe('przycisk „+” przy węźle', () => {
     });
 
   for (const d of ['right', 'left', 'down'])
-    test(`układ ${d}: przy dużym przybliżeniu półkole „+” nie wchodzi na obrys węzła (2026-12-02)`, async ({
+    test(`układ ${d}: półkole „+” wyrasta z obrysu węzła – przykrywa go całego, bez przerwy, także przy dużym przybliżeniu (2026-12-02)`, async ({
       page,
     }) => {
       await page.evaluate(() => document.documentElement.classList.add('pt-touch'));
@@ -760,8 +761,9 @@ test.describe('przycisk „+” przy węźle', () => {
           k = kk;
           apply();
         }, kk);
-        /* odstęp od zewnętrznej krawędzi obrysu (prostokąt z modelu + połowa grubości obrysu × k) do półkola */
-        const gap = await plus(page).evaluate((e, d) => {
+        /* odstęp od zewnętrznej krawędzi obrysu (prostokąt z modelu + połowa grubości obrysu × k) do półkola
+           i grubość obrysu na ekranie */
+        const [gap, bw] = await plus(page).evaluate((e, d) => {
           const n = S().n,
             rect = /** @type {SVGRectElement} */ (document.querySelector(`.n[data-id="${n.id}"] rect:not(.si)`)),
             half = (parseFloat(getComputedStyle(rect).strokeWidth) / 2) * k,
@@ -771,10 +773,10 @@ test.describe('przycisk „+” przy węźle', () => {
             [L, T] = [n.x * k + tx + p.left - half, (n.y - n.h / 2) * k + ty + p.top - half],
             [W, H] = [n.w * k + 2 * half, n.h * k + 2 * half],
             [l, t] = [b.left + parseFloat(s.left), b.top + parseFloat(s.top)];
-          return d === 'right' ? l - (L + W) : d === 'left' ? L - (l + parseFloat(s.width)) : t - (T + H);
+          return [d === 'right' ? l - (L + W) : d === 'left' ? L - (l + parseFloat(s.width)) : t - (T + H), 2 * half];
         }, d);
-        expect(gap).toBeGreaterThanOrEqual(-0.5); // nic nie wchodzi na obrys
-        expect(gap).toBeLessThan(1.5); // i nadal przyklejone
+        expect(gap).toBeLessThanOrEqual(-bw + 0.5); // przykrywa cały obrys – bez szczeliny
+        expect(gap).toBeGreaterThan(-bw - 1.5); // ale nie wchodzi do środka węzła
       }
     });
 

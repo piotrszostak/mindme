@@ -418,13 +418,14 @@ function placeNb() {
     r = free ? R : Math.min(Math.max(R, 0.25 * h), 0.4 * h),
     hit = Math.max(H, Math.ceil(2 * r)),
     o = free ? 4 + R - H / 2 : 0 /* środek kółka 4 px + promień od brzegu, na środku obszaru kliknięcia */,
-    /* od zewnętrznej krawędzi obrysu (2026-12-02): obrys SVG leży w połowie na zewnątrz prostokąta i rośnie z k –
-       bez tego półkole przy dużym przybliżeniu zachodziło na ramkę; zaokrąglenie zawsze od węzła */
-    b = ((ST.nb || 0) / 2) * k,
+    /* obrys SVG leży w połowie na zewnątrz prostokąta i rośnie z k (2026-12-02): półkole zaczyna się na jego
+       wewnętrznej krawędzi i przykrywa go całego (ten sam kolor) – wygląda, jakby wyrastało z ramki, bez szczeliny;
+       zaokrąglenie zawsze w stronę węzła; odklejone kółko – 4 px od zewnętrznej krawędzi */
+    b = ((ST.nb || 0) / 2) * k * (free ? 1 : -1),
     [x, y] =
       side === 'd'
-        ? [Math.round(L + w / 2 - hit / 2), Math.ceil(T + h + b + o)]
-        : [side === 'r' ? Math.ceil(L + w + b + o) : Math.floor(L - b - hit - o), Math.round(cy - hit / 2)];
+        ? [Math.round(L + w / 2 - hit / 2), Math.floor(T + h + b + o)]
+        : [side === 'r' ? Math.floor(L + w + b + o) : Math.ceil(L - b - hit - o), Math.round(cy - hit / 2)];
   if (plusEl.dataset.side !== side) plusEl.dataset.side = side;
   if (plusEl.hasAttribute('data-free') !== free) plusEl.toggleAttribute('data-free', free);
   const rs = r === R ? '' : r.toFixed(1) + 'px';
