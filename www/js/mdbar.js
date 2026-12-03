@@ -8,19 +8,20 @@ const MDA = [
   { id: 'del', ic: 'delline', t: 'Usuń całą linię', k: 'Ctrl+Shift+K', l: 'Usuń', p: 6 },
   { id: 'up', ic: 'up', t: 'Przenieś linię w górę', k: 'Alt+↑', l: 'W górę', p: 4 },
   { id: 'down', ic: 'down', t: 'Przenieś linię w dół', k: 'Alt+↓', l: 'W dół', p: 5 },
-  { id: 'indent', ic: 'indent', t: 'Wsuń', k: 'Tab', l: 'Wsuń', d: '2 spacje', p: 2 },
-  { id: 'outdent', ic: 'outdent', t: 'Wysuń', k: 'Shift+Tab', l: 'Wysuń', p: 3 },
-  { id: 'paste', ic: 'paste', t: 'Wklej', k: 'Ctrl+V', l: 'Wklej', sep: true, d: 'ze schowka systemowego', p: 7 },
+  { id: 'indent', ic: 'indent', t: 'Zwiększ wcięcie', k: 'Tab', l: 'Zwiększ', d: '2 spacje', p: 2 },
+  { id: 'outdent', ic: 'outdent', t: 'Zmniejsz wcięcie', k: 'Shift+Tab', l: 'Zmniejsz', p: 3 },
+  { id: 'paste', ic: 'paste', t: 'Wklej', k: 'Ctrl+V', l: 'Wklej', sep: true, d: 'ze schowka systemowego' },
   {
     id: 'item',
     ic: 'bullets',
     t: 'Nowy punkt listy',
     k: 'Enter',
     l: 'Punkt',
-    d: 'Enter na linii listy; przycisk – „- ” przed tekstem linii (za wcięciem), na punkcie i pustej linii nowy punkt pod nią',
+    d: 'Enter na linii listy; przycisk – „- ” przed tekstem linii (za wcięciem), także w pustej linii; na punkcie usuwa „- ”',
     p: 1,
   },
   { id: 'find', ic: 'search', t: 'Szukaj w tekście', k: 'Ctrl+F', l: 'Szukaj', sep: true },
+  { id: 'undo', ic: 'undo', t: 'Cofnij', k: 'Ctrl+Z', l: 'Cofnij', p: 7, ph: true },
 ];
 /** przyciski czynności; na telefonie CSS ustawia je w kolejności `p` (--p), resztę chowa (klasa `pm`) */
 const mdButtons = () =>
@@ -29,6 +30,7 @@ const mdButtons = () =>
       (a.sep ? '<span class="sep"></span>' : '') +
       `<button type="button" data-md="${a.id}" data-tip="${a.t} (${a.k})" aria-label="${a.t}"` +
       (a.p ? ` style="--p:${a.p}"` : ' class="pm"') +
+      (a.ph ? ' class="ph" disabled' : '') +
       `>${icon(a.ic)}<span class="ml">${a.l}</span></button>`
   ).join('');
 
@@ -50,8 +52,6 @@ function mdLines(v, s, e) {
 }
 /** znak listy na początku linii: [całość, wcięcie, znak] @param {string} l */
 const listMark = l => l.match(/^(\s*)([-*+]) /);
-/** szerokość wcięcia (tab = 2 spacje, jak w `parse`) @param {string} l */
-const indW = l => (l.match(/^\s*/)?.[0] ?? '').replace(/\t/g, '  ').length;
 
 /**
  * zmiana tekstu przez czynność: zastąp [from, to) tekstem `text`, potem zaznacz [s, e) (pozycje w nowym tekście);
@@ -99,16 +99,7 @@ function mdEdit(id, v, s, e) {
     return { from: st[a], to: end(b), text, s: map(s, s < e), e: map(e, false) };
   }
   if (id === 'item') {
-    /** nowy punkt pod linią i (pod całym tekstem punktu), na jej poziomie wcięcia i z jej znakiem listy @param {number} i */
-    const below = i => {
-      const m = listMark(L[i]);
-      let k = i;
-      while (m && k + 1 < L.length && L[k + 1].trim() && !listMark(L[k + 1]) && indW(L[k + 1]) > indW(L[i])) k++;
-      const ins = '\n' + (m ? m[1] + m[2] : (L[i].match(/^\s*/)?.[0] ?? '') + '-') + ' ',
-        p = end(k) + ins.length;
-      return { from: end(k), to: end(k), text: ins, s: p, e: p };
-    };
-    /* niepusta linia bez znaku listy: „- ” po wcięciu, przed tekstem; nagłówek i znacznik zostają */
+    /* przełącznik: linia bez znaku listy dostaje „- ” po wcięciu, punkt go traci */
     const live = L.slice(a, b + 1).filter(l => l.trim());
     if (live.length) {
       /** @type {number[]} miejsca wstawienia „- ” (pozycje w starym tekście) */
@@ -116,8 +107,22 @@ function mdEdit(id, v, s, e) {
       for (let i = a; i <= b; i++)
         if (L[i].trim() && !listMark(L[i]) && !/^\s*(#|<!--)/.test(L[i]))
           at.push(st[i] + (L[i].match(/^\s*/)?.[0].length ?? 0));
-      /* jedna linia, która już jest punktem – nowy punkt pod nią; kilka punktów – bez zmian */
-      if (!at.length) return a === b && listMark(L[a]) ? below(a) : null;
+      /* same punkty (nagłówek i znacznik zostają) – znak listy znika, wcięcie i tekst zostają */
+      if (!at.length) {
+        /** @type {number[]} początki znaków listy „- ” do usunięcia (pozycje w starym tekście) */
+        const rm = [];
+        for (let i = a; i <= b; i++) {
+          const m = listMark(L[i]);
+          if (m) rm.push(st[i] + m[1].length);
+        }
+        if (!rm.length) return null;
+        /** pozycja po zmianie; kursor w usuwanym znaku – na początek tekstu @param {number} p */
+        const back = p => rm.reduce((o, q) => o - Math.max(0, Math.min(2, p - q)), p);
+        let text = '';
+        rm.reduce((o, q) => ((text += v.slice(o, q)), q + 2), st[a]);
+        text += v.slice(rm[rm.length - 1] + 2, end(b));
+        return { from: st[a], to: end(b), text, s: back(s), e: back(e) };
+      }
       /** pozycja po zmianie; kursor we wcięciu – za nowym znakiem @param {number} p @param {boolean} start */
       const map = (p, start) => {
         let o = p;
@@ -132,8 +137,9 @@ function mdEdit(id, v, s, e) {
       text += v.slice(at[at.length - 1], end(b));
       return { from: st[a], to: end(b), text, s: map(s, s < e), e: map(e, false) };
     }
-    /* pusta linia (same spacje też): nowy punkt pod nią, na poziomie jej wcięcia */
-    return below(b);
+    /* pusta linia (same spacje też): punkt w tej samej linii, za jej wcięciem */
+    const p = end(b) + 2;
+    return { from: end(b), to: end(b), text: '- ', s: p, e: p };
   }
   if (id === 'enter') {
     /* Enter na linii listy (kursor za znakiem listy): nowy punkt; na pustym punkcie – koniec listy */
@@ -169,18 +175,31 @@ function mdHistory(c) {
 }
 /** ile kroków da się ponowić w polu (przeglądarka tego nie podaje): cofnięcie +1, ponowienie −1, inna zmiana – 0 */
 let mdRedoN = 0;
-/** „Ponów” na górnym pasku w widoku .md – szare, gdy nie ma czego ponowić */
-const mdRedoSync = () => tv && ($('br').disabled = !mdRedoN);
+/** czy w polu jest co cofnąć (przeglądarka tego też nie podaje): zmiany od otwarcia widoku – zmiana i ponowienie +1,
+ * cofnięcie −1; cofnięcie do tekstu z otwarcia (`tvOrig`) – 0, bo przeglądarka łączy pisanie w jeden krok;
+ * zmiana bez kroku historii (`Event`, nie `InputEvent` – zapas `mdApply`) się nie liczy */
+let mdUndoN = 0;
+/** Cofnij / Ponów na górnym pasku w widoku .md – szare, gdy nie ma czego cofnąć / ponowić */
+const mdHistSync = () => {
+  if (!tv) return;
+  $('bu').disabled = !mdUndoN;
+  $('br').disabled = !mdRedoN;
+  const u = $('mdBar').querySelector('[data-md="undo"]');
+  if (u instanceof HTMLButtonElement) u.disabled = !mdUndoN;
+};
 $('txt').addEventListener('input', e => {
   const k = e instanceof InputEvent ? e.inputType : '';
   mdRedoN = k === 'historyUndo' ? mdRedoN + 1 : k === 'historyRedo' ? Math.max(0, mdRedoN - 1) : 0;
-  mdRedoSync();
+  if (k === 'historyUndo') mdUndoN = $('txt').value === tvOrig ? 0 : Math.max(0, mdUndoN - 1);
+  else if (k) mdUndoN++;
+  mdHistSync();
 });
 /** czynność paska na liniach z kursorem / zaznaczeniem @param {string} id */
 async function mdDo(id) {
   const t = $('txt');
   if (!tv) return;
   if (id === 'find') return mdFindOpen();
+  if (id === 'undo') return mdHistory('undo');
   if (id === 'paste') {
     let c;
     try {
@@ -516,8 +535,8 @@ function mdView() {
   else mdFindClose(false);
   vimReset();
   mdMark(null);
-  mdRedoN = 0; /* tekst wczytany od nowa – historia pola bez kroków do ponowienia */
-  mdRedoSync();
+  mdRedoN = mdUndoN = 0; /* tekst wczytany od nowa – liczymy historię pola od zera */
+  mdHistSync();
 }
 window.addEventListener('resize', () => {
   if (!tv) return;
@@ -525,7 +544,7 @@ window.addEventListener('resize', () => {
   mdMark();
 });
 
-/* ---- klawiatura telefonu (decyzja 2026-11-30): dolny pasek (#pbar, #mdBar) stoi nad nią ----
+/* ---- klawiatura telefonu (decyzja 2026-11-30): pasek widoku .md (#mdBar) stoi nad nią; pasek mapy (#pbar) od 2026-12-03 zostaje pod nią (nodebar.js, pbDropSync) ----
    Chrome i Firefox na Androidzie: `interactive-widget=resizes-content` w index.html – okno maleje razem z klawiaturą.
    Zapas dla przeglądarek, które tylko zmniejszają widoczny obszar (Safari, starsze): --kb = wysokość pod nim. */
 function kbFit() {

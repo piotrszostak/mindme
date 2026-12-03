@@ -65,6 +65,7 @@ async function toStorage(md) {
       const v = localStorage.getItem('mm.md');
       if (c === 0 && v !== null) {
         lsLast = v;
+        fhName = '';
         load(v);
         info('wczytano mapę z innej karty · Ctrl+Z przywraca twoją', false, { t: 'Przywróć moją', f: undo });
       }
@@ -87,6 +88,7 @@ window.addEventListener('storage', e => {
   const v = e.newValue;
   if (v === serialize(root)) return void (lsLast = v);
   lsLast = v;
+  fhName = '';
   load(v);
   info('wczytano mapę zmienioną w innej karcie');
 });
@@ -161,6 +163,7 @@ async function saveNew() {
         suggestedName: 'mapa.md',
         types: [{ accept: { 'text/markdown': ['.md'] } }],
       });
+      fhName = '';
       fhSkip = 0;
       fhConflict = false;
       bvtSync(); /* nazwa nowego pliku na przełączniku widoku (telefon) */
@@ -169,8 +172,10 @@ async function saveNew() {
       if (isAbort(e)) return;
     }
   }
-  dl(new Blob([serialize(root)], { type: 'text/markdown' }), 'mapa.md');
-  saveMsg('local', '✓ pobrano mapa.md');
+  fhName ||= 'mapa.md'; /* pobranie pod nazwą otwartego pliku */
+  dl(new Blob([serialize(root)], { type: 'text/markdown' }), fhName);
+  saveMsg('local', '✓ pobrano ' + fhName);
+  bvtSync();
 }
 /** forma słowa „linia” po liczbie @param {number} n @param {'linia' | 'linię'} one forma dla 1 */
 const lin = (n, one) => pl(n, one, 'linie', 'linii');
@@ -262,6 +267,7 @@ function newMap(t) {
   root = forest([mk(t || 'Nowa mapa')]);
   sel = first().id;
   fh = null;
+  fhName = '';
   fhSkip = 0;
   fhConflict = false;
   useNewLook(); /* wygląd nowych map, nie otwartej (decyzja 2026-11-28) */
@@ -269,16 +275,27 @@ function newMap(t) {
 }
 /** otwarty plik: linie spoza mapy wstrzymują zapis do niego (zob. save) @param {string} txt */
 function loadFile(txt) {
+  const t = $('txt');
+  /* widok .md: niezapisany tekst trafia najpierw do mapy (Ctrl+Z na mapie go przywróci), a pole dostaje treść pliku */
+  if (tv && t.value !== tvOrig) load(t.value);
   fhSkip = load(txt);
   dirty = false;
+  if (tv) t.value = tvOrig = serialize(root);
   if (fhSkip) info(skipInfo(fhSkip));
   return fhSkip;
 }
+/** nazwa pliku otwartego bez uchwytu (przez <input type=file>, np. Brave i Firefox na Androidzie) albo pobranego
+ * przy zapisie – tylko do pokazania na górnym pasku; zapis do niego nie trafia (pusta, gdy jest uchwyt `fh`) */
+let fhName = '';
+/** pole wyboru pliku trzymane do czasu wyboru: odłączone od strony i bez odwołania mogłoby zniknąć
+ * (sprzątanie pamięci), zanim system odda wybrany plik – wtedy `change` nie przychodzi @type {HTMLInputElement | null} */
+let pickEl = null;
 async function openFile() {
   if (window.showOpenFilePicker) {
     try {
       const [h] = await window.showOpenFilePicker({ types: [{ accept: { 'text/markdown': ['.md', '.txt'] } }] });
       fh = h;
+      fhName = '';
       fhConflict = false;
       const f = await h.getFile();
       lastMod = f.lastModified;
@@ -290,12 +307,27 @@ async function openFile() {
       fhSkip = 0;
     }
   }
-  const i = document.createElement('input');
+  pickEl?.remove();
+  const i = (pickEl = document.createElement('input'));
   i.type = 'file';
   i.accept = '.md,.txt';
+  i.hidden = true;
+  document.body.append(i);
+  const done = () => {
+    i.remove();
+    if (pickEl === i) pickEl = null;
+  };
+  i.oncancel = done;
   i.onchange = async () => {
     const file = i.files && i.files[0];
-    if (file) loadFile(await file.text());
+    done();
+    if (!file) return;
+    const txt = await file.text();
+    /* bez uchwytu: autozapis tylko w przeglądarce, nie do poprzednio otwartego pliku */
+    fh = null;
+    fhConflict = false;
+    fhName = file.name;
+    if (!loadFile(txt)) info('otwarto ' + file.name);
   };
   i.click();
 }

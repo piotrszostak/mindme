@@ -1730,6 +1730,10 @@ body:has(.plus:active) .pd circle {
     padding: var(--islPad);
     /* wyspa jak górne (2026-11-30): odsunięta od krawędzi, zaokrąglona, z cieniem */
     margin: 0 var(--barGap) var(--barGap); /* pasek gestów systemu: już w `padding-bottom` na :root */
+    /* zawsze na dole ekranu (2026-12-03): klawiatura go zakrywa, nie podnosi – miejsce w układzie zostaje, rysowany
+       niżej o wysokość klawiatury (--kb z mdbar.js, --pbDrop z nodebar.js); wystający kawałek nie przewija strony */
+    position: relative;
+    top: calc(var(--kb, 0px) + var(--pbDrop, 0px));
     background: var(--islBg);
     border: var(--islBd);
     border-radius: var(--islR);
@@ -1867,12 +1871,19 @@ body.v-md #mdFind:not([hidden]) {
 body.md-find #txt {
   padding-top: calc(var(--topH) + 52px);
 }
+/* Cofnij na pasku .md tylko na telefonie – na komputerze jest w górnym pasku */
+@media (min-width: 601px) {
+  #mdBar .ph {
+    display: none;
+  }
+}
 /* telefon: pasek na dole ekranu, przewijany w bok, ikona nad podpisem; pole szukania pod górnym paskiem */
 @media (max-width: 600px) {
   /* klawiatura: --kb (mdbar.js, kbFit) – wysokość zasłonięta pod widocznym obszarem; dolny pasek nad nią */
   body {
     box-sizing: border-box;
     padding-bottom: var(--kb, 0px);
+    overflow: hidden; /* #pbar zjeżdża pod klawiaturę poza okno – strona się przez to nie przewija */
   }
   body.v-md {
     padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px) + var(--kb, 0px));
@@ -1896,7 +1907,7 @@ body.md-find #txt {
   #mdBar.fits {
     overflow-x: auto;
   }
-  /* telefon (2026-11-30): Wsuń, Wysuń, W górę, W dół, Punkt, Usuń, Więcej; reszta w „Więcej” */
+  /* telefon (2026-12-03): Punkt, Zwiększ, Zmniejsz, W górę, W dół, Usuń, Cofnij; reszta schowana */
   #mdBar button {
     order: var(--p, 99);
     flex: 1 1 0;
