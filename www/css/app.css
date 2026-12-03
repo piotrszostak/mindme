@@ -1289,20 +1289,26 @@ svg.dnd {
   #side.drag {
     transition: none;
   }
+  /* uchwyt łatwy do złapania (uwaga użytkownika 2026-12-03): cały nagłówek co najmniej 56 px, wyraźniejsza kreska */
   #side .hh {
     position: relative;
-    padding-top: 12px;
+    min-height: 56px;
+    box-sizing: border-box;
+    padding-top: 18px;
     touch-action: none; /* przeciąganie palcem nie przewija strony */
+    /* tytuł nie do zaznaczenia: zaznaczony tekst przy następnym chwycie zaczynał systemowe przeciąganie (pointercancel) */
+    user-select: none;
+    -webkit-user-select: none;
     cursor: grab;
   }
   #side .grip {
     display: block;
     position: absolute;
-    top: 6px;
+    top: 8px;
     left: 50%;
-    width: 36px;
-    height: 4px;
-    margin-left: -18px;
+    width: 44px;
+    height: 5px;
+    margin-left: -22px;
     border-radius: 2px;
     background: var(--line);
   }

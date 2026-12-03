@@ -140,6 +140,41 @@ test('stuknięcie w nagłówek „Wygląd mapy” rozciąga panel i niczego w ni
   expect(await page.evaluate(() => JSON.stringify(ST))).toBe(st0);
 });
 
+/* uwaga użytkownika 2026-12-03: „mniejszy próg pchnięcia” – krótkie pociągnięcie palcem przeskakuje o jeden stan */
+test('„Wygląd mapy”: krótkie pociągnięcie palcem za uchwyt – cały ekran, połowa, zamknięcie', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'prawdziwy dotyk (CDP) tylko w Chromium');
+  await press(page, page.locator('#pbar [data-pb="menu"]'));
+  await press(page, page.locator('#menu [data-act="side"]'));
+  const cdp = await page.context().newCDPSession(page);
+  /* panel stoi na miejscu (wysuwanie i zmiana wysokości skończone) */
+  const still = () =>
+    expect.poll(() => page.evaluate(() => getComputedStyle($('side')).transform), { timeout: 2000 }).toBe('none');
+  const swipe = async dy => {
+    await still();
+    const g = await page.locator('#side .grip').boundingBox();
+    const x = g.x + g.width / 2,
+      y = g.y + 10;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+    for (let s = 1; s <= 4; s++)
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x, y: y + (dy * s) / 4, id: 1 }],
+      });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const side = page.locator('#side');
+  await swipe(-40);
+  await expect(side).toHaveClass(/full/);
+  await swipe(40);
+  await expect(side).toHaveClass(/open/);
+  await expect(side).not.toHaveClass(/full/);
+  await swipe(40);
+  await expect(side).not.toHaveClass(/open/);
+});
+
 test('„Więcej” na dolnym pasku: menu całe na ekranie', async ({ page }) => {
   await press(page, page.locator('#pbar [data-pb="menu"]'));
   await expect(page.locator('#menu')).toBeVisible();
