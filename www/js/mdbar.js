@@ -528,6 +528,8 @@ function mdPlace() {
 }
 /** wejście w widok .md i wyjście z niego (z `syncText`) */
 function mdView() {
+  /* wyjście z .md chowa pole #txt – koniec pisania także wtedy, gdy przeglądarka nie wyśle `focusout` (nodebar.js) */
+  if (!tv && document.body.classList.contains('v-md')) pbTypedEnd();
   document.body.classList.toggle('v-md', tv);
   /* pole szukania z kroku 3 (palette.js) – w widoku .md jego miejsce zajmuje ten pasek */
   srAvail(!tv);
