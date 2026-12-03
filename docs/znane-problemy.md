@@ -21,6 +21,23 @@ Otwarte sprawy, które nie są zadaniem w planie (`ROADMAP.md`) ani decyzją (`d
 
 - **3.3 na prawdziwych urządzeniach** (2026-11-28, testy przechodzą w Chromium i Firefoksie): Ctrl+Shift+K (usuń linię w widoku .md) w prawdziwym Firefoksie otwiera też konsolę WWW – czy strona go przechwytuje; na telefonie wysuwana klawiatura może zasłonić dolny pasek widoku .md (meta viewport bez `interactive-widget`); lupa i pole szukania na cały ekran; panel wyglądu na cały ekran; instalacja PWA z nowymi plikami (pamięć `mm-v6`).; dolny pasek telefonu (krok 6, 2026-11-29): czy w trybie edycji wysuwana klawiatura nie zasłania „Gotowe”, czy menu „Więcej” mieści się nad paskiem przy małej wysokości ekranu
 
+## Do przedyskutowania (symulowane persony na telefonie, 2026-12-03)
+
+Z `/user-roleplay`: nowicjusz, niecierpliwy zaawansowany i ostrożny senior na emulowanym Pixelu 7 (raport lokalny, poza gitem: `.roleplay/2026-12-03-telefon/report.md`). Symulacja, nie ludzie; każda zmiana działania – kartą. 1–8 potwierdzone na zrzutach, 9–10 tylko z dzienników.
+
+1. **„Cofnij” w dymku „Usunięto” cofa nie to** (błąd, zaufanie): dymek wisi po kolejnej zmianie (tu: zmiana nazwy innego węzła), jego „Cofnij” cofa ostatnią zmianę, nie usunięcie. Do wyboru: dymek znika przy następnej zmianie albo cofa właśnie usunięcie.
+2. **„Nowa mapa” zastępuje bieżącą bez pytania** – odzyskanie tylko strzałką cofania; nowa mapa mała w lewym górnym rogu. Pytanie, dymek z „Cofnij”, nowa mapa na środku?
+3. **Widok skacze, mapa wyjeżdża za brzeg wąskiego ekranu** (3 persony): korzeń za lewą krawędzią; „+” przy prawym brzegu przesuwa widok tak, że reszta mapy znika (`ensureVisible` centruje zamiast przesunąć minimalnie).
+4. **Po „Dopasuj całą mapę” napisy za małe** (3 persony), „+” duży i przycięty przy brzegu; edycja w ciemno (mapa nie przybliża się przy edycji). Dolna granica zoomu przy dopasowaniu?
+5. **Upuszczenie na środek węzła robi brata, nie dziecko** – dziecko dopiero przy prawym brzegu. Wyraźniejszy podgląd miejsca albo środek = dziecko?
+6. **„Wygląd mapy” bez „Zamknij”** – stuknięcie w mapę nie zamyka (odznacza węzeł), tylko zsunięcie uchwytu; dymek „Usunięto” zasłania suwak panelu.
+7. **Usunięcie połączenia bez „Cofnij” w dymku** (węzeł ma); „Usuń połączenia” tylko w menu po przytrzymaniu, tuż nad „Usuń gałąź”; strzałki nie da się wybrać stuknięciem; cienka i blada, linia przechodzi przez inny węzeł.
+8. **Szara linia `<!--style:{…}-->` na górze widoku .md** bez zmian w wyglądzie – „coś technicznego, czego nie powinnam ruszać”. Skąd różnica od `DEF` na telefonie? Schować w widoku?
+9. **.md na telefonie:** Enter sam wstawia „- ”, własny myślnik daje „- - …”; „Cofnij” na pasku cofa po jednej literze; po „Usuń” linii zostaje pusta linia.
+10. **Słowa i ikony dla początkujących:** „węzeł / gałąź / brat / dziecko” niejasne bez pomocy; ikony górnego paska bez podpisów; kropka zapisu niezrozumiała, dopóki się jej nie stuknie; brak „Zapisano” po zmianie (senior).
+
+Co chwalą (nie psuć): start z przykładową mapą i podpisanym paskiem; usuwanie bez pytania z dużym „Cofnij”; Enter = brat, „+” = dziecko; lupa jako paleta szukająca po węzłach; linia dopisana w .md od razu na mapie.
+
 ## Zależności
 
 - **Akcje GitHuba na Node 20:** `actions/checkout@v4` i `actions/configure-pages@v5` dają w CI ostrzeżenie o wycofywanym Node 20 (działają, GitHub uruchamia je na Node 24). Podnieść wersje, gdy oficjalny wzór `pages/static.yml` je zmieni (stan z 2026-11-26).
