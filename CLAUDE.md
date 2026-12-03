@@ -61,6 +61,7 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Druga sesja, która pisze kod, startuje we własnym worktree (`start_session` z `use_worktree: true` – worktree zakłada aplikacja; agent komendą `git worktree add` nie może, bo sandbox ma `.git/worktrees` tylko do odczytu); w tym samym katalogu tylko sesje czytające. Jej gałąź łączy po kolei sesja główna (`git merge --ff-only` albo merge), przez bramkę.
 - Otwarte błędy i rzeczy do sprawdzenia → `docs/znane-problemy.md` (w gicie); `HANDOVER.md` (lokalny) tylko na bieżącą pracę.
 - Zmiany widoczne na ekranie oglądasz w panelu podglądu (serwer `mindme`), także w rozmiarze telefonu. Dotyk, przeciąganie i płynność: `/na-telefonie`.
+- Zmianę na telefon sprawdzasz sam, zanim oddasz: `npx playwright test --project=telefon --project=telefon-firefox` (emulowany Pixel 7 i Firefox z UA Androida), nowy przepływ palcem dopisz do `tests/telefon.spec.js`, zrzuty z `test-results/` obejrzyj. Użytkownikowi zostaje tylko to, czego emulacja nie odda (klawiatura, wybór pliku, ustawienia przeglądarki) – powiedz wprost, co. Tryb nocny Brave / Chrome odtwarza flaga `--blink-settings=forceDarkModeEnabled=true`.
 - Prototypy (`/prototyp`): `www/_prototyp/<temat>/`, w podglądzie `/_prototyp/<temat>/`; katalog jest w `.gitignore` – prototypów nie commitujesz; po skończonym zadaniu (wybór wpisany do `docs/decyzje.md`, wdrożenie w commicie) usuwasz katalog prototypu bez pytania.
 
 ## Pułapki (już raz nas ugryzły)

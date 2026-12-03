@@ -1,5 +1,5 @@
 // @ts-check
-const { defineConfig } = require('@playwright/test');
+const { defineConfig, devices } = require('@playwright/test');
 const fs = require('fs'),
   path = require('path');
 // Kontener bez roota: biblioteki przeglądarek rozpakowane lokalnie z .deb (zob. tests/README.md).
@@ -37,7 +37,20 @@ module.exports = defineConfig({
   },
   webServer: { command: `npx serve www -l ${port}`, url: `http://localhost:${port}`, reuseExistingServer: true },
   projects: [
-    { name: 'chromium', use: { browserName: 'chromium' } },
+    { name: 'chromium', testIgnore: /telefon\.spec\.js/, use: { browserName: 'chromium' } },
+    // Telefon: emulowane urządzenie (dotyk, mobilny UA, gęstość pikseli) – testy przepływów palcem w telefon.spec.js
+    { name: 'telefon', testMatch: /telefon\.spec\.js/, use: { ...devices['Pixel 7'], screenshot: 'on' } },
+    // Firefox na Androidzie: Playwright nie emuluje w nim dotyku ani isMobile – tylko ekran i UA
+    {
+      name: 'telefon-firefox',
+      testMatch: /telefon\.spec\.js/,
+      use: {
+        browserName: 'firefox',
+        viewport: devices['Pixel 7'].viewport,
+        userAgent: 'Mozilla/5.0 (Android 14; Mobile; rv:146.0) Gecko/146.0 Firefox/146.0',
+        screenshot: 'on',
+      },
+    },
     // Firefox: skróty klawiszowe i paleta (m.in. Ctrl+M – „Przenieś do…”, w Firefoksie wyciszanie karty) przy włączonym „Szukaj tekstu podczas pisania” (typeaheadfind) i szybkim wyszukiwaniu „/”; dołączone kroje (w Firefoksie zamiast „Odręcznej” wychodził Noto Nastaliq Urdu)
     {
       name: 'firefox',
