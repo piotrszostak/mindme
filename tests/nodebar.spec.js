@@ -55,7 +55,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
   test('zmiana wysokości okna bez pisania (pasek adresu, podział ekranu): pasek na dole okna', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 500 });
     const b = await pb(page).boundingBox();
-    expect(b.y + b.height).toBeCloseTo(500 - 6, 0);
+    expect(b.y + b.height).toBeCloseTo(500 - 12, 0);
   });
 
   test('tryb zależy od zaznaczenia: mapa, węzeł, łączenie; w edycji paska nie ma', async ({ page }) => {
@@ -88,10 +88,14 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
   }) => {
     const b = await pb(page).boundingBox(),
       sv = await page.locator('#sv').boundingBox();
-    // wyspa jak górne: 6 px od krawędzi ekranu z każdej strony
-    expect(b.y + b.height).toBeCloseTo(page.viewportSize().height - 6, 0);
-    expect(b.x).toBeCloseTo(6, 0);
-    expect(b.width).toBeCloseTo(360 - 12, 0);
+    // wyspa jak górne: 12 px od krawędzi ekranu z każdej strony (2026-12-03)
+    expect(b.y + b.height).toBeCloseTo(page.viewportSize().height - 12, 0);
+    expect(b.x).toBeCloseTo(12, 0);
+    expect(b.width).toBeCloseTo(360 - 24, 0);
+    // górne wyspy: ten sam odstęp z góry i z boków (wcześniej 8 px z góry, 6 px z boków)
+    const tl = await page.locator('#tl').boundingBox(),
+      tr = await page.locator('#tr').boundingBox();
+    expect([tl.x, tl.y, 360 - (tr.x + tr.width), tr.y].map(Math.round)).toEqual([12, 12, 12, 12]);
     expect(sv.y + sv.height).toBeLessThanOrEqual(b.y + 1);
     expect(sv.y + sv.height).toBeGreaterThan(b.y - 2); // mapa zajmuje miejsce po pasku stanu
     await expect(page.locator('#st')).toBeHidden();

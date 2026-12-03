@@ -97,7 +97,7 @@ button:disabled {
 }
 /* górny pasek (3.2, wariant C): wyspy nad mapą – z lewej menu i historia, z prawej widoki i „Aa” */
 :root {
-  --topH: 52px; /* dolna krawędź wysp – stąd zaczynają się panele i tekst .md */
+  --topH: calc(var(--barGap) + var(--barH)); /* dolna krawędź wysp – stąd zaczynają się panele i tekst .md */
   /* wyspa – wspólny wygląd górnego i dolnego paska (2026-12-02) */
   --islBg: var(--card);
   --islBd: 1px solid var(--line);
@@ -107,7 +107,7 @@ button:disabled {
   --btnH: 36px; /* przycisk na wyspie; na dotyku 40 px */
   --btnR: 7px;
   --barH: calc(var(--btnH) + 2 * var(--islPad) + 2px); /* wysokość wyspy z ramką: 44 px, na dotyku 48 px */
-  --barGap: 6px; /* odstęp dolnego paska (telefon) od krawędzi ekranu */
+  --barGap: 12px; /* odstęp wysp (górne, dolny pasek, panele) od krawędzi ekranu – równy ze wszystkich stron (2026-12-03) */
 }
 #top {
   position: fixed;
@@ -117,7 +117,7 @@ button:disabled {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 8px;
+  padding: var(--barGap);
   pointer-events: none; /* mapa między wyspami dostaje mysz i dotyk */
   z-index: 20;
 }
@@ -618,7 +618,6 @@ svg {
     display: none;
   }
   :root {
-    --topH: 56px;
     --btnH: 40px;
   }
 }
@@ -918,9 +917,6 @@ svg.dnd {
 
 /* telefon: przełącznik widoków same ikony, bez kresek – pasek mieści się w 360 px */
 @media (max-width: 600px) {
-  #top {
-    padding: 8px 6px;
-  }
   #tr {
     gap: 6px;
   }
@@ -1413,7 +1409,7 @@ svg.dnd {
    (ten wtedy same ikony); telefon: lupa w prawej wyspie przed „Aa”, pole na cały ekran */
 #srW {
   position: absolute;
-  top: 8px;
+  top: var(--barGap);
   left: 50%;
   transform: translateX(-50%);
   width: min(460px, calc(100vw - 560px));
@@ -1638,7 +1634,7 @@ body.srch #srK {
     right: 0;
     bottom: var(--kb, 0px);
     margin: 0;
-    padding: calc(8px + env(safe-area-inset-top, 0px)) 6px var(--barGap);
+    padding: calc(var(--barGap) + env(safe-area-inset-top, 0px)) var(--barGap) var(--barGap);
     background: var(--bg);
   }
   body.srch #srBox {
@@ -1872,7 +1868,7 @@ body:has(.plus:active) .pd circle {
   align-items: center;
 }
 #mdBar {
-  top: 8px;
+  top: var(--barGap);
   gap: 1px;
   padding: 3px;
   overflow-x: auto;
@@ -1957,14 +1953,14 @@ body.md-find #txt {
     overflow: hidden; /* #pbar zjeżdża pod klawiaturę poza okno – strona się przez to nie przewija */
   }
   body.v-md {
-    padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px) + var(--kb, 0px));
+    padding-bottom: calc(var(--barH) + 2 * var(--barGap) + env(safe-area-inset-bottom, 0px) + var(--kb, 0px));
   }
   #mdBar {
     top: auto;
     /* wyspa jak górne (2026-11-30) */
-    bottom: calc(var(--kb, 0px) + 6px + env(safe-area-inset-bottom, 0px));
-    left: 6px;
-    right: 6px;
+    bottom: calc(var(--kb, 0px) + var(--barGap) + env(safe-area-inset-bottom, 0px));
+    left: var(--barGap);
+    right: var(--barGap);
     width: auto;
     max-width: none;
     height: 48px; /* jak górne wyspy */

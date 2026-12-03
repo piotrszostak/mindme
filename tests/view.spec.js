@@ -78,7 +78,7 @@ test.describe('pomoc', () => {
         p = await page.locator('#pbar').boundingBox();
       const tl = await page.locator('#tl').boundingBox();
       expect(h.y).toBeGreaterThanOrEqual(tl.y + tl.height); // pod wyspami górnego paska, nagłówek pomocy widoczny
-      expect(h.y).toBeLessThan(tl.y + tl.height + 10);
+      expect(h.y).toBeCloseTo(tl.y + tl.height + 12, 0); // odstęp jak od krawędzi ekranu (12 px, 2026-12-03)
       expect(h.y + h.height).toBeCloseTo(p.y + p.height, 0); // zasłania dolny pasek: kończy się tam, gdzie on (2026-12-02)
       expect(await page.$eval('#help .hb', e => getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(1);
       expect(await page.$eval('#help dd', e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
