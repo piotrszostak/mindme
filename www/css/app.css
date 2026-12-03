@@ -734,6 +734,41 @@ svg {
   margin: 0 0 14px;
   line-height: 1.45;
 }
+/* lista pod pytaniem (znikające linie widoku .md): numer linii wyszarzony, treść krojem pola .md, długa się zawija */
+#askl {
+  margin: -6px 0 14px;
+  padding: 6px 0;
+  list-style: none;
+  max-height: 40vh;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font:
+    13px/1.4 ui-monospace,
+    monospace;
+}
+#askl:empty {
+  display: none;
+}
+#askl li {
+  display: flex;
+  gap: 10px;
+  padding: 3px 0;
+}
+#askl .no {
+  flex: none;
+  min-width: 2.5ch;
+  text-align: right;
+  color: color-mix(in srgb, var(--fg) 55%, transparent);
+}
+#askl .tx {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#askl .no:empty + .tx {
+  color: color-mix(in srgb, var(--fg) 55%, transparent);
+}
 #askf {
   display: block;
   width: 100%;

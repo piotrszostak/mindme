@@ -166,6 +166,7 @@ const FM_RE = /^---[ \t]*$/;
 function parse(md) {
   const t = forest([]);
   t.skip = 0;
+  t.skipAt = [];
   let st = null;
   /** @type {string[]} ustawienia z pliku z niepoprawną wartością (zostaje domyślna) */
   const bad = [];
@@ -179,10 +180,16 @@ function parse(md) {
     t.fm = ls.slice(0, e + 1).join('\n');
     ls = ls.slice(e + 1);
   }
+  const off = e > 0 ? e + 1 : 0; /* numer linii w tekście = indeks + off + 1 */
+  /** linia, której mapa nie pokazuje: licznik i numer (okienko w widoku .md wymienia te linie) @param {number} i */
+  const skip = i => {
+    t.skip = (t.skip || 0) + 1;
+    t.skipAt?.push(i + off + 1);
+  };
   /** @type {MapNode | null} punkt listy, którego dalszym ciągiem może być następna linia */
   let last = null,
     lastInd = 0;
-  for (const line of ls) {
+  for (const [i, line] of ls.entries()) {
     const l = line.replace(/\t/g, '  ');
     let m;
     if (!l.trim()) {
@@ -198,7 +205,7 @@ function parse(md) {
       continue;
     }
     if (t.children.length > 1 && /^<!--(layout|style):/.test(l)) {
-      t.skip++; /* układ i styl zapisują się tylko pod pierwszym tytułem – pod inną mapą zmieniałyby cały plik */
+      skip(i); /* układ i styl zapisują się tylko pod pierwszym tytułem – pod inną mapą zmieniałyby cały plik */
       continue;
     }
     if ((m = /^<!--layout:(\w+)-->/.exec(l))) {
@@ -234,7 +241,7 @@ function parse(md) {
       /* wcięta linia tuż pod punktem: dalszy ciąg tekstu węzła (`>` to przyszłe notatki, `<!--` – znaczniki) */
       const x = l.trim();
       last.text += '\n' + (x[0] === '\\' ? x.slice(1) : x);
-    } else t.skip++; /* linia, której mapa nie pokazuje (akapit, `##`, tabela…) */
+    } else skip(i); /* linia, której mapa nie pokazuje (akapit, `##`, tabela…) */
   }
   if (!t.children.length) t.children.push(mk('Mapa'));
   if (bad.length) info('pominięto niepoprawne ustawienia z pliku: ' + [...new Set(bad)].join(', '));
