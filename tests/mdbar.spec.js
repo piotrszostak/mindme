@@ -50,20 +50,21 @@ test.describe('widok .md: pasek edycji', () => {
       'Usuń całą linię',
       'Przenieś linię w górę',
       'Przenieś linię w dół',
-      'Wsuń',
-      'Wysuń',
+      'Zwiększ wcięcie',
+      'Zmniejsz wcięcie',
       'Wklej',
       'Nowy punkt listy',
       'Szukaj w tekście',
     ];
+    const all = [...names, 'Cofnij']; /* Cofnij tylko na telefonie – na komputerze jest w górnym pasku */
     await expect(bar.locator('button:visible')).toHaveCount(names.length);
-    await expect(bar.locator('button[data-md]')).toHaveCount(names.length);
+    await expect(bar.locator('button[data-md]')).toHaveCount(all.length);
     for (const [i, b] of (await bar.locator('button[data-md]').all()).entries()) {
-      await expect(b).toHaveAttribute('aria-label', names[i]);
-      expect(await b.getAttribute('data-tip')).toMatch(new RegExp(`^${names[i]} \\(.+\\)$`));
+      await expect(b).toHaveAttribute('aria-label', all[i]);
+      expect(await b.getAttribute('data-tip')).toMatch(new RegExp(`^${all[i]} \\(.+\\)$`));
       await expect(b.locator('svg.ic')).toHaveCount(1);
     }
-    expect(await page.evaluate(() => MDA.map(a => a.t))).toEqual(names);
+    expect(await page.evaluate(() => MDA.map(a => a.t))).toEqual(all);
     await page.keyboard.press('Escape'); // pisanie → tryb vim (mdvim.js)
     await page.keyboard.press('Escape'); // tryb vim → mapa
     await expect(page.locator('#txt')).toBeHidden();
@@ -147,7 +148,7 @@ test.describe('widok .md: pasek edycji', () => {
     expect(await page.inputValue('#txt')).toBe('# R\n\n    abc\n');
   });
 
-  test('Punkt na linii, która już jest punktem: nowy punkt pod nią (pod całym tekstem), na tym samym poziomie', async ({
+  test('Punkt na linii, która już jest punktem: przełącznik – znak listy znika, wcięcie i tekst zostają', async ({
     page,
   }) => {
     const item = async (from, to) => {
@@ -155,22 +156,27 @@ test.describe('widok .md: pasek edycji', () => {
       await btn(page, 'item').click();
       expect(await state(page), JSON.stringify(from)).toBe(to);
     };
-    await item('# R\n\n- a|\n', '# R\n\n- a\n- |\n');
-    await item('  - |coś\n- b\n', '  - coś\n  - |\n- b\n');
-    await item('  * |x\n', '  * x\n  * |\n');
-    await item('  + b|\n', '  + b\n  + |\n');
-    await item('- [ ] zadanie|\n', '- [ ] zadanie\n- |\n');
-    // dalszy ciąg tekstu punktu – nowy punkt pod nim
-    await item('- a|\n  dalej\n- b\n', '- a\n  dalej\n- |\n- b\n');
-    // Ctrl+Z cofa
+    await item('# R\n\n- a|\n', '# R\n\na|\n');
+    await item('  - |coś\n- b\n', '  |coś\n- b\n');
+    await item('  * |x\n', '  |x\n');
+    await item('  + b|\n', '  b|\n');
+    await item('- [ ] zadanie|\n', '[ ] zadanie|\n');
+    // kursor w znaku listy – na początek tekstu
+    await item('  -| x\n', '  |x\n');
+    // pusty punkt – zostaje samo wcięcie
+    await item('  - |\n', '  |\n');
+    // kilka linii, wszystkie punktami: znaki znikają ze wszystkich; zaznaczenie obejmuje te same linie
+    await item('«- a\n  - b»\n', '«a\n  b»\n');
+    // drugie naciśnięcie przywraca punkt; Ctrl+Z cofa jedno naciśnięcie
+    await item('- a|\n  dalej\n- b\n', 'a|\n  dalej\n- b\n');
+    await btn(page, 'item').click();
+    expect(await state(page)).toBe('- a|\n  dalej\n- b\n');
     await page.keyboard.press('Control+z');
-    expect(await page.inputValue('#txt')).toBe('- a\n  dalej\n- b\n');
+    expect(await page.inputValue('#txt')).toBe('a\n  dalej\n- b\n');
   });
 
-  test('Punkt: nagłówek, znacznik albo kilka linii, które już są punktami – bez zmian i bez kroku cofania', async ({
-    page,
-  }) => {
-    for (const from of ['# |R\n', '<!--layout:down-->|\n', '«- a\n  - b»\n']) {
+  test('Punkt: nagłówek albo znacznik – bez zmian i bez kroku cofania', async ({ page }) => {
+    for (const from of ['# |R\n', '<!--layout:down-->|\n']) {
       await setMd(page, from);
       await page.evaluate(() => {
         window.__inputs = 0;
@@ -183,16 +189,21 @@ test.describe('widok .md: pasek edycji', () => {
     }
   });
 
-  test('Punkt w pustej linii: nowy punkt pod nią, na poziomie jej wcięcia', async ({ page }) => {
+  test('Punkt w pustej linii: punkt w tej samej linii, za jej wcięciem; drugie naciśnięcie go usuwa', async ({
+    page,
+  }) => {
     const item = async (from, to) => {
       await setMd(page, from);
       await btn(page, 'item').click();
       expect(await state(page), JSON.stringify(from)).toBe(to);
     };
-    await item('# R\n|\n- a\n', '# R\n\n- |\n- a\n');
-    await item('- a\n|\n', '- a\n\n- |\n');
-    await item('  |\n', '  \n  - |\n');
-    await item('- a\n  - b\n    |\n', '- a\n  - b\n    \n    - |\n');
+    await item('# R\n|\n- a\n', '# R\n- |\n- a\n');
+    await item('- a\n|\n', '- a\n- |\n');
+    await item('  |\n', '  - |\n');
+    await item('- a\n  - b\n    |\n', '- a\n  - b\n    - |\n');
+    await item('|', '- |');
+    await btn(page, 'item').click();
+    expect(await state(page)).toBe('|');
   });
 
   test('Punkt: ikona listy punktowanej (trzy kropki z kreską)', async ({ page }) => {
@@ -435,7 +446,7 @@ test.describe('widok .md na telefonie: przyciski', () => {
     await page.setViewportSize({ width: 375, height: 812 });
   });
 
-  test('kolejność: Punkt, Wsuń, Wysuń, W górę, W dół, Usuń, Wklej; bez „Widok”, „Więcej” i Szukaj (lupa u góry)', async ({
+  test('kolejność: Punkt, Zwiększ, Zmniejsz, W górę, W dół, Usuń, Cofnij; bez Wklej, „Widok”, „Więcej” i Szukaj', async ({
     page,
   }) => {
     const vis = await page.evaluate(() =>
@@ -444,22 +455,21 @@ test.describe('widok .md na telefonie: przyciski', () => {
         .sort((a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x)
         .map(b => b.textContent)
     );
-    expect(vis).toEqual(['Punkt', 'Wsuń', 'Wysuń', 'W górę', 'W dół', 'Usuń', 'Wklej']);
+    expect(vis).toEqual(['Punkt', 'Zwiększ', 'Zmniejsz', 'W górę', 'W dół', 'Usuń', 'Cofnij']);
+    await expect(btn(page, 'paste')).toBeHidden();
     await expect(page.locator('#mdBar')).not.toContainText('Widok');
     await expect(page.locator('#mdBar')).not.toContainText('Więcej');
     await expect(btn(page, 'find')).toBeHidden();
   });
 
-  test('Wklej na pasku: tekst ze schowka w miejscu kursora, fokus zostaje w tekście', async ({ page }) => {
+  test('Cofnij na pasku: szare bez zmian, po zmianie cofa ją, fokus zostaje w tekście', async ({ page }) => {
+    await expect(btn(page, 'undo')).toBeDisabled();
+    const before = await page.inputValue('#txt');
     await setMd(page, '# R\n\n- a|\n');
-    await page.evaluate(() =>
-      Object.defineProperty(navigator, 'clipboard', {
-        configurable: true,
-        value: { readText: () => Promise.resolve('X') },
-      })
-    );
-    await btn(page, 'paste').click();
-    await expect.poll(() => state(page)).toBe('# R\n\n- aX|\n');
+    await expect(btn(page, 'undo')).toBeEnabled();
+    await btn(page, 'undo').click();
+    await expect.poll(() => page.inputValue('#txt')).toBe(before);
+    await expect(btn(page, 'undo')).toBeDisabled();
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('txt');
   });
 });
@@ -498,12 +508,14 @@ test.describe('telefon: dolny pasek nad klawiaturą', () => {
     expect(await bottom(page, '#mdBar')).toBeCloseTo(812 - GAP, 0);
   });
 
-  test('mapa: #pbar 6 px nad dolną krawędzią widocznego obszaru, mapa nad paskiem', async ({ page }) => {
+  test('mapa: #pbar zostaje na dole ekranu pod klawiaturą (2026-12-03), mapa kończy się nad klawiaturą', async ({
+    page,
+  }) => {
     await page.keyboard.press('Escape'); // z widoku .md do mapy
     await expect(page.locator('#pbar')).toBeVisible();
     await kb(page, KB);
-    expect(await bottom(page, '#pbar')).toBeCloseTo(812 - KB - GAP, 0);
-    expect(await bottom(page, '#sv')).toBeLessThanOrEqual((await page.locator('#pbar').boundingBox()).y + 1);
+    expect(await bottom(page, '#pbar')).toBeCloseTo(812 - GAP, 0);
+    expect(await bottom(page, '#sv')).toBeLessThanOrEqual(812 - KB + 1);
   });
 
   test('powiększenie palcami (scale > 1) to nie klawiatura – pasek zostaje na dole', async ({ page }) => {
@@ -519,7 +531,8 @@ test.describe('telefon: dolny pasek nad klawiaturą', () => {
     await page.evaluate(() => visualViewport.dispatchEvent(new Event('resize')));
     expect(await bottom(page, '#mdBar')).toBeCloseTo(400 - GAP, 0);
     await page.keyboard.press('Escape');
-    expect(await bottom(page, '#pbar')).toBeCloseTo(400 - GAP, 0);
+    /* okno zmalało przy pisaniu w #txt = klawiatura: pasek mapy zostaje na dole ekranu, pod nią (2026-12-03) */
+    expect(await bottom(page, '#pbar')).toBeCloseTo(812 - GAP, 0);
   });
 
   test('meta viewport: interactive-widget=resizes-content', async ({ page }) => {
@@ -594,6 +607,52 @@ test.describe('widok .md: Cofnij i Ponów na górnym pasku', () => {
     await expect(page.locator('#txt')).toBeHidden();
     await page.click('#bt');
     await expect(br).toBeDisabled();
+  });
+
+  test('Cofnij szare, gdy w tekście nie ma czego cofnąć: po zmianie włączone, po cofnięciu do początku znów szare', async ({
+    page,
+  }) => {
+    const bu = page.locator('#bu');
+    await expect(bu).toBeDisabled(); /* zaraz po wejściu w widok .md */
+    await page.evaluate(() => $('txt').setSelectionRange(0, 0));
+    await page.keyboard.insertText('x');
+    await expect(bu).toBeEnabled();
+    await page.keyboard.insertText('y');
+    await page.click('#bu');
+    await expect(bu).toBeEnabled(); /* zostało „x” */
+    await page.click('#bu');
+    expect(await page.inputValue('#txt')).toBe(await page.evaluate(() => tvOrig));
+    await expect(bu).toBeDisabled();
+    /* ponowienie to znów zmiana do cofnięcia */
+    await page.click('#br');
+    await expect(bu).toBeEnabled();
+    await page.keyboard.press('Control+z');
+    await expect(bu).toBeDisabled();
+    /* pisanie znak po znaku (Chromium – krok na znak, Firefox łączy w jeden): włączone, dopóki tekst nie wróci
+       do tego z otwarcia; potem szare */
+    await page.keyboard.type('abc');
+    const orig = await page.evaluate(() => tvOrig);
+    for (let i = 0; i < 3 && (await page.inputValue('#txt')) !== orig; i++) {
+      await expect(bu).toBeEnabled();
+      await page.keyboard.press('Control+z');
+    }
+    expect(await page.inputValue('#txt')).toBe(orig);
+    await expect(bu).toBeDisabled();
+    /* tekst z otwarcia po cofnięciu = koniec historii, nawet gdy licznik naliczył więcej kroków
+       (przeglądarka na telefonie łączy pisanie w jeden krok) */
+    await page.keyboard.insertText('q');
+    await page.evaluate(() => (mdUndoN = 5));
+    await page.keyboard.press('Control+z');
+    await expect(bu).toBeDisabled();
+    /* czynność paska też włącza */
+    await btn(page, 'del').click();
+    await expect(bu).toBeEnabled();
+    /* powrót do mapy i ponowne wejście – od zera */
+    await page.evaluate(() => ($('txt').value = tvOrig)); /* bez pytania o utratę zmian */
+    await page.click('#bv');
+    await expect(page.locator('#txt')).toBeHidden();
+    await page.click('#bt');
+    await expect(bu).toBeDisabled();
   });
 
   test('przyciski cofają i ponawiają wpisany tekst, fokus zostaje w polu', async ({ page }) => {

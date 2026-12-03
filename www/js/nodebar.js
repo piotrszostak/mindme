@@ -231,9 +231,11 @@ $('pbar').addEventListener('click', e => {
   if (id === 'cancel') return pickEnd(0);
   actOf(id).f?.();
 });
-/** nazwa pliku na górnym pasku telefonu: otwarty plik, bez pliku tytuł pierwszego korzenia z „.md”, pusta mapa – „.md” */
+/** nazwa pliku na górnym pasku telefonu: otwarty plik (z uchwytem albo wczytany / pobrany bez niego – `fhName`),
+ * bez pliku tytuł pierwszego korzenia z „.md”, pusta mapa – „.md” */
 function bvtName() {
   if (fh && fh.name) return fh.name;
+  if (fhName) return fhName;
   const t = (root.children[0]?.text || '').trim();
   return t ? t + '.md' : '.md';
 }
@@ -318,10 +320,34 @@ function toastPlace() {
   if (!e.classList.contains('on')) return void (toastRaf = 0);
   const bar = [$('pbar'), $('mdBar')].find(b => b.getClientRects().length),
     v = window.visualViewport,
-    y = bar ? bar.getBoundingClientRect().top : v ? v.offsetTop + v.height : innerHeight;
+    low = v ? v.offsetTop + v.height : innerHeight,
+    /* #pbar pod klawiaturą (pbDropSync) – dymek nad klawiaturą */
+    y = bar ? Math.min(bar.getBoundingClientRect().top, low) : low;
   e.style.setProperty('--toastAt', y + 'px');
   toastRaf = requestAnimationFrame(toastPlace);
 }
+
+/* ---- telefon (decyzja 2026-12-03): dolny pasek mapy zawsze na dole ekranu, klawiatura go zakrywa ----
+   `interactive-widget=resizes-content` (index.html, potrzebne widokowi .md i mapie w edycji) zmniejsza okno razem
+   z klawiaturą; `--pbDrop` = o ile okno jest niższe od pełnej wysokości – o tyle #pbar zjeżdża (app.css).
+   Pełna wysokość: z fokusem w polu tekstowym i chwilę po nim tylko rośnie (klawiatura chowa się po końcu edycji,
+   a okno rośnie dopiero potem – pasek nie staje wtedy na środku ekranu); bez pola – bieżąca (pasek adresu,
+   podział ekranu); nowa szerokość (obrót) – od nowa. */
+const pbFull = { h: innerHeight, w: innerWidth, typedAt: -Infinity };
+/** fokus w polu, które otwiera klawiaturę ekranową @param {Element | null} a */
+const pbTyping = a =>
+  !!a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT' || /** @type {HTMLElement} */ (a).isContentEditable);
+function pbDropSync() {
+  const typing = pbTyping(document.activeElement) || performance.now() - pbFull.typedAt < 1500;
+  pbFull.h = innerWidth !== pbFull.w || !typing ? innerHeight : Math.max(pbFull.h, innerHeight);
+  pbFull.w = innerWidth;
+  document.documentElement.style.setProperty('--pbDrop', pbFull.h - innerHeight + 'px');
+}
+document.addEventListener('focusout', e => {
+  if (pbTyping(/** @type {Element} */ (e.target))) pbFull.typedAt = performance.now();
+});
+window.addEventListener('resize', pbDropSync);
+pbDropSync();
 
 /**
  * Przełącznik na górnym pasku (2026-11-29): „Zwiń wszystko”, gdy widać rozwinięty węzeł poniżej korzeni (to zwija `foldAll`),
@@ -351,9 +377,9 @@ function bzSync() {
   b.setAttribute('aria-label', b.dataset.tip);
 }
 /** Cofnij / Ponów na górnej wyspie: na mapie szare, gdy historia pusta; w widoku .md cofają tekst
- * (Cofnij zawsze dostępne, Ponów – według licznika `mdRedoN` z mdbar.js) */
+ * (według liczników `mdUndoN` / `mdRedoN` z mdbar.js) */
 function histSync() {
-  $('bu').disabled = !tv && !undoS.length;
+  $('bu').disabled = tv ? !mdUndoN : !undoS.length;
   $('br').disabled = tv ? !mdRedoN : !redoS.length;
 }
 /** „Więcej” → Mapa: „Rozwiń wszystko”, gdy choć jeden węzeł (także ukryty) jest zwinięty, inaczej „Zwiń wszystko”;

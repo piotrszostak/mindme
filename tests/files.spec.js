@@ -307,3 +307,78 @@ test('pamięć przeglądarki pełna: ostrzeżenie zamiast „zapisano lokalnie�
   await editFirst(page, 'b');
   await expect(page.locator('#save')).toHaveText('⚠ nie zapisano w przeglądarce – zapisz plik (Ctrl+S)');
 });
+
+/* Przeglądarka bez File System Access API (Brave i Firefox na Androidzie): plik wybiera się przez <input type=file>,
+   bez uchwytu – aplikacja nie widzi pliku na dysku, tylko jego treść z chwili wyboru. */
+test.describe('otwieranie pliku bez okna wyboru pliku (input)', () => {
+  const V1 = '# Zakupy\n\n- mleko\n- chleb\n';
+  const V2 = '# Zakupy\n\n- mleko\n- masło\n  - extra\n'; /* „chleb” usunięty, dodane „masło” i „extra” */
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      delete window.showOpenFilePicker;
+      delete window.showSaveFilePicker;
+    });
+    await open(page);
+  });
+  /** otwórz plik `name` z treścią `md` przez <input type=file> (jak ☰ → Otwórz) */
+  const pick = async (page, name, md) => {
+    const fc = page.waitForEvent('filechooser');
+    await page.evaluate(() => void openFile());
+    await (await fc).setFiles({ name, mimeType: 'text/markdown', buffer: Buffer.from(md) });
+  };
+
+  test('ponowne otwarcie pliku zmienionego w innym programie pokazuje nową treść, także po przeładowaniu', async ({
+    page,
+  }) => {
+    await pick(page, 'zakupy.md', V1);
+    await expect.poll(() => mapTexts(page)).toEqual(['Zakupy', 'mleko', 'chleb']);
+    await expect(page.locator('#save')).toHaveText('✓ zapisano lokalnie');
+    await editFirst(page, 'mleko 2%'); /* zmiana na mapie, potem plik zmieniony gdzie indziej */
+    await pick(page, 'zakupy.md', V2);
+    await expect.poll(() => mapTexts(page)).toEqual(['Zakupy', 'mleko', 'masło', 'extra']);
+    await expect(page.locator('#save')).toHaveText('✓ zapisano lokalnie');
+    await expect(ask(page)).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem('mm.md'))).toBe(V2);
+    await page.reload();
+    await expect(page.locator('#info')).toContainText('round-trip OK');
+    expect(await mapTexts(page)).toEqual(['Zakupy', 'mleko', 'masło', 'extra']);
+  });
+
+  test('otwarcie w widoku .md pokazuje treść pliku w polu tekstowym', async ({ page }) => {
+    await pick(page, 'zakupy.md', V1);
+    await expect.poll(() => mapTexts(page)).toEqual(['Zakupy', 'mleko', 'chleb']);
+    await page.evaluate(() => toggleText());
+    await pick(page, 'zakupy.md', V2);
+    await expect.poll(() => page.locator('#txt').inputValue()).toBe(V2);
+    await page.evaluate(() => toggleText());
+    expect(await mapTexts(page)).toEqual(['Zakupy', 'mleko', 'masło', 'extra']);
+  });
+
+  test('górny pasek pokazuje nazwę wczytanego pliku; nowa mapa ją zdejmuje', async ({ page }) => {
+    await pick(page, 'zakupy.md', V1);
+    await expect(page.locator('#fnT')).toHaveText('zakupy.md');
+    await editFirst(page, 'mleko 2%');
+    await expect(page.locator('#fnT')).toHaveText('zakupy.md');
+    await pick(page, 'lista.md', '# Inna\n');
+    await expect(page.locator('#fnT')).toHaveText('lista.md');
+    const dl = page.waitForEvent('download');
+    await page.evaluate(() => save()); /* bez okna zapisu: pobranie pod nazwą otwartego pliku */
+    expect((await dl).suggestedFilename()).toBe('lista.md');
+    await page.evaluate(() => newMap('Szkic'));
+    await expect(page.locator('#fnT')).toHaveText('Szkic.md');
+    await page.evaluate(() => save());
+    await expect(page.locator('#fnT')).toHaveText('mapa.md');
+  });
+
+  test('pole wyboru pliku czeka w stronie do wyboru (inaczej telefon może je sprzątnąć i wybór przepada)', async ({
+    page,
+  }) => {
+    const fc = page.waitForEvent('filechooser');
+    await page.evaluate(() => void openFile());
+    await fc;
+    expect(await page.evaluate(() => document.querySelectorAll('body > input[type=file]').length)).toBe(1);
+    await (await fc).setFiles({ name: 'a.md', mimeType: 'text/markdown', buffer: Buffer.from('# A\n') });
+    await expect.poll(() => mapTexts(page)).toEqual(['A']);
+    expect(await page.evaluate(() => document.querySelectorAll('body > input[type=file]').length)).toBe(0);
+  });
+});

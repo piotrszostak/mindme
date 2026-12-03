@@ -29,6 +29,35 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     for (const id of ['bf', 'bz', 'bp']) await expect(page.locator('#' + id)).toBeVisible();
   });
 
+  /* 2026-12-03: klawiatura zakrywa pasek, nie podnosi go; resizes-content – okno maleje razem z klawiaturą */
+  test('klawiatura (okno maleje): pasek zostaje na dole ekranu, także zanim klawiatura się schowa', async ({
+    page,
+  }) => {
+    const bottom = async () => {
+      const b = await pb(page).boundingBox();
+      return b.y + b.height;
+    };
+    const y0 = await bottom();
+    await select(page, 'Dwa');
+    await page.evaluate(() => startEdit(sel));
+    await page.setViewportSize({ width: 360, height: 400 }); // klawiatura wysunięta
+    await expect(pb(page)).toBeHidden(); // w edycji sama klawiatura
+    const ed = await page.locator('#ed').boundingBox();
+    expect(ed.y + ed.height).toBeLessThanOrEqual(400); // węzeł w edycji nad klawiaturą
+    await page.keyboard.press('Escape'); // koniec edycji – okno jeszcze nie urosło
+    await expect(pb(page)).toBeVisible(); // pod klawiaturą, nie na środku ekranu
+    await expect.poll(bottom).toBeCloseTo(y0, 0);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await page.setViewportSize({ width: 360, height: 740 }); // klawiatura schowana
+    await expect.poll(bottom).toBeCloseTo(y0, 0);
+  });
+
+  test('zmiana wysokości okna bez pisania (pasek adresu, podział ekranu): pasek na dole okna', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 500 });
+    const b = await pb(page).boundingBox();
+    expect(b.y + b.height).toBeCloseTo(500 - 6, 0);
+  });
+
   test('tryb zależy od zaznaczenia: mapa, węzeł, łączenie; w edycji paska nie ma', async ({ page }) => {
     await expect(page.locator('#views')).toBeHidden();
     await page.evaluate(() => deselect());
@@ -238,9 +267,9 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await expect(br).toBeDisabled();
     await page.keyboard.press('Control+z'); // klawisz też odświeża
     await expect(bu).toBeDisabled();
-    // w widoku .md przyciski cofają tekst: Cofnij aktywne, Ponów szare, dopóki nic nie cofnięto (licznik – mdbar.spec.js)
+    // w widoku .md przyciski cofają tekst: oba szare, dopóki nic nie zmieniono (liczniki – mdbar.spec.js)
     await page.locator('#bvt').click();
-    await expect(bu).toBeEnabled();
+    await expect(bu).toBeDisabled();
     await expect(br).toBeDisabled();
     await page.locator('#bvt').click();
     await expect(br).toBeEnabled();
@@ -1044,11 +1073,25 @@ test.describe('dymek nad dolnym paskiem', () => {
     await expectAbove(page, '#pbar');
   });
 
-  test('klawiatura (--kb): dymek idzie w górę razem z paskiem, także gdy już jest widoczny', async ({ page }) => {
+  test('klawiatura (--kb): pasek zostaje na dole, dymek idzie nad klawiaturę, także gdy już jest widoczny', async ({
+    page,
+  }) => {
     await show(page);
     await expectAbove(page, '#pbar');
-    await page.evaluate(() => document.documentElement.style.setProperty('--kb', '280px'));
-    await expectAbove(page, '#pbar');
+    const pbY = (await r(page, '#pbar')).y;
+    /* widoczny obszar maleje o 280 px (przeglądarka bez resizes-content), mdbar.js ustawia --kb */
+    await page.evaluate(() => {
+      const v = Object.assign(new EventTarget(), { height: innerHeight - 280, offsetTop: 0, scale: 1 });
+      Object.defineProperty(window, 'visualViewport', { get: () => v, configurable: true });
+      document.documentElement.style.setProperty('--kb', '280px');
+    });
+    expect((await r(page, '#pbar')).y).toBeCloseTo(pbY, 0);
+    await expect
+      .poll(async () => {
+        const t = await r(page, '#toast');
+        return Math.round(740 - 280 - (t.y + t.height));
+      })
+      .toBe(10);
   });
 
   test('widok .md: nad paskiem edycji linii', async ({ page }) => {
