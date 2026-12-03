@@ -1,6 +1,9 @@
 :root {
   /* Chromium na Androidzie (Chrome, Brave) rysuje przy stuknięciu własny prostokątny błysk – podświetlenie robi `:active` z zaokrągleniem */
   -webkit-tap-highlight-color: transparent;
+  /* aplikacja ma własny ciemny motyw: „Tryb nocny” Brave / Chrome (Auto Dark Mode) nie może przemalować jasnego
+     (2026-12-03, test nocny.spec.js); `only light` wyłącza przyciemnianie, ciemny motyw – `dark` niżej */
+  color-scheme: only light;
   --bg: #fafaf7;
   --fg: #222;
   --card: #fff;
@@ -13,6 +16,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
+    color-scheme: only dark;
     --bg: #1b1c1f;
     --fg: #e8e8e8;
     --card: #2a2c31;
@@ -22,6 +26,7 @@
   }
 }
 :root[data-theme='dark'] {
+  color-scheme: only dark;
   --bg: #1b1c1f;
   --fg: #e8e8e8;
   --card: #2a2c31;

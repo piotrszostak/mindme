@@ -17,6 +17,7 @@ Jeden plik = jeden obszar (szukaj testów po nazwie pliku, nie czytaj wszystkich
 | `menu.spec.js`                                                        | menu podręczne, kopiuj/wytnij/wklej/usuń                                                                                              |
 | `nodebar.spec.js`                                                     | „+” (klik i przeciąganie), dolny pasek telefonu, także w **Firefoksie**                                                               |
 | `telefon.spec.js` (zestawy `telefon`, `telefon-firefox`)              | emulowany telefon (Pixel 7: dotyk, mobilny UA): przepływy palcem, nic nie wystaje poza ekran; zrzut z każdego testu w `test-results/` |
+| `nocny.spec.js`                                                       | „Tryb nocny” Brave / Chrome (flaga `forceDarkModeEnabled`): ekran z nim = ekran bez niego, oba motywy                                 |
 | `relation.spec.js`                                                    | relacje (7.2): rysowanie, „Połącz” i „Usuń połączenia”                                                                                |
 | `selection.spec.js`                                                   | odznaczanie, praca bez zaznaczenia                                                                                                    |
 | `edit.spec.js`                                                        | edycja w węźle                                                                                                                        |
