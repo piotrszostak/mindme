@@ -375,6 +375,25 @@ test.describe('panel „Wygląd mapy”', () => {
       await openSide(page); // znowu do połowy
       await expect(page.locator('#side')).not.toHaveClass(/full/);
     });
+
+    /* uwaga użytkownika z telefonu 2026-12-03: „mniejszy próg pchnięcia” – krótki ruch przeskakuje o jeden stan */
+    test('krótkie pociągnięcie (35 px): połowa → cały ekran → połowa → zamknięcie', async ({ page }) => {
+      await openSide(page);
+      await dragHead(page, -35);
+      await expect(page.locator('#side')).toHaveClass(/full/);
+      await dragHead(page, 35);
+      await expect(page.locator('#side')).toHaveClass(/open/);
+      await expect(page.locator('#side')).not.toHaveClass(/full/);
+      await dragHead(page, 35);
+      await expect(page.locator('#side')).not.toHaveClass(/open/);
+    });
+
+    /* „trochę niewygodnie złapać”: nagłówek (obszar chwytania) co najmniej 56 px wysokości, kreska widoczna */
+    test('uchwyt łatwy do złapania: nagłówek ≥ 56 px, kreska ≥ 40 px', async ({ page }) => {
+      await openSide(page);
+      expect((await page.locator('#side .hh').boundingBox()).height).toBeGreaterThanOrEqual(56);
+      expect((await page.locator('#side .grip').boundingBox()).width).toBeGreaterThanOrEqual(40);
+    });
   });
 });
 

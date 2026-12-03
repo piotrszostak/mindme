@@ -339,23 +339,34 @@ function sideDrag() {
       half = innerHeight * 0.5;
     hh.setPointerCapture(ev.pointerId);
     s.classList.add('drag');
+    let y = y0;
     hh.onpointermove = e => {
-      const dy = e.clientY - y0;
+      y = e.clientY;
+      const dy = y - y0;
       if (Math.abs(dy) > 6) moved = true;
       if (moved) s.style.height = Math.max(80, Math.min(max, h0 - dy)) + 'px';
     };
     hh.onpointerup = hh.onpointercancel = e => {
       hh.onpointermove = hh.onpointerup = hh.onpointercancel = null;
       s.classList.remove('drag');
-      const h = h0 - (e.clientY - y0);
+      /* `pointercancel` ma clientY = 0 – liczy się ostatnie położenie palca */
+      if (e.type === 'pointerup') y = e.clientY;
+      const dy = y - y0,
+        h = h0 - dy,
+        full = s.classList.contains('full'),
+        /* krótki ruch (od 30 px) przeskakuje o jeden stan (uwaga użytkownika 2026-12-03: „mniejszy próg pchnięcia”):
+           połowa ↑ cały ekran, cały ekran ↓ połowa, połowa ↓ zamknięcie; z całego ekranu daleko w dół – też zamknięcie */
+        STEP = 30,
+        close = moved && (full ? h < half * 0.6 : dy > STEP);
       /* zamknięcie: zjeżdża z wysokością, do której go ściągnięto; wysokość z CSS wraca po animacji */
-      if (moved && h < half * 0.6) {
+      if (close) {
         toggleSide();
         return void setTimeout(() => s.classList.contains('open') || (s.style.height = ''), 300);
       }
       s.style.height = '';
       if (!moved) return; /* stuknięcie – obsłuży `click` */
-      s.classList.toggle('full', h > (half + max) / 2);
+      if (dy < -STEP) s.classList.add('full');
+      else if (dy > STEP) s.classList.remove('full');
       ensureVisible();
       apply();
     };
