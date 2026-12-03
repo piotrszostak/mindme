@@ -168,6 +168,25 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     expect(await page.evaluate(() => serialize(root))).toBe(before);
   });
 
+  /* wąskie okno komputera (Brave pod http://10.0.0.x – bez schowka): „Wklej” myszą pokazywało pusty dymek,
+     bo `toastText` wycinał jedyne zdanie z „Ctrl+V” (2026-12-03) */
+  test('Wklej myszą bez dostępu do schowka i bez gałęzi – dymek mówi, co zrobić (nie jest pusty)', async ({ page }) => {
+    await page.evaluate(() => {
+      navigator.clipboard.read = navigator.clipboard.readText = () => Promise.reject(new Error('brak'));
+      yank = null;
+      deselect();
+      render();
+    });
+    await pbBtn(page, 'paste').click();
+    await expect(page.locator('#toast')).toBeVisible();
+    await expect(page.locator('#toast')).toContainText('schowka');
+  });
+
+  test('pusty po wycięciu skrótów tekst dymka – zostaje cały, dymek nigdy nie jest pusty', async ({ page }) => {
+    expect(await page.evaluate(() => toastText('wklej przez Ctrl+V'))).toBe('Wklej przez Ctrl+V');
+    expect(await page.evaluate(() => toastText('Zapisano · Ctrl+S zapisuje'))).toBe('Zapisano');
+  });
+
   test('Dodaj i Wklej – menu brat / dziecko (bez zaznaczenia od razu nowy korzeń); Więcej → Mapa: Układ, Dopasuj, Zwiń / Rozwiń wszystko, Wygląd', async ({
     page,
   }) => {
