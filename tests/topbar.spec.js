@@ -88,7 +88,7 @@ test.describe('górny pasek', () => {
     await page.click('#bt');
     await expect(page.locator('#side')).not.toHaveClass(/open/);
     await page.keyboard.press('Escape'); // pisanie → tryb vim (mdvim.js)
-    await page.keyboard.press('Escape'); // tryb vim → mapa
+    await page.click('#bv'); // tryb vim → mapa (przycisk „Mapa”)
     await expect(page.locator('#txt')).toBeHidden();
     await expect(page.locator('#side')).toHaveClass(/open/);
     await expect(page.locator('#bp')).toHaveClass(/on/);
@@ -373,7 +373,7 @@ test.describe('widok Markdown: linie, których mapa nie pokaże', () => {
     const before = await page.evaluate(() => ({ sel, u: undoS.length }));
     await page.click('#bt');
     await page.keyboard.press('Escape'); // pisanie → tryb vim (mdvim.js)
-    await page.keyboard.press('Escape'); // tryb vim → mapa
+    await page.click('#bv'); // tryb vim → mapa (przycisk „Mapa”)
     await expect(page.locator('#txt')).toBeHidden();
     expect(await page.evaluate(() => ({ sel, u: undoS.length }))).toEqual(before);
   });
@@ -383,15 +383,16 @@ test.describe('widok Markdown: linie, których mapa nie pokaże', () => {
     const md = '# T\n\nAkapit.\n\n- a\n';
     await page.fill('#txt', md);
     await page.keyboard.press('Escape'); // pisanie → tryb vim (mdvim.js)
-    await page.keyboard.press('Escape'); // tryb vim → mapa
+    await page.click('#bv'); // tryb vim → mapa (przycisk „Mapa”)
     await expect(ask(page)).toContainText('Linie, których mapa nie pokaże (1), znikną.');
     await expect(ask(page).locator('button')).toHaveText(['Wróć do tekstu', 'Zamknij mimo to']);
     await page.keyboard.press('Enter');
     await expect(ask(page)).toBeHidden();
     await expect(page.locator('#txt')).toBeVisible();
     expect(await page.inputValue('#txt')).toBe(md);
-    await expect(page.locator('#mode')).toHaveText('TEKST · VIM'); // po „Wróć do tekstu” dalej vim – jeden Esc
-    await page.keyboard.press('Escape');
+    await expect(page.locator('#mode')).toHaveText('TEKST · VIM'); // po „Wróć do tekstu” dalej vim
+    await page.keyboard.type(':q');
+    await page.keyboard.press('Enter');
     await ask(page).getByRole('button', { name: 'Zamknij mimo to' }).click();
     await expect(page.locator('#txt')).toBeHidden();
     expect(await page.evaluate(() => vis().map(n => n.text))).toEqual(['T', 'a']);

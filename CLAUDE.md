@@ -32,7 +32,7 @@ Pliki zostają `.js` (bez budowania); typy w JSDoc, wspólne interfejsy w `types
 | keys.js                       | `normal(ev)` – wszystkie skróty; `exec`/`cmdFind` (komendy „:”), `search`, `jump` (szukanie „/” jak vim, Ctrl+F jak przeglądarka)                         |
 | files.js / help.js / side.js  | pliki i autozapis (`autosave`, `toStorage`, `diskAsk`, `reloadIfChanged`, stan zapisu `saveK`), widok Markdown, tryb jasny / ciemny (`toggleTheme`), tło w kropki (`toggleDots`) / `HELP` / panel „Wygląd mapy”, `PAL0`, `cleanStyle` |
 | mdbar.js                      | widok .md: pasek edycji linii (`MDA` – jedna tabela czynności, `mdEdit` – zmiana tekstu, `mdApply` przez `execCommand`, więc Ctrl+Z cofa), szukanie w tekście (`#mdFind`, wyróżnienie `#mdHl`) |
-| mdvim.js                      | widok .md: tryb vim w polu `#txt` (komputer; Esc → vim, drugi Esc → mapa); stan `vm`, schowek `vReg`, zmiany tekstu przez `mdApply` |
+| mdvim.js                      | widok .md: tryb vim w polu `#txt` (komputer; Esc → vim, do mapy `:q` albo przycisk „Mapa” – drugi Esc nie; Tab / Shift+Tab – wcięcie przez `mdEdit`); stan `vm`, schowek `vReg`, zmiany tekstu przez `mdApply` |
 | actions.js / palette.js       | `ACT` – jedna tabela czynności (nazwa, skróty, komenda „:”, dostępność) dla pomocy, menu i palety / paleta komend (`openPal`), ostatnio użyte `mm.cmd`    |
 | whichkey.js                   | dymek podpowiedzi (`#wk`): po prefiksie vim albo liczniku i 400 ms – dalsze klawisze z `ACT` (`v`, `cnt`); tylko patrzy na klawisze, obsługuje je `normal()` |
 | nodebar.js                    | telefon: dolny pasek (`PB_BAR`, `pbSync`, menu Dodaj / Wklej / Układ), „+” przy węźle, nazwa pliku i kropka zapisu (`bvtSync`, czyta `saveK`), dymek `toast` |
