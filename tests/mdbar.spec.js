@@ -423,10 +423,10 @@ test.describe('widok .md: miejsce paska', () => {
     await page.setViewportSize({ width: 375, height: 740 });
     const bar = await rect(page, '#mdBar'),
       txt = await rect(page, '#txt');
-    // wyspa jak górne: 6 px od krawędzi ekranu
-    expect(bar.y + bar.height).toBeCloseTo(740 - 6, 0);
-    expect(bar.x).toBeCloseTo(6, 0);
-    expect(bar.width).toBeCloseTo(375 - 12, 0);
+    // wyspa jak górne: 12 px od krawędzi ekranu (2026-12-03)
+    expect(bar.y + bar.height).toBeCloseTo(740 - 12, 0);
+    expect(bar.x).toBeCloseTo(12, 0);
+    expect(bar.width).toBeCloseTo(375 - 24, 0);
     expect(txt.y + txt.height).toBeLessThanOrEqual(bar.y + 1);
     await expect(page.locator('#st')).toBeHidden();
     // wszystkie przyciski telefonu mieszczą się bez przewijania
@@ -477,7 +477,7 @@ test.describe('widok .md na telefonie: przyciski', () => {
 /* klawiatura telefonu: widoczny obszar maleje (visualViewport) albo całe okno (interactive-widget=resizes-content) */
 test.describe('telefon: dolny pasek nad klawiaturą', () => {
   const KB = 812 - 330,
-    GAP = 6; /* pasek – wyspa 6 px nad dolną krawędzią widocznego obszaru */
+    GAP = 12; /* pasek – wyspa 12 px nad dolną krawędzią widocznego obszaru (2026-12-03, wcześniej 6) */
   test.beforeEach(async ({ page }) => {
     // udawany visualViewport – przeglądarka bez resizes-content (np. Safari): klawiatura zmniejsza tylko widoczny obszar
     await page.addInitScript(() => {
@@ -500,7 +500,7 @@ test.describe('telefon: dolny pasek nad klawiaturą', () => {
     return r.y + r.height;
   };
 
-  test('widok .md: #mdBar 6 px nad dolną krawędzią widocznego obszaru, tekst nad paskiem', async ({ page }) => {
+  test('widok .md: #mdBar 12 px nad dolną krawędzią widocznego obszaru, tekst nad paskiem', async ({ page }) => {
     await kb(page, KB);
     expect(await bottom(page, '#mdBar')).toBeCloseTo(812 - KB - GAP, 0);
     expect(await bottom(page, '#txt')).toBeLessThanOrEqual((await page.locator('#mdBar').boundingBox()).y + 1);
