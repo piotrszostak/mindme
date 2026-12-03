@@ -445,5 +445,34 @@ test.describe('tło w kropki', () => {
       await page.evaluate(() => ((tx = -10), apply()));
       expect((await dotsXY(page))[0]).toBe(19);
     });
+
+    /* prośba użytkownika 2026-12-03: paralaksę da się wyłączyć w menu ☰ – nazwa „Głębia tła”, zapis `mm.depth` */
+    test('„Głębia tła” w menu ☰: wyłączona – kropki jadą razem z mapą; wybór zostaje po przeładowaniu; :depth włącza', async ({
+      page,
+    }) => {
+      await page.click('#bm');
+      await expect(act(page, 'depth')).toHaveClass(/on/);
+      await expect(act(page, 'depth')).toContainText('Głębia tła');
+      await act(page, 'depth').click();
+      await page.evaluate(() => ((tx = 10), (ty = 30), apply()));
+      expect(await dotsXY(page)).toEqual([10, 6]); // jak przy ograniczonym ruchu
+      expect(await page.evaluate(() => localStorage.getItem('mm.depth'))).toBe('off');
+      await page.reload();
+      await page.evaluate(() => ((tx = 10), (ty = 30), apply()));
+      expect(await dotsXY(page)).toEqual([10, 6]);
+      await page.click('#bm');
+      await expect(act(page, 'depth')).not.toHaveClass(/on/);
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => exec('depth'));
+      await page.evaluate(() => apply());
+      expect(await dotsXY(page)).toEqual([5, 15]);
+      expect(await page.evaluate(() => localStorage.getItem('mm.depth'))).toBeNull();
+    });
+
+    test('„Głębia tła” szara, gdy tło w kropki wyłączone', async ({ page }) => {
+      await page.evaluate(() => toggleDots());
+      await page.click('#bm');
+      await expect(act(page, 'depth')).toBeDisabled();
+    });
   });
 });

@@ -214,6 +214,14 @@ const ACT = [
   },
   { id: 'theme', ic: 'theme', t: 'Tryb jasny / ciemny', c: 'theme', f: () => toggleTheme() },
   { id: 'dots', ic: 'dots', t: 'Tło w kropki', c: 'dots', f: () => toggleDots() },
+  {
+    id: 'depth',
+    ic: 'depth',
+    t: 'Głębia tła',
+    c: 'depth',
+    f: () => toggleDepth(),
+    off: () => (dotsOn() ? '' : 'najpierw włącz tło w kropki'),
+  },
   /* układy – z listy układów, nowe dochodzą same */
   ...Object.keys(LAY).map(
     d =>

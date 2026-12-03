@@ -90,6 +90,7 @@ const HELP = {
     [':export svg', 'eksport: svg, png albo md (lista bez znaczników)'],
     [':theme dark', 'tryb jasny / ciemny: dark albo light'],
     [':dots', 'tło w kropki: włącz / wyłącz'],
+    [':depth', 'głębia tła (kropki jadą wolniej niż mapa): włącz / wyłącz'],
     [':fit|:test', 'dopasuj całą mapę / test zapisu'],
   ],
   'Format pliku': [
