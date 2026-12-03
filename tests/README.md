@@ -6,29 +6,30 @@
 
 Jeden plik = jeden obszar (szukaj testów po nazwie pliku, nie czytaj wszystkich):
 
-| plik                                                                  | obszar                                                                                   |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `parser.spec.js`                                                      | Markdown ⇄ model, wiele korzeni, round-trip, frontmatter                                 |
-| `files.spec.js`                                                       | otwieranie i zapis plików, ochrona linii spoza mapy, plik zmieniony na dysku, inna karta |
-| `layout.spec.js`, `wrap.spec.js`                                      | układy, brak nakładania, zawijanie, emoji w tekście                                      |
-| `topbar.spec.js`                                                      | pasek, przełącznik i widok Markdown, menu „…”                                            |
-| `mdbar.spec.js`                                                       | widok .md: pasek edycji linii, szukanie w tekście, Ctrl+Z, także w **Firefoksie**        |
-| `mdvim.spec.js`                                                       | widok .md: tryb vim (Esc, ruch, edycja, szukanie, „:”, v / V), także w **Firefoksie**    |
-| `menu.spec.js`                                                        | menu podręczne, kopiuj/wytnij/wklej/usuń                                                 |
-| `nodebar.spec.js`                                                     | „+” (klik i przeciąganie), dolny pasek telefonu, także w **Firefoksie**                  |
-| `relation.spec.js`                                                    | relacje (7.2): rysowanie, „Połącz” i „Usuń połączenia”                                   |
-| `selection.spec.js`                                                   | odznaczanie, praca bez zaznaczenia                                                       |
-| `edit.spec.js`                                                        | edycja w węźle                                                                           |
-| `keys.spec.js`                                                        | **wszystkie skróty** (zwykły + vim), także w **Firefoksie**                              |
-| `search.spec.js`                                                      | szukanie „/” i Ctrl+F, n / N, także w **Firefoksie**                                     |
-| `palette.spec.js`                                                     | paleta komend (Ctrl+K, `:`), `ACT`, tryb listy, „Przenieś do…”, także w **Firefoksie**   |
-| `navigation.spec.js`                                                  | strzałki zgodne z układem, Alt+strzałki                                                  |
-| `dnd.spec.js`, `touch.spec.js`                                        | przeciąganie myszą, gesty dotykowe                                                       |
-| `animation.spec.js`                                                   | sprężyny, wyrastanie/chowanie węzłów                                                     |
-| `style.spec.js`, `emoji.spec.js`, `multiroot.spec.js`, `view.spec.js` | panel wyglądu, emoji, wiele korzeni, pomoc i widok                                       |
-| `fonts.spec.js`                                                       | dołączone kroje: polskie znaki, pomiar po wczytaniu, eksport SVG/PNG, też **Firefox**    |
-| `pwa.spec.js`                                                         | `sw.js` ma w cache każdy plik z `index.html`                                             |
-| `perf.spec.js` (tylko `npm run perf`)                                 | wydajność na dużej mapie (`bigMap`), progi                                               |
+| plik                                                                  | obszar                                                                                                                                |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `parser.spec.js`                                                      | Markdown ⇄ model, wiele korzeni, round-trip, frontmatter                                                                              |
+| `files.spec.js`                                                       | otwieranie i zapis plików, ochrona linii spoza mapy, plik zmieniony na dysku, inna karta                                              |
+| `layout.spec.js`, `wrap.spec.js`                                      | układy, brak nakładania, zawijanie, emoji w tekście                                                                                   |
+| `topbar.spec.js`                                                      | pasek, przełącznik i widok Markdown, menu „…”                                                                                         |
+| `mdbar.spec.js`                                                       | widok .md: pasek edycji linii, szukanie w tekście, Ctrl+Z, także w **Firefoksie**                                                     |
+| `mdvim.spec.js`                                                       | widok .md: tryb vim (Esc, ruch, edycja, szukanie, „:”, v / V), także w **Firefoksie**                                                 |
+| `menu.spec.js`                                                        | menu podręczne, kopiuj/wytnij/wklej/usuń                                                                                              |
+| `nodebar.spec.js`                                                     | „+” (klik i przeciąganie), dolny pasek telefonu, także w **Firefoksie**                                                               |
+| `telefon.spec.js` (zestawy `telefon`, `telefon-firefox`)              | emulowany telefon (Pixel 7: dotyk, mobilny UA): przepływy palcem, nic nie wystaje poza ekran; zrzut z każdego testu w `test-results/` |
+| `relation.spec.js`                                                    | relacje (7.2): rysowanie, „Połącz” i „Usuń połączenia”                                                                                |
+| `selection.spec.js`                                                   | odznaczanie, praca bez zaznaczenia                                                                                                    |
+| `edit.spec.js`                                                        | edycja w węźle                                                                                                                        |
+| `keys.spec.js`                                                        | **wszystkie skróty** (zwykły + vim), także w **Firefoksie**                                                                           |
+| `search.spec.js`                                                      | szukanie „/” i Ctrl+F, n / N, także w **Firefoksie**                                                                                  |
+| `palette.spec.js`                                                     | paleta komend (Ctrl+K, `:`), `ACT`, tryb listy, „Przenieś do…”, także w **Firefoksie**                                                |
+| `navigation.spec.js`                                                  | strzałki zgodne z układem, Alt+strzałki                                                                                               |
+| `dnd.spec.js`, `touch.spec.js`                                        | przeciąganie myszą, gesty dotykowe                                                                                                    |
+| `animation.spec.js`                                                   | sprężyny, wyrastanie/chowanie węzłów                                                                                                  |
+| `style.spec.js`, `emoji.spec.js`, `multiroot.spec.js`, `view.spec.js` | panel wyglądu, emoji, wiele korzeni, pomoc i widok                                                                                    |
+| `fonts.spec.js`                                                       | dołączone kroje: polskie znaki, pomiar po wczytaniu, eksport SVG/PNG, też **Firefox**                                                 |
+| `pwa.spec.js`                                                         | `sw.js` ma w cache każdy plik z `index.html`                                                                                          |
+| `perf.spec.js` (tylko `npm run perf`)                                 | wydajność na dużej mapie (`bigMap`), progi                                                                                            |
 
 Wspólne pomocniki (`box`, `act`, `texts`, `MD`…) są w `helpers.js`.
 
