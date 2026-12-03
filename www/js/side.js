@@ -363,8 +363,8 @@ function sideDrag() {
         toggleSide();
         return void setTimeout(
           () => s.classList.contains('open') || (s.style.height = ''),
-          400
-        ); /* po zjeździe (0,34 s, app.css) */
+          560
+        ); /* po zjeździe (0,5 s, app.css) */
       }
       s.style.height = '';
       if (!moved) return; /* stuknięcie – obsłuży `click` */
