@@ -303,21 +303,56 @@ test.describe('panel „Wygląd mapy”', () => {
       await page.waitForTimeout(400);
     };
 
-    test('panel od dołu do połowy ekranu; mapa nad nim widoczna; bez układów; × zamyka', async ({ page }) => {
+    /* wyspa jak pomoc i paleta (2026-12-03): odstępy 6 px, zaokrąglenie wysp, bez ✕ – zamyka uchwyt w dół */
+    test('wyspa od dołu do połowy ekranu; mapa nad nią widoczna; bez układów i bez ×', async ({ page }) => {
       await openSide(page);
-      const b = await sideBox(page);
-      expect(b.x).toBeCloseTo(0, 0);
-      expect(b.width).toBeCloseTo(390, 0);
-      expect(b.y + b.height).toBeCloseTo(780, 0);
+      const b = await sideBox(page),
+        help = await page.evaluate(() => getComputedStyle($('side')).borderRadius);
+      expect(b.x).toBeCloseTo(6, 0);
+      expect(b.width).toBeCloseTo(390 - 12, 0);
+      expect(b.y + b.height).toBeCloseTo(780 - 6, 0);
       expect(b.height).toBeCloseTo(390, -1);
+      expect(help).toBe('10px');
+      await expect(page.locator('#sx')).toBeHidden();
       const sb = await page.locator('#side .sb').evaluate(e => e.scrollWidth <= e.clientWidth);
       expect(sb).toBe(true); // nic nie wystaje w bok
       await expect(page.locator('#side .lays')).toBeHidden(); // układ jest na dolnym pasku
       for (const t of ['Mapa myśli', 'Pomysł C'])
         expect((await box(page, t)).y + (await box(page, t)).h).toBeLessThan(b.y);
-      await page.click('#sx'); // × zamyka panel
+      await dragHead(page, 250); // uchwyt w dół zamyka
       await expect(page.locator('#side')).not.toHaveClass(/open/);
       await expect(page.locator('#pbar')).toBeVisible();
+    });
+
+    test('animacja: wysuwa się od dołu, przy zamknięciu zjeżdża (nie znika od razu)', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      const top = () => page.evaluate(() => $('side').getBoundingClientRect().top);
+      await page.evaluate(() => toggleSide());
+      await page.waitForTimeout(60);
+      expect(await top()).toBeGreaterThan(420); // w drodze w górę (na miejscu: 390 − 6)
+      await expect.poll(top).toBeCloseTo(780 - 6 - 390, -1);
+      await dragHead(page, 0); // stuknięcie – cały ekran
+      await expect(page.locator('#side')).toHaveClass(/full/);
+      await page.waitForTimeout(300);
+      const h = await page.locator('#side .hh b').boundingBox();
+      await page.mouse.move(h.x + 10, h.y + 5);
+      await page.mouse.down();
+      await page.mouse.move(h.x + 10, h.y + 500, { steps: 4 });
+      await page.mouse.up();
+      await page.waitForTimeout(60);
+      const mid = await page.evaluate(() => {
+        const s = $('side');
+        return {
+          vis: getComputedStyle(s).visibility,
+          top: s.getBoundingClientRect().top,
+          open: s.classList.contains('open'),
+        };
+      });
+      expect(mid.open).toBe(false);
+      expect(mid.vis).toBe('visible'); // jeszcze widać, jak zjeżdża
+      expect(mid.top).toBeLessThan(780);
+      await expect.poll(() => page.evaluate(() => getComputedStyle($('side')).visibility)).toBe('hidden');
+      expect(await page.evaluate(() => $('side').style.height)).toBe(''); // następne otwarcie znów do połowy
     });
 
     test('nagłówek: w górę – cały ekran, w dół – połowa, dalej w dół – zamknięcie; stuknięcie przełącza', async ({

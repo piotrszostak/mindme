@@ -1246,17 +1246,45 @@ svg.dnd {
   #side .glay {
     display: none;
   }
-  /* od dołu do połowy ekranu (mapa nad panelem widać i reaguje); .full – cały ekran pod wyspami */
+  /* wyspa jak pomoc i paleta (2026-12-03): od dołu do połowy ekranu (mapa nad panelem widać i reaguje), odstępy jak
+     dolny pasek, ramka, zaokrąglenie i cień wysp; `fixed`, bo #main przycina; .full – cały ekran pod górnymi wyspami */
   #side {
+    position: fixed;
     top: auto;
+    left: var(--barGap);
+    right: var(--barGap);
+    bottom: calc(var(--barGap) + env(safe-area-inset-bottom, 0px));
+    width: auto;
     height: 50%;
-    border-top-right-radius: 14px;
-    border-top-left-radius: 14px;
-    box-shadow: 0 -4px 16px #0003;
-    transform: translateY(105%);
+    overflow: hidden;
+    background: var(--islBg);
+    border: var(--islBd);
+    border-radius: var(--islR);
+    box-shadow: var(--islShadow);
+    transform: translateY(calc(100% + var(--barGap) + 24px));
   }
   #side.full {
-    height: calc(100% - var(--topH));
+    height: calc(
+      100% - env(safe-area-inset-top, 0px) - var(--topH) - 2 * var(--barGap) - env(safe-area-inset-bottom, 0px)
+    );
+  }
+  /* wysuwa się i zjeżdża przy zamknięciu: widoczność gaśnie dopiero po animacji */
+  @media (prefers-reduced-motion: no-preference) {
+    #side {
+      transition:
+        transform 0.22s ease,
+        visibility 0s linear 0.22s;
+    }
+    #side.open {
+      transition: transform 0.22s ease;
+    }
+  }
+  /* bez ✕: zamyka przeciągnięcie uchwytu w dół (jak pomoc i paleta – wyspy bez ramki okna) */
+  #side #sx {
+    display: none;
+  }
+  #side .hh b {
+    font-size: 18px;
   }
   #side.drag {
     transition: none;
@@ -1284,11 +1312,6 @@ svg.dnd {
   #side .glay + h3 {
     margin-top: 6px;
     border-top: 0;
-  }
-  #side {
-    width: 100%;
-    border-left: 0;
-    border-radius: 0;
   }
   #side .pals {
     display: grid;

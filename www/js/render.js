@@ -372,16 +372,17 @@ function apply() {
 function topIn(r) {
   return Math.max(0, $('tl').getBoundingClientRect().bottom - r.top);
 }
-/** ile prawej części mapy zajmuje otwarty panel wyglądu (px; 0, gdy panel zamknięty albo na cały ekran) @param {DOMRect} r */
-function rightIn(r) {
+/** ile prawej części mapy zajmuje otwarty panel wyglądu (px; 0, gdy panel zamknięty albo wyspa od dołu na telefonie) */
+function rightIn() {
   const s = $('side');
-  return s.classList.contains('open') && s.offsetWidth < r.width ? s.offsetWidth : 0;
+  return s.classList.contains('open') && !sheet() ? s.offsetWidth : 0;
 }
 /** ile dołu mapy zasłania panel wyglądu wysunięty od dołu (telefon, do połowy ekranu; px) @param {DOMRect} r */
 function bottomIn(r) {
   const s = $('side');
-  return s.classList.contains('open') && !s.classList.contains('full') && s.offsetWidth >= r.width
-    ? Math.min(s.offsetHeight, r.height / 2)
+  /* wyspa `fixed`: `offsetTop` od góry okna, bez przesunięcia animacji wysuwania */
+  return s.classList.contains('open') && !s.classList.contains('full') && sheet()
+    ? Math.max(0, Math.min(r.height / 2, r.bottom - s.offsetTop))
     : 0;
 }
 function ensureVisible() {
@@ -390,7 +391,7 @@ function ensureVisible() {
   const n = f.n,
     r = $('sv').getBoundingClientRect(),
     T = topIn(r),
-    W = r.width - rightIn(r),
+    W = r.width - rightIn(),
     H = r.height - bottomIn(r),
     sx = n.x * k + tx,
     sy = n.y * k + ty;
@@ -413,7 +414,7 @@ function fitView() {
   const b = bounds(),
     r = $('sv').getBoundingClientRect(),
     T = topIn(r),
-    W = r.width - rightIn(r),
+    W = r.width - rightIn(),
     H = r.height - bottomIn(r),
     P = 30;
   k = Math.max(0.2, Math.min(1.5, (W - 2 * P) / (b.x1 - b.x0), (H - T - 2 * P) / (b.y1 - b.y0)));
@@ -429,7 +430,7 @@ function centerSel(zoom) {
   const n = f.n,
     r = $('sv').getBoundingClientRect();
   if (zoom) k = Math.max(k, 1);
-  tx = (r.width - rightIn(r)) / 2 - (n.x + n.w / 2) * k;
+  tx = (r.width - rightIn()) / 2 - (n.x + n.w / 2) * k;
   ty = (topIn(r) + r.height - bottomIn(r)) / 2 - n.y * k;
   apply();
 }
