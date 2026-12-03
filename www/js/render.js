@@ -391,13 +391,17 @@ function rightIn() {
   const s = $('side');
   return s.classList.contains('open') && !sheet() ? s.offsetWidth : 0;
 }
-/** ile dołu mapy zasłania panel wyglądu wysunięty od dołu (telefon, do połowy ekranu; px) @param {DOMRect} r */
+/** ile dołu mapy zasłania panel wyglądu wysunięty od dołu (telefon, do połowy ekranu) albo dolny pasek z odstępem
+ * (telefon; pod klawiaturą – nic; px) @param {DOMRect} r */
 function bottomIn(r) {
-  const s = $('side');
+  const s = $('side'),
+    b = $('pbar');
   /* wyspa `fixed`: `offsetTop` od góry okna, bez przesunięcia animacji wysuwania */
-  return s.classList.contains('open') && !s.classList.contains('full') && sheet()
-    ? Math.max(0, Math.min(r.height / 2, r.bottom - s.offsetTop))
-    : 0;
+  if (s.classList.contains('open') && !s.classList.contains('full') && sheet())
+    return Math.max(0, Math.min(r.height / 2, r.bottom - s.offsetTop));
+  if (!b.getClientRects().length) return 0;
+  const gap = parseFloat(getComputedStyle(b).getPropertyValue('--barGap')) || 0;
+  return Math.max(0, Math.min(r.height / 2, r.bottom - b.getBoundingClientRect().top + gap));
 }
 function ensureVisible() {
   const f = S();

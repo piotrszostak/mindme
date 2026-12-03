@@ -72,18 +72,19 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     expect(await ids(page)).toEqual(BAR); // bez „Zwiń” węzła
     for (const id of ['edit', 'link', 'del']) await expect(pbBtn(page, id)).toBeEnabled();
     await expect(pbBtn(page, 'add')).toContainText('Dodaj'); // podpis pod ikoną
-    const h = (await page.locator('#sv').boundingBox()).height;
+    const below = () => page.evaluate(() => bottomIn($('sv').getBoundingClientRect()));
+    expect(await below()).toBeGreaterThan(0); // dopasowanie widoku omija pasek
     await page.evaluate(() => startEdit(sel));
     await expect(pb(page)).toHaveAttribute('data-mode', 'edycja');
     await expect(pb(page)).toBeHidden(); // sama klawiatura
     expect(await ids(page)).toEqual([]);
-    expect((await page.locator('#sv').boundingBox()).height).toBeGreaterThan(h); // mapa zajmuje miejsce paska
+    expect(await below()).toBe(0); // bez paska nic dołu mapy nie zasłania
     await page.keyboard.press('Enter'); // Enter zatwierdza
     await expect(pb(page)).toHaveAttribute('data-mode', 'węzeł');
     await expect(pb(page)).toBeVisible();
   });
 
-  test('pasek – wyspa na dole ekranu; mapa kończy się tuż nad nim (paska stanu na telefonie nie ma)', async ({
+  test('pasek – wyspa nad mapą na dole ekranu; mapa sięga pod niego (paska stanu na telefonie nie ma)', async ({
     page,
   }) => {
     const b = await pb(page).boundingBox(),
@@ -96,9 +97,13 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     const tl = await page.locator('#tl').boundingBox(),
       tr = await page.locator('#tr').boundingBox();
     expect([tl.x, tl.y, 360 - (tr.x + tr.width), tr.y].map(Math.round)).toEqual([12, 12, 12, 12]);
-    expect(sv.y + sv.height).toBeLessThanOrEqual(b.y + 1);
-    expect(sv.y + sv.height).toBeGreaterThan(b.y - 2); // mapa zajmuje miejsce po pasku stanu
+    // mapa do dołu ekranu, widać ją wokół paska jak wokół górnych wysp (2026-12-03; wcześniej kończyła się nad paskiem)
+    expect(sv.y + sv.height).toBeCloseTo(page.viewportSize().height, 0);
     await expect(page.locator('#st')).toBeHidden();
+    // dopasowanie („=”) kładzie mapę nad paskiem, nie pod nim
+    await page.keyboard.press('=');
+    const nodes = await page.$$eval('#g .n rect', rs => rs.map(r => r.getBoundingClientRect().bottom));
+    expect(Math.max(...nodes)).toBeLessThanOrEqual(b.y - 12);
   });
 
   test('„Dodaj” otwiera nad paskiem menu Brat / Dziecko; dodają węzeł i edytują', async ({ page }) => {

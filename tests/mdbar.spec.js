@@ -419,7 +419,9 @@ test.describe('widok .md: miejsce paska', () => {
     });
   }
 
-  test('telefon 375 px: pasek na dole, tekst nad nim, bez paska stanu', async ({ page }) => {
+  test('telefon 375 px: pasek na dole, tekst pod nim widać, ostatnia linia nad nim; bez paska stanu', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 375, height: 740 });
     const bar = await rect(page, '#mdBar'),
       txt = await rect(page, '#txt');
@@ -427,7 +429,11 @@ test.describe('widok .md: miejsce paska', () => {
     expect(bar.y + bar.height).toBeCloseTo(740 - 12, 0);
     expect(bar.x).toBeCloseTo(12, 0);
     expect(bar.width).toBeCloseTo(375 - 24, 0);
-    expect(txt.y + txt.height).toBeLessThanOrEqual(bar.y + 1);
+    // tekst do dołu ekranu (jak mapa); wypełnienie pod tekstem sięga nad pasek z odstępem (2026-12-03)
+    expect(txt.y + txt.height).toBeCloseTo(740, 0);
+    const pad = await page.$eval('#txt', e => parseFloat(getComputedStyle(e).paddingBottom));
+    expect(txt.y + txt.height - pad).toBeLessThanOrEqual(bar.y - 12 + 1);
+    expect(await page.$eval('#mdHl', e => e.style.paddingBottom)).toBe(pad + 'px'); // warstwa pod tekstem równo
     await expect(page.locator('#st')).toBeHidden();
     // wszystkie przyciski telefonu mieszczą się bez przewijania
     expect(await page.evaluate(() => $('mdBar').scrollWidth <= $('mdBar').clientWidth)).toBe(true);
@@ -503,7 +509,10 @@ test.describe('telefon: dolny pasek nad klawiaturą', () => {
   test('widok .md: #mdBar 12 px nad dolną krawędzią widocznego obszaru, tekst nad paskiem', async ({ page }) => {
     await kb(page, KB);
     expect(await bottom(page, '#mdBar')).toBeCloseTo(812 - KB - GAP, 0);
-    expect(await bottom(page, '#txt')).toBeLessThanOrEqual((await page.locator('#mdBar').boundingBox()).y + 1);
+    // tekst kończy się nad klawiaturą; jego wypełnienie sięga nad pasek
+    expect(await bottom(page, '#txt')).toBeCloseTo(812 - KB, 0);
+    const pad = await page.$eval('#txt', e => parseFloat(getComputedStyle(e).paddingBottom));
+    expect((await bottom(page, '#txt')) - pad).toBeLessThanOrEqual((await page.locator('#mdBar').boundingBox()).y);
     await kb(page, 0);
     expect(await bottom(page, '#mdBar')).toBeCloseTo(812 - GAP, 0);
   });
