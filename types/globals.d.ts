@@ -17,6 +17,8 @@ interface MapNode {
   rel?: string[];
   /** liczba linii, których mapa nie pokazuje – tylko w kontenerze zwróconym przez `parse` */
   skip?: number;
+  /** numery tych linii (od 1, razem z frontmatterem) – tylko w kontenerze zwróconym przez `parse` */
+  skipAt?: number[];
   /** miejsce upuszczenia w trakcie przeciągania (id −1) */
   ph?: boolean;
   x: number;

@@ -185,15 +185,29 @@ const skipInfo = n => `Pominięto ${n} ${lin(n, 'linię')} spoza mapy – plik n
  * Okienko z pytaniem; pierwszy przycisk jest domyślny (Enter), Esc = −1.
  * Z polem (`field`): wklejenie w pole kończy pytanie wynikiem −2, a tekst i HTML są w `askPaste`.
  * @param {string} text @param {string[]} labels @param {boolean} [field] pole tekstowe nad przyciskami
+ * @param {[string, string][]} [items] lista pod pytaniem: [numer, tekst] (wstawiane jako tekst, nie HTML)
  * @returns {Promise<number>} numer wybranego przycisku
  */
-function ask(text, labels, field = false) {
+function ask(text, labels, field = false, items = []) {
   const d = $('ask');
   askEnd(-1); /* poprzednie pytanie (jeśli jeszcze otwarte) kończy się jak „Anuluj” */
   askKey = false;
   d.classList.toggle('field', field);
   $('askf').value = '';
   $('askt').textContent = text;
+  askL.replaceChildren(
+    ...items.map(([no, t]) => {
+      const li = document.createElement('li'),
+        a = document.createElement('span'),
+        b = document.createElement('span');
+      a.className = 'no';
+      a.textContent = no;
+      b.className = 'tx';
+      b.textContent = t;
+      li.append(a, b);
+      return li;
+    })
+  );
   $('askb').replaceChildren(
     ...labels.map((l, i) => {
       const b = document.createElement('button');
@@ -213,6 +227,10 @@ function ask(text, labels, field = false) {
    w pytanie otwarte zaraz po nim; `returnValue` też nie – Esc w Chromium zamyka z pustym (Number('') = 0). */
 /** @type {((i: number) => void) | null} */
 let askRes = null;
+/** lista pod pytaniem (np. znikające linie widoku .md); pusta – ukryta */
+const askL = document.createElement('ol');
+askL.id = 'askl';
+$('askt').after(askL);
 /** klawisz naciśnięty w otwartym okienku – dopiero wtedy przycisk wybrany klawiaturą działa */
 let askKey = false;
 /** tekst i HTML wklejone w pole okienka (wynik −2) */
@@ -334,21 +352,40 @@ async function openFile() {
 /* ---- widok tekstowy ---- */
 /** tekst widoku Markdown przy otwarciu – bez zmian w nim zamknięcie nie wczytuje mapy od nowa */
 let tvOrig = '';
-/** linie tekstu, których mapa nie pokaże (bez zmiany układu i stylu bieżącej mapy) @param {string} md */
-function skipOf(md) {
+/** ile znikających linii okienko wymienia z nazwy */
+const LOST_MAX = 5;
+/** najdłuższy pokazywany fragment znikającej linii (dłuższe – ucięte z „…”) */
+const LOST_LEN = 80;
+/**
+ * Linie tekstu, których mapa nie pokaże: liczba i pierwsze `max` (numer linii od 1, treść bez wcięcia).
+ * Bez zmiany układu i stylu bieżącej mapy; numery linii podaje `parse` (`skipAt`).
+ * @param {string} md @param {number} [max]
+ * @returns {{ n: number, lines: { no: number, t: string }[] }}
+ */
+function skipList(md, max = LOST_MAX) {
   const d = dir,
-    s = ST,
-    n = parse(md).skip || 0;
+    s = ST;
+  const all = parse(md),
+    n = all.skip || 0,
+    ls = md.split(/\r?\n/),
+    lines = (all.skipAt || []).slice(0, max).map(no => ({ no, t: ls[no - 1].trim() }));
   dir = d;
   ST = s;
   stDirty = true;
-  return n;
+  return { n, lines };
 }
-/** w widoku Markdown są linie, których mapa nie pokaże → pytanie; true – można iść dalej
+/** w widoku Markdown są linie, których mapa nie pokaże → pytanie z ich listą; true – można iść dalej
  * @param {string} go napis przycisku „mimo to” */
 async function textLossOk(go) {
-  const n = skipOf($('txt').value);
-  if (!n || (await ask(`Linie, których mapa nie pokaże (${n}), znikną.`, ['Wróć do tekstu', go])) === 1) return true;
+  const { n, lines } = skipList($('txt').value);
+  if (!n) return true;
+  const items = lines.map(
+    ({ no, t }) =>
+      /** @type {[string, string]} */ ([String(no), t.length > LOST_LEN ? t.slice(0, LOST_LEN - 1) + '…' : t])
+  );
+  if (n > lines.length) items.push(['', `…i jeszcze ${n - lines.length}`]);
+  if ((await ask(`Linie, których mapa nie pokaże (${n}), znikną.`, ['Wróć do tekstu', go], false, items)) === 1)
+    return true;
   $('txt').focus();
   return false;
 }

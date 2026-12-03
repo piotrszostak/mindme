@@ -382,3 +382,126 @@ test.describe('otwieranie pliku bez okna wyboru pliku (input)', () => {
     expect(await page.evaluate(() => document.querySelectorAll('body > input[type=file]').length)).toBe(0);
   });
 });
+
+/* Widok Markdown: okienko „Linie, których mapa nie pokaże” wymienia te linie (numer i treść), żeby było wiadomo, co zniknie. */
+const PHONE_MD =
+  '# Nowa mapa\n<!--style:{"gapX":100,"gapY":20,"gapTree":100}-->\n\nEjejel\n- hrud\n- JFK\'s\n- jako tako\n    - JFK\'s\nDisks';
+/** wejście w widok .md z tekstem `md` i próba powrotu do mapy (okienko zostaje otwarte) */
+const textThenBack = async (page, md) => {
+  await page.evaluate(() => toggleText());
+  await page.fill('#txt', md);
+  await page.evaluate(() => void toggleText());
+  await expect(ask(page)).toBeVisible();
+};
+const lostItems = page => page.locator('#askl li');
+
+test.describe('widok Markdown: okienko wymienia znikające linie', () => {
+  test('lista linii spoza mapy: numer linii i treść, najwyżej kilka pierwszych; układ i styl mapy bez zmian', async ({
+    page,
+  }) => {
+    const sl = (md, max) => page.evaluate(([m, x]) => skipList(m, x), [md, max]);
+    expect(await sl(PHONE_MD)).toEqual({
+      n: 2,
+      lines: [
+        { no: 4, t: 'Ejejel' },
+        { no: 9, t: 'Disks' },
+      ],
+    });
+    expect(await sl('# T\n- a\n')).toEqual({ n: 0, lines: [] });
+    /* frontmatter się nie liczy, ale numery linii są liczone od początku tekstu; `---` dalej w tekście to zwykła linia */
+    expect(await sl('---\ntags: [a]\n---\n---\n# T\n  wcięta\n- a\n  dalszy ciąg\n|x|')).toEqual({
+      n: 3,
+      lines: [
+        { no: 4, t: '---' },
+        { no: 6, t: 'wcięta' },
+        { no: 9, t: '|x|' },
+      ],
+    });
+    /* frontmatter bez zamknięcia to zwykłe linie; układ i styl pod drugą mapą też znikają */
+    expect(await sl('---\n# A\n# B\n<!--layout:down-->')).toEqual({
+      n: 2,
+      lines: [
+        { no: 1, t: '---' },
+        { no: 4, t: '<!--layout:down-->' },
+      ],
+    });
+    const many = '# T\n' + Array.from({ length: 8 }, (_, i) => `akapit ${i + 1}`).join('\n');
+    expect(await sl(many, 3)).toEqual({
+      n: 8,
+      lines: [
+        { no: 2, t: 'akapit 1' },
+        { no: 3, t: 'akapit 2' },
+        { no: 4, t: 'akapit 3' },
+      ],
+    });
+    await page.evaluate(() => load('# M\n<!--layout:down-->\n<!--style:{"gapX":77}-->\n- a\n'));
+    await sl(many);
+    expect(await page.evaluate(() => [dir, ST.gapX])).toEqual(['down', 77]);
+  });
+
+  test('okienko przy wyjściu z widoku .md pokazuje znikające linie z numerami', async ({ page }) => {
+    await textThenBack(page, PHONE_MD);
+    await expect(ask(page)).toContainText('Linie, których mapa nie pokaże (2), znikną.');
+    await expect(lostItems(page)).toHaveText(['4Ejejel', '9Disks']);
+    await expect(lostItems(page).locator('.no')).toHaveText(['4', '9']);
+    await expect(ask(page).locator('button')).toHaveText(['Wróć do tekstu', 'Zamknij mimo to']);
+    await page.keyboard.press('Escape');
+    await expect(ask(page)).toBeHidden();
+    /* następne pytanie bez listy nie pokazuje starych linii */
+    await page.evaluate(() => void ask('Inne pytanie', ['OK']));
+    await expect(lostItems(page)).toHaveCount(0);
+    await expect(page.locator('#askl')).toBeHidden();
+  });
+
+  test('wiele linii: pierwsze 5 i „…i jeszcze N”; długie ucięte z „…”; tekst wstawiony dosłownie', async ({ page }) => {
+    const long = 'Bardzo długi akapit '.repeat(10).trim();
+    const md = ['# T', '<img src=x onerror="window.__x=1">', long, 'c', 'd', 'e', 'f', 'g'].join('\n');
+    await textThenBack(page, md);
+    await expect(ask(page)).toContainText('(7)');
+    await expect(lostItems(page)).toHaveCount(6);
+    await expect(lostItems(page).nth(0)).toHaveText('2<img src=x onerror="window.__x=1">');
+    expect(await ask(page).locator('img').count()).toBe(0);
+    const t = await lostItems(page).nth(1).locator('.tx').textContent();
+    expect(t.length).toBeLessThan(long.length);
+    expect(t.endsWith('…')).toBe(true);
+    expect(long.startsWith(t.slice(0, -1))).toBe(true);
+    await expect(lostItems(page).nth(5)).toHaveText('…i jeszcze 2');
+  });
+
+  test('zapis w widoku .md z takimi liniami: to samo okienko z listą', async ({ page }) => {
+    await page.evaluate(() => toggleText());
+    await page.fill('#txt', PHONE_MD);
+    await page.keyboard.press('Control+s');
+    await expect(ask(page).locator('button')).toHaveText(['Wróć do tekstu', 'Zapisz mimo to']);
+    await expect(lostItems(page)).toHaveText(['4Ejejel', '9Disks']);
+  });
+});
+
+test.describe('okienko znikających linii na telefonie', () => {
+  test.use({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true });
+
+  test('mieści się na ekranie, długie linie nie poszerzają okienka', async ({ page }) => {
+    const md = ['# T', 'x'.repeat(200), 'Bardzo długi akapit '.repeat(10), 'c', 'd', 'e', 'f', 'g'].join('\n');
+    await textThenBack(page, md);
+    const r = await ask(page).evaluate(d => {
+      const b = d.getBoundingClientRect();
+      return {
+        l: b.left,
+        r: b.right,
+        t: b.top,
+        b: b.bottom,
+        sw: d.scrollWidth,
+        cw: d.clientWidth,
+        W: innerWidth,
+        H: innerHeight,
+      };
+    });
+    expect(r.l).toBeGreaterThanOrEqual(0);
+    expect(r.r).toBeLessThanOrEqual(r.W);
+    expect(r.t).toBeGreaterThanOrEqual(0);
+    expect(r.b).toBeLessThanOrEqual(r.H);
+    expect(r.sw).toBeLessThanOrEqual(r.cw);
+    for (const b of await ask(page).locator('button').all()) await expect(b).toBeInViewport({ ratio: 1 });
+    await expect(lostItems(page)).toHaveCount(6);
+  });
+});
