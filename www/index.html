@@ -88,7 +88,13 @@
       <div id="help"></div>
       <aside id="side" aria-label="Wygląd mapy"></aside>
       <button id="plus" class="plus" type="button" hidden></button>
-      <svg id="plusLn" aria-hidden="true" hidden><line /></svg>
+      <svg id="plusLn" aria-hidden="true" hidden>
+        <mask id="plm" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+          <rect width="100%" height="100%" fill="#fff" />
+          <rect class="hole" fill="#000" />
+        </mask>
+        <line mask="url(#plm)" />
+      </svg>
       <button id="edemo" type="button" title="Wstaw emoji (Ctrl+.)" aria-label="Wstaw emoji">😊</button>
       <div id="wk"></div>
     </div>
