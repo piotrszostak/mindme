@@ -1303,16 +1303,16 @@ svg.dnd {
       100% - env(safe-area-inset-top, 0px) - var(--topH) - 2 * var(--barGap) - env(safe-area-inset-bottom, 0px)
     );
   }
-  /* wysuwa się i zjeżdża przy zamknięciu: widoczność gaśnie dopiero po animacji; 0,34 s (2026-12-03: 0,22 s było
-     „trochę za szybko” na telefonie) */
+  /* wysuwa się i zjeżdża przy zamknięciu: widoczność gaśnie dopiero po animacji; 0,5 s (wybór użytkownika
+     2026-12-03 – 0,22 s było „trochę za szybko”) */
   @media (prefers-reduced-motion: no-preference) {
     #side {
       transition:
-        transform 0.34s ease,
-        visibility 0s linear 0.34s;
+        transform 0.5s ease,
+        visibility 0s linear 0.5s;
     }
     #side.open {
-      transition: transform 0.34s ease;
+      transition: transform 0.5s ease;
     }
   }
   /* bez ✕: zamyka przeciągnięcie uchwytu w dół (jak pomoc i paleta – wyspy bez ramki okna) */
