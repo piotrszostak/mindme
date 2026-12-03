@@ -195,6 +195,52 @@ test('widok .md: przełącznik, pasek edycji na ekranie, zmiana tekstu wraca na 
   await expect.poll(() => texts(page)).toContain('- Cztery\n');
 });
 
+/* zgłoszenie z Brave (2026-12-03): po pisaniu w .md i powrocie do mapy dolnego paska nie było. Brave chowa swój dolny
+   pasek przy klawiaturze i pokazuje go dopiero po niej: przy chowaniu klawiatury okno jest chwilę WYŻSZE niż w spoczynku,
+   a `pbFull.h` (największa wysokość w czasie pisania) to zapamiętywało – #pbar zostawał o tę różnicę pod ekranem */
+for (const [name, viaDialog] of [
+  ['od razu', false],
+  ['przez okienko „Linie, których mapa nie pokaże”', true],
+]) {
+  test(`klawiatura i dolny pasek przeglądarki (Brave): po powrocie z .md pasek mapy cały na ekranie – ${name}`, async ({
+    page,
+  }) => {
+    const { width: W, height: H } = page.viewportSize(),
+      KB = 300,
+      TB = 56; /* dolny pasek Brave */
+    /* zmiana wysokości okna; Chromium łączy zdarzenia `resize` z jednej klatki – czekamy, aż strona je dostanie */
+    const resize = async height => {
+      await page.setViewportSize({ width: W, height });
+      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    };
+    await press(page, page.locator('#bvt'));
+    await expect(page.locator('#txt')).toBeVisible();
+    await page.locator('#txt').focus();
+    await resize(H - KB); // klawiatura
+    await resize(H - KB + TB); // Brave chowa swój pasek
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(viaDialog ? 'zwykły tekst\ninny\n' : '- Cztery\n');
+    /* klawiatura schowana gestem „wstecz” – fokus zostaje w polu; okno najpierw bez paska Brave, potem z nim */
+    await resize(H + TB);
+    await resize(H);
+    await press(page, page.locator('#bvt'));
+    if (viaDialog) await press(page, page.locator('#askb button', { hasText: 'Zamknij mimo to' }));
+    await expect(page.locator('#txt')).toBeHidden();
+    await expect(page.locator('#pbar')).toBeVisible();
+    /* bez dalszego `resize` – okno już ma swoją wysokość */
+    await expect
+      .poll(
+        async () => {
+          const b = await page.locator('#pbar').boundingBox();
+          return b.y + b.height;
+        },
+        { timeout: 4000 }
+      )
+      .toBeLessThanOrEqual(H);
+    await expectOnScreen(page, '#pbar button');
+  });
+}
+
 test('panel „Wygląd mapy” i szukanie mieszczą się na ekranie', async ({ page }) => {
   await press(page, page.locator('#pbar [data-pb="menu"]')); // na telefonie „Wygląd” jest w „Więcej”
   await press(page, page.locator('#menu [data-act="side"]'));

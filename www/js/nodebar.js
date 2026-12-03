@@ -344,19 +344,36 @@ function toastPlace() {
    z klawiaturą; `--pbDrop` = o ile okno jest niższe od pełnej wysokości – o tyle #pbar zjeżdża (app.css).
    Pełna wysokość: z fokusem w polu tekstowym i chwilę po nim tylko rośnie (klawiatura chowa się po końcu edycji,
    a okno rośnie dopiero potem – pasek nie staje wtedy na środku ekranu); bez pola – bieżąca (pasek adresu,
-   podział ekranu); nowa szerokość (obrót) – od nowa. */
+   podział ekranu); nowa szerokość (obrót) – od nowa.
+   Po tej chwili (`PB_AFTER`) pełna wysokość wraca do bieżącej także bez `resize`: Brave chowa przy klawiaturze swój
+   dolny pasek i pokazuje go dopiero po niej, więc okno bywa przez moment WYŻSZE niż w spoczynku – bez powrotu ta
+   różnica zostawała w `--pbDrop` i #pbar stał pod ekranem (zgłoszenie 2026-12-03). */
 const pbFull = { h: innerHeight, w: innerWidth, typedAt: -Infinity };
-/** fokus w polu, które otwiera klawiaturę ekranową @param {Element | null} a */
+const PB_AFTER = 1500;
+/** fokus w widocznym polu, które otwiera klawiaturę ekranową (pole schowane z fokusem, np. #txt po wyjściu z .md,
+ * klawiatury nie trzyma) @param {Element | null} a */
 const pbTyping = a =>
-  !!a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT' || /** @type {HTMLElement} */ (a).isContentEditable);
+  !!a &&
+  (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT' || /** @type {HTMLElement} */ (a).isContentEditable) &&
+  a.getClientRects().length > 0;
+let pbSettle = 0;
 function pbDropSync() {
-  const typing = pbTyping(document.activeElement) || performance.now() - pbFull.typedAt < 1500;
+  const left = pbFull.typedAt + PB_AFTER - performance.now(),
+    field = pbTyping(document.activeElement),
+    typing = field || left > 0;
   pbFull.h = innerWidth !== pbFull.w || !typing ? innerHeight : Math.max(pbFull.h, innerHeight);
   pbFull.w = innerWidth;
   document.documentElement.style.setProperty('--pbDrop', pbFull.h - innerHeight + 'px');
+  clearTimeout(pbSettle);
+  if (!field && left > 0) pbSettle = setTimeout(pbDropSync, left + 50);
+}
+/** koniec pisania (pole straciło fokus albo zniknęło razem z widokiem .md) – za `PB_AFTER` pasek wraca na dół okna */
+function pbTypedEnd() {
+  pbFull.typedAt = performance.now();
+  pbDropSync();
 }
 document.addEventListener('focusout', e => {
-  if (pbTyping(/** @type {Element} */ (e.target))) pbFull.typedAt = performance.now();
+  if (pbTyping(/** @type {Element} */ (e.target))) pbTypedEnd();
 });
 window.addEventListener('resize', pbDropSync);
 pbDropSync();
