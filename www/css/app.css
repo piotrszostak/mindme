@@ -1790,21 +1790,24 @@ body:has(.plus:active) .pd circle {
   display: none;
 }
 @media (max-width: 600px) {
-  /* pod paskiem stanu, w zwykłym układzie strony: mapa i pasek stanu kończą się nad nim */
+  /* wyspa nad mapą, jak górne (2026-12-03): mapa sięga do dołu ekranu i widać ją wokół paska; dopasowanie widoku
+     omija pasek (`bottomIn` w render.js) */
   #pbar {
     display: flex;
     box-sizing: border-box;
-    flex: 0 0 var(--barH); /* jak górne wyspy (zmienne wysp, 2026-12-02) */
+    height: var(--barH); /* jak górne wyspy (zmienne wysp, 2026-12-02) */
     align-items: stretch;
     justify-content: space-around;
     gap: 2px;
     padding: var(--islPad);
     /* wyspa jak górne (2026-11-30): odsunięta od krawędzi, zaokrąglona, z cieniem */
-    margin: 0 var(--barGap) var(--barGap); /* pasek gestów systemu: już w `padding-bottom` na :root */
-    /* zawsze na dole ekranu (2026-12-03): klawiatura go zakrywa, nie podnosi – miejsce w układzie zostaje, rysowany
-       niżej o wysokość klawiatury (--kb z mdbar.js, --pbDrop z nodebar.js); wystający kawałek nie przewija strony */
-    position: relative;
-    top: calc(var(--kb, 0px) + var(--pbDrop, 0px));
+    /* zawsze na dole ekranu (2026-12-03): klawiatura go zakrywa, nie podnosi – gdy okno maleje z klawiaturą, zjeżdża
+       o tyle niżej (--pbDrop z nodebar.js); wystający kawałek nie przewija strony (`overflow: hidden` na body) */
+    position: fixed;
+    left: var(--barGap);
+    right: var(--barGap);
+    bottom: calc(var(--barGap) + env(safe-area-inset-bottom, 0px) - var(--pbDrop, 0px));
+    z-index: 4; /* nad „+” i jego linią (3, 4 – pasek dalej w DOM), pod pomocą (5), która go zasłania */
     background: var(--islBg);
     border: var(--islBd);
     border-radius: var(--islR);
@@ -1956,8 +1959,10 @@ body.md-find #txt {
     padding-bottom: var(--kb, 0px);
     overflow: hidden; /* #pbar zjeżdża pod klawiaturę poza okno – strona się przez to nie przewija */
   }
-  body.v-md {
-    padding-bottom: calc(var(--barH) + 2 * var(--barGap) + env(safe-area-inset-bottom, 0px) + var(--kb, 0px));
+  /* tekst sięga do dołu i widać go pod paskiem (2026-12-03, jak pod górnymi wyspami); ostatnie linie da się
+     przewinąć nad pasek (48 px – wysokość #mdBar); #mdHl bierze wypełnienie z #txt (mdbar.js) */
+  body.v-md #txt {
+    padding-bottom: calc(48px + 2 * var(--barGap));
   }
   #mdBar {
     top: auto;
