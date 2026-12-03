@@ -243,14 +243,15 @@ button:disabled {
 }
 /* tło w kropki pod mapą (przesuwa je apply() w render.js); wyłączane w menu ☰ */
 #dots {
+  --dot: 24px; /* oczko: stałe przy głębi tła, bez niej rośnie z zoomem (`dotStep` w render.js) */
   position: absolute;
-  inset: -24px auto auto -24px;
-  width: calc(100% + 48px);
-  height: calc(100% + 48px);
+  inset: calc(-1 * var(--dot)) auto auto calc(-1 * var(--dot));
+  width: calc(100% + 2 * var(--dot));
+  height: calc(100% + 2 * var(--dot));
   pointer-events: none;
   /* subtelne (2026-12-02, wariant A2 z prototypu zoom): kropka 0,9 px, 13% koloru tekstu */
   background-image: radial-gradient(circle, color-mix(in srgb, var(--fg) 13%, transparent) 0.9px, transparent 1.3px);
-  background-size: 24px 24px;
+  background-size: var(--dot) var(--dot);
   will-change: transform;
 }
 :root[data-dots='off'] #dots {
