@@ -52,9 +52,11 @@ function edgeD(p, c) {
 }
 /**
  * Relacja (7.2): zakrzywiona przerywana linia od brzegu źródła do brzegu celu, wybrzuszona w bok (Bézier, bez omijania
- * przeszkód), z pozycji wyświetlanych – jedzie razem z animacją. @param {MapNode} a źródło @param {MapNode} b cel
+ * przeszkód), z pozycji wyświetlanych – jedzie razem z animacją. Koniec z grotem cofnięty o długość grotu: kreska
+ * kończy się u jego podstawy, czubek dochodzi do brzegu węzła (półprzezroczysty grot nie pokazuje linii pod sobą).
+ * @param {MapNode} a źródło @param {MapNode} b cel @param {boolean} [bi] grot także na początku
  */
-function relD(a, b) {
+function relD(a, b, bi = false) {
   const p = P(a),
     q = P(b),
     ax = p.x + a.w / 2,
@@ -74,13 +76,28 @@ function relD(a, b) {
     nx = -uy * o,
     ny = ux * o,
     dx = (x2 - x1) / 3,
-    dy = (y2 - y1) / 3;
-  return `M${x1} ${y1}C${x1 + dx + nx} ${y1 + dy + ny} ${x2 - dx + nx} ${y2 - dy + ny} ${x2} ${y2}`;
+    dy = (y2 - y1) / 3,
+    c1x = x1 + dx + nx,
+    c1y = y1 + dy + ny,
+    c2x = x2 - dx + nx,
+    c2y = y2 - dy + ny;
+  /** punkt (x, y) cofnięty o długość grotu w stronę punktu kontrolnego (cx, cy) – wzdłuż stycznej końca
+   * @type {(x: number, y: number, cx: number, cy: number) => [number, number]} */
+  const back = (x, y, cx, cy) => {
+    const d = Math.hypot(cx - x, cy - y),
+      t = Math.min(REL_HEAD, d / 2) / (d || 1);
+    return [x + (cx - x) * t, y + (cy - y) * t];
+  };
+  const [ex, ey] = back(x2, y2, c2x, c2y),
+    [sx, sy] = bi ? back(x1, y1, c1x, c1y) : [x1, y1];
+  return `M${sx} ${sy}C${c1x} ${c1y} ${c2x} ${c2y} ${ex} ${ey}`;
 }
 /* relacje pod węzłami (2026-12-01: węzeł przykrywa linię), w neutralnym kolorze tekstu (eksport podmienia `var(--fg)`);
-   grot – znacznik SVG, `auto-start-reverse` – ten sam grot na początku relacji w dwie strony */
+   grot – znacznik SVG, `auto-start-reverse` – ten sam grot na początku relacji w dwie strony; zaczepiony podstawą
+   (`refX="0"`) na końcu linii, w pikselach mapy (`userSpaceOnUse`), więc `relD` wie, o ile skrócić linię */
+const REL_HEAD = 11.2; /* długość grotu (px mapy) = markerWidth */
 const REL_DEFS =
-  '<defs><marker id="relA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">' +
+  `<defs><marker id="relA" viewBox="0 0 10 10" refX="0" refY="5" markerUnits="userSpaceOnUse" markerWidth="${REL_HEAD}" markerHeight="${REL_HEAD}" orient="auto-start-reverse">` +
   '<path d="M0 1L10 5L0 9z" fill="var(--fg)" fill-opacity=".6"/></marker></defs>';
 /** @param {MapNode} n @param {string} col kolor gałęzi @param {string} [extra] dodatkowe klasy */
 function nodeHTML(n, col, extra = '') {
@@ -222,7 +239,7 @@ function render(keepView) {
     gs = /** @type {NodeListOf<SVGGElement>} */ ($('g').querySelectorAll('g.n'));
   drawE = AE.map((e, i) => ({ p: e[0], c: e[1], el: ps[i], ghost: i < GE.length ? ghosts[i] : null }));
   const rs = /** @type {NodeListOf<SVGPathElement>} */ ($('g').querySelectorAll('path.rel'));
-  drawR = R.map(([p, c], i) => ({ p, c, el: rs[i], ghost: null }));
+  drawR = R.map(([p, c, bi], i) => ({ p, c, bi, el: rs[i], ghost: null }));
   /** @type {{n: MapNode, col: string, ghost?: Ghost}[]} */
   const all = ghosts.map(g => ({ n: g.n, col: g.col, ghost: g }));
   for (const n of N) all.push({ n, col: C.get(n.id) || '' });
@@ -300,7 +317,7 @@ function draw() {
     e.el.setAttribute('d', edgeD(e.p, e.c));
     if (e.ghost) e.el.style.opacity = String(e.ghost.done ? 0 : (e.ghost.k ?? 1));
   }
-  for (const r of drawR) r.el.setAttribute('d', relD(r.p, r.c));
+  for (const r of drawR) r.el.setAttribute('d', relD(r.p, r.c, r.bi));
   placeEd();
   placeNb();
 }
