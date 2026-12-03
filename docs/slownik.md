@@ -47,6 +47,7 @@ Jedna nazwa na jedno pojęcie – w interfejsie, w planie (`ROADMAP.md`), w doku
 | styl mapy           | wszystkie ustawienia z panelu „Wygląd mapy”; plik zapisuje tylko różnice od domyślnych (`<!--style:…-->`)                                                           | `ST`, `DEF`      |
 | motyw mapy          | gotowy zestaw wartości stylu, wygląd według poziomów: Klasyczny, Minimalistyczny, Czytelny (5.7), Organiczny, Odręczny (7.5); samo „motyw” znaczy zawsze motyw mapy |                  |
 | tło w kropki       | kropki pod mapą, jadą wolniej niż mapa (paralaksa); ustawienie urządzenia w menu ☰ (`:dots`), nie motyw i nie styl mapy | `#dots`, `mm.dots` |
+| głębia tła         | to, że kropki tła jadą wolniej niż mapa (w kodzie: paralaksa); przełącznik w menu ☰ (`:depth`), ustawienie urządzenia; wyłączona – kropki jadą razem z mapą. W interfejsie nie piszemy „paralaksa” | `mm.depth`, `data-depth` |
 | tryb jasny / ciemny | wygląd całej aplikacji („Tryb jasny / ciemny”, `:theme`); nie zapisuje się w pliku mapy; nie nazywaj go „motywem”                                                   | `mm.theme`       |
 | paleta kolorów      | zestaw kolorów gałęzi (grupa „Kolory” w panelu); zawsze z dopowiedzeniem „kolorów”, bo samo „paleta” myli się z paletą komend                                      | `PAL0`, `mm.pal` |
 

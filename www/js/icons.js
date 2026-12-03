@@ -42,6 +42,7 @@ const IC = {
   image: 'M4 5h16v14H4z M4 15l5-5 5 5 3-3 3 3',
   theme: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z',
   dots: 'M6 6h.01 M12 6h.01 M18 6h.01 M6 12h.01 M12 12h.01 M18 12h.01 M6 18h.01 M12 18h.01 M18 18h.01', // tło w kropki
+  depth: 'M4 9h.01 M10 9h.01 M16 9h.01 M8 15h.01 M14 15h.01 M20 15h.01', // głębia tła: dwa przesunięte rzędy kropek
   help: 'M12 21a9 9 0 100-18 9 9 0 000 18z M9.5 9.5a2.5 2.5 0 115 0c0 1.7-2.5 2-2.5 3.5 M12 17h.01',
   cmd: 'M4 7l5 5-5 5 M12 17h8',
   back: 'M15 5l-7 7 7 7',

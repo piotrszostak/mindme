@@ -451,6 +451,20 @@ function toggleDots() {
   } catch (e) {}
   info(on ? 'Tło w kropki włączone' : 'Tło w kropki wyłączone');
 }
+/** „Głębia tła” (2026-12-03): kropki jadą wolniej niż mapa – ustawienie urządzenia (`mm.depth` = 'off', gdy
+    wyłączona; domyślnie włączona); wyłączona – kropki jadą razem z mapą (`dotShift` w render.js) */
+const depthOn = () => document.documentElement.dataset.depth !== 'off';
+function toggleDepth() {
+  const on = !depthOn();
+  if (on) delete document.documentElement.dataset.depth;
+  else document.documentElement.dataset.depth = 'off';
+  try {
+    if (on) localStorage.removeItem('mm.depth');
+    else localStorage.setItem('mm.depth', 'off');
+  } catch (e) {}
+  apply();
+  info(on ? 'Głębia tła włączona' : 'Głębia tła wyłączona');
+}
 /** @param {string} [v] dark | light; bez argumentu – przełącz */
 function toggleTheme(v) {
   const d = document.documentElement,

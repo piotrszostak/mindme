@@ -157,6 +157,7 @@ function moreMenu(x, y) {
       '-',
       mi('theme'),
       mi('dots', { on: dotsOn() }),
+      mi('depth', { on: depthOn() }),
       mi('help'),
     ],
     x,

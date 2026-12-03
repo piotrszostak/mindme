@@ -34,6 +34,7 @@ try {
   const th = localStorage.getItem('mm.theme');
   if (th) document.documentElement.dataset.theme = th;
   if (localStorage.getItem('mm.dots') === 'off') document.documentElement.dataset.dots = 'off';
+  if (localStorage.getItem('mm.depth') === 'off') document.documentElement.dataset.depth = 'off';
 } catch (e) {}
 try {
   const s = (lsLast = localStorage.getItem('mm.md'));
