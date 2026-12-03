@@ -294,12 +294,14 @@ let toastT = 0;
  * @param {string} t np. „usunięto (Ctrl+Z – cofnij)” → „Usunięto” */
 function toastText(t) {
   const KEY = /\b(Ctrl|Shift|Alt|Esc|Enter|Tab)\b/;
-  t = t
+  const short = t
     .replace(/\s*\(([^()]*)\)/g, (m, x) => (KEY.test(x) ? '' : m))
     .split(' · ')
     .filter(x => !KEY.test(x))
     .join(' · ')
     .trim();
+  /* cały tekst był podpowiedzią klawiszową (np. „wklej przez Ctrl+V” w wąskim oknie z myszą) – zostaje, zamiast pustego dymka */
+  t = short || t.trim();
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 /** @param {string} t pusty – chowa dymek @param {{ t: string, f: () => void }} [act] przycisk w dymku (np. „Cofnij”) */
