@@ -27,7 +27,9 @@ function plusChild() {
 /** przeciągnięcie z „+” (2026-11-29): przerywana linia za wskaźnikiem, po puszczeniu menu dodawania; `skip` – klik po przeciągnięciu */
 const plusDrag = { id: -1, x0: 0, y0: 0, on: false, skip: false };
 const plusLn = $('plusLn'),
-  plusLine = /** @type {SVGLineElement} */ (plusLn.firstElementChild);
+  plusLine = /** @type {SVGLineElement} */ (plusLn.querySelector('line')),
+  /* dziura w masce linii w miejscu węzła: przy ruchu w stronę węzła linia chowa się pod nim jak kółko „+” */
+  plusHole = /** @type {SVGRectElement} */ (plusLn.querySelector('.hole'));
 plusEl.addEventListener('click', () => {
   if (plusDrag.skip) return void (plusDrag.skip = false);
   plusChild();
@@ -45,12 +47,22 @@ plusEl.addEventListener('pointermove', e => {
   if (e.pointerId !== plusDrag.id) return;
   if (!plusDrag.on && Math.hypot(e.clientX - plusDrag.x0, e.clientY - plusDrag.y0) < 8) return;
   plusDrag.on = true;
+  /* początek na brzegu widocznego kółka (`.pd`), w stronę palca – nie na środku obszaru kliknięcia, który leży
+     obok kółka (linia wisiała obok „+” i przecinała go przy ruchu wstecz, 2026-12-03) */
   const m = $('main').getBoundingClientRect(),
-    b = plusEl.getBoundingClientRect();
-  plusLine.setAttribute('x1', String(b.left + b.width / 2 - m.left));
-  plusLine.setAttribute('y1', String(b.top + b.height / 2 - m.top));
+    b = (nbS.pd?.querySelector('circle') || plusEl).getBoundingClientRect(),
+    cx = b.left + b.width / 2,
+    cy = b.top + b.height / 2,
+    d = Math.hypot(e.clientX - cx, e.clientY - cy),
+    r = Math.min(b.width, b.height) / 2;
+  if (d <= r) return void plusLn.toggleAttribute('hidden', true); /* palec nad kółkiem – bez linii */
+  plusLine.setAttribute('x1', String(cx + ((e.clientX - cx) * r) / d - m.left));
+  plusLine.setAttribute('y1', String(cy + ((e.clientY - cy) * r) / d - m.top));
   plusLine.setAttribute('x2', String(e.clientX - m.left));
   plusLine.setAttribute('y2', String(e.clientY - m.top));
+  const nr = $('g').querySelector(`.n[data-id="${sel}"] rect`)?.getBoundingClientRect();
+  if (nr)
+    setAt(plusHole, { x: nr.left - m.left, y: nr.top - m.top, width: nr.width, height: nr.height, rx: ST.radius * k });
   plusLn.style.setProperty('--c', plusEl.style.getPropertyValue('--c'));
   plusLn.toggleAttribute('hidden', false);
 });

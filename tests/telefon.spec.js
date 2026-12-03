@@ -67,6 +67,63 @@ test('stuknięcie w węzeł zaznacza go, „+” dodaje dziecko, wpisany tekst t
   await noSideScroll(page);
 });
 
+/* zgłoszenie 2026-12-03: linia zaczynała się na środku niewidocznego obszaru dotyku (22 px obok kółka) –
+   wisiała obok „+”, a przy ruchu w lewo przecinała „+” i węzeł */
+test('przeciąganie palcem z „+”: linia zaczyna się na brzegu widocznego kółka, w stronę palca', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'prawdziwy dotyk (CDP) tylko w Chromium');
+  await page.evaluate(() => go(vis().find(n => n.text === 'Dwa').id));
+  await expect(page.locator('#plus:not(.grow)')).toBeVisible(); // „+” już wyrósł
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, x, y) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  const p = await page.locator('#plus').boundingBox();
+  const x0 = p.x + p.width / 2,
+    y0 = p.y + p.height / 2;
+  for (const [dx, dy] of [
+    [60, 0],
+    [40, 120],
+    [-150, 60],
+    [10, -200],
+    [0, 14],
+  ]) {
+    await touch('touchStart', x0, y0);
+    for (let s = 1; s <= 8; s++) await touch('touchMove', x0 + (dx * s) / 8, y0 + (dy * s) / 8);
+    await expect(page.locator('#plusLn')).toBeVisible();
+    const g = await page.evaluate(() => {
+      const l = /** @type {SVGLineElement} */ (document.querySelector('#plusLn line')),
+        c = document.querySelector('.pd circle').getBoundingClientRect(),
+        m = $('main').getBoundingClientRect(),
+        a = (/** @type {string} */ n) => Number(l.getAttribute(n));
+      return {
+        cx: c.x + c.width / 2 - m.left,
+        cy: c.y + c.height / 2 - m.top,
+        r: c.width / 2,
+        x1: a('x1'),
+        y1: a('y1'),
+        x2: a('x2'),
+        y2: a('y2'),
+      };
+    });
+    const at = `ruch ${dx},${dy}: ${JSON.stringify(g)}`;
+    expect(Math.hypot(g.x1 - g.cx, g.y1 - g.cy), at).toBeCloseTo(g.r, 0); // na brzegu kółka
+    const toEnd = Math.hypot(g.x2 - g.cx, g.y2 - g.cy);
+    expect(toEnd - Math.hypot(g.x2 - g.x1, g.y2 - g.y1), at).toBeCloseTo(g.r, 0); // od strony palca: nie przecina „+”
+    /* ruch w stronę węzła: część linii nad węzłem schowana (dziura w masce = prostokąt węzła) */
+    const hole = await page.evaluate(() => {
+      const h = document.querySelector('#plusLn .hole'),
+        m = $('main').getBoundingClientRect(),
+        r = document.querySelector(`#g .n[data-id="${sel}"] rect`).getBoundingClientRect();
+      return [h.getAttribute('x') - (r.left - m.left), h.getAttribute('width') - r.width];
+    });
+    for (const v of hole) expect(Math.abs(v), at).toBeLessThan(1);
+    await touch('touchEnd');
+    await page.evaluate(() => closeMenu());
+  }
+});
+
 test('„Więcej” na dolnym pasku: menu całe na ekranie', async ({ page }) => {
   await press(page, page.locator('#pbar [data-pb="menu"]'));
   await expect(page.locator('#menu')).toBeVisible();
