@@ -45,11 +45,13 @@ const HELP = {
     ['Ctrl+S', 'zapisz'],
     [
       'Esc',
-      'na komputerze tryb vim (drugi Esc – wróć do mapy), na telefonie wróć do mapy; w polu szukania zamyka pole',
+      'na komputerze tryb vim (do mapy – :q albo przycisk „Mapa”), na telefonie wróć do mapy; w polu szukania zamyka pole',
     ],
   ],
   'Widok .md – tryb vim (komputer)': [
-    ['Esc', 'z pisania do trybu vim (kursor-blok); w trybie vim – wróć do mapy'],
+    ['Esc', 'z pisania do trybu vim (kursor-blok); w trybie vim kasuje wpisany licznik / operator'],
+    [':q|Mapa', 'wróć do mapy (komenda albo przycisk „Mapa” u góry)'],
+    ['Tab|Shift+Tab', 'wcięcie linii (w v / V – zaznaczonych linii), także przy pisaniu'],
     ['i|a|I|A|o|O', 'pisanie: przed / za kursorem, na początku / końcu linii, w nowej linii pod / nad'],
     ['h|j|k|l', 'ruch o znak / linię (licznik: 5j)'],
     ['w|b|e', 'następne słowo / początek słowa / koniec słowa'],

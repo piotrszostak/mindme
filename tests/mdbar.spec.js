@@ -66,7 +66,7 @@ test.describe('widok .md: pasek edycji', () => {
     }
     expect(await page.evaluate(() => MDA.map(a => a.t))).toEqual(all);
     await page.keyboard.press('Escape'); // pisanie → tryb vim (mdvim.js)
-    await page.keyboard.press('Escape'); // tryb vim → mapa
+    await page.click('#bv'); // tryb vim → mapa (przycisk „Mapa”; Esc w vimie już nie wychodzi)
     await expect(page.locator('#txt')).toBeHidden();
     await expect(bar).toBeHidden();
     await expect(page.locator('#mdFind')).toBeHidden();
@@ -377,7 +377,8 @@ test.describe('widok .md: pasek edycji', () => {
     await expect(page.locator('#txt')).toBeVisible();
     await page.locator('#mdQ').press('Escape');
     await page.keyboard.press('Escape'); // pisanie → tryb vim (mdvim.js)
-    await page.keyboard.press('Escape'); // tryb vim → mapa
+    await page.keyboard.type(':q'); // tryb vim → mapa
+    await page.keyboard.press('Enter');
     await expect(page.locator('#txt')).toBeHidden();
     await expect(page.locator('#mdBar')).toBeHidden();
     expect(await page.evaluate(() => vis().map(n => n.text))).toEqual(['R', 'a']);

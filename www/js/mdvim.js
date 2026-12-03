@@ -1,5 +1,6 @@
 /* ---- tryb vim w edytorze .md (decyzja 2026-11-30, tylko komputer) ----
-   Po wejściu w .md pisanie jak w zwykłym polu (INSERT); Esc → tryb vim (VIM), drugi Esc → mapa.
+   Po wejściu w .md pisanie jak w zwykłym polu (INSERT); Esc → tryb vim (VIM). Do mapy: `:q` albo przycisk „Mapa”
+   (drugi Esc nic nie robi, jak w vimie – 2026-12-03). Tab / Shift+Tab – wcięcie linii (mdEdit z mdbar.js).
    Pole `#txt` zostaje zwykłym polem tekstowym: kursor vima to jego zaznaczenie (początek), kursor-blok rysuje
    warstwa `#mdHl` (mdbar.js), a każda zmiana tekstu idzie przez `mdApply` (Ctrl+Z / u cofa ją). */
 
@@ -17,6 +18,8 @@ let vReg = { t: '', lin: false };
 /** kolumna zapamiętana przy ruchu j / k (krótsza linia po drodze jej nie gubi); -1 – brak */
 let vWant = -1;
 
+/** podpowiedź w trybie vim: jak wrócić do pisania i do mapy */
+const VIM_HINT = 'i – pisanie, :q albo przycisk „Mapa” – wróć do mapy';
 /** vim tylko na komputerze: na telefonie (układ ≤ 600 px albo ekran bez myszy) Esc dalej wraca do mapy */
 const vimOk = () => !matchMedia('(max-width: 600px), (hover: none)').matches;
 /** napis trybu na pasku stanu */
@@ -32,7 +35,7 @@ function vimReset() {
   vk = vkNone();
   if (tv && vimOk()) {
     vimMode();
-    hint('Esc – tryb vim, Esc Esc – wróć do mapy');
+    hint('Esc – tryb vim, w nim :q – wróć do mapy');
   } else document.body.classList.remove('md-vim');
 }
 
@@ -207,11 +210,10 @@ function vimKey(e) {
     k = e.key,
     c = e.ctrlKey || e.metaKey;
   if (k === 'Escape') {
+    /* jak w vimie: Esc kasuje wpisany prefiks, sam nic nie robi; do mapy :q albo przycisk „Mapa” (2026-12-03) */
     if (vk.n || vk.op || vk.g || vk.r) vk = vkNone();
-    else if (vm === 'n') {
-      /* „Wróć do tekstu” w pytaniu o utracone linie – zostajemy w vimie */
-      toggleText().then(() => tv && (vimMode(), mdMark()));
-    } else {
+    else if (vm === 'n') hint(VIM_HINT);
+    else {
       vm = 'n';
       vGo(vHead);
       vimMode();
@@ -225,6 +227,17 @@ function vimKey(e) {
     return true;
   }
   if (c || e.altKey) return false; /* Ctrl+S, Ctrl+Z, Alt+↑… – jak w pisaniu */
+  if (k === 'Tab') {
+    /* wcięcie linii (mdEdit z mdbar.js, jak Tab w zwykłym polu); w v / V – zaznaczonych linii, jak > / < */
+    if (vm !== 'n') return vimVisualKey(e.shiftKey ? '<' : '>', v, p);
+    vk = vkNone();
+    const ed = mdEdit(e.shiftKey ? 'outdent' : 'indent', v, p, p);
+    if (ed) {
+      mdApply(ed);
+      vGo(ed.s);
+    }
+    return true;
+  }
   const arrow = { ArrowLeft: 'h', ArrowRight: 'l', ArrowUp: 'k', ArrowDown: 'j' }[k];
   if (vm !== 'n' && arrow && !e.shiftKey) return vimVisualKey(arrow, v, p);
   if (k.length !== 1) {
@@ -233,7 +246,7 @@ function vimKey(e) {
       vGo(/** @type {{ to: number }} */ (vMotion('h', parseInt(vk.n, 10) || 0, v, p, false)).to);
       vk = vkNone();
     }
-    return ['Enter', 'Tab', 'Backspace', 'Delete'].includes(k);
+    return ['Enter', 'Backspace', 'Delete'].includes(k);
   }
   if (vk.r) {
     /* r<znak>: zamiana m znaków od kursora (za mało w linii – nic), kursor na ostatnim */
@@ -626,7 +639,7 @@ $('txt').addEventListener(
       vm = 'n';
       vk = vkNone();
       vimMode();
-      hint('Esc – wróć do mapy, i – pisanie');
+      hint(VIM_HINT);
       vGo(p > vLs(t.value, p) ? p - 1 : p);
     } else if (vm === 'R' && e.key === 'Escape') {
       vGroup();

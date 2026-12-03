@@ -1,5 +1,5 @@
-// Tryb vim w edytorze .md (decyzja 2026-11-30): Esc z pisania → vim, drugi Esc → mapa; ruch, edycja, szukanie,
-// komendy „:”, zaznaczanie v / V. Stan pola zapisujemy w tekście: `|` – kursor (w vimie: przed znakiem pod blokiem).
+// Tryb vim w edytorze .md (decyzja 2026-11-30): Esc z pisania → vim; do mapy :q albo przycisk „Mapa” (2026-12-03,
+// drugi Esc już nie); ruch, edycja, szukanie, komendy „:”, zaznaczanie v / V, Tab / Shift+Tab – wcięcie. Stan pola zapisujemy w tekście: `|` – kursor (w vimie: przed znakiem pod blokiem).
 const { test, expect } = require('@playwright/test');
 const { open } = require('./helpers');
 
@@ -35,18 +35,25 @@ async function keys(page, ...ks) {
 const mode = page => page.locator('#mode');
 
 test.describe('tryby', () => {
-  test('wejście w .md – pisanie; Esc → vim (kursor o znak w lewo, blok), litery nie piszą; drugi Esc → mapa', async ({
+  test('wejście w .md – pisanie; Esc → vim (kursor o znak w lewo, blok), litery nie piszą; drugi Esc zostaje w vimie, przycisk „Mapa” → mapa', async ({
     page,
   }) => {
     await expect(mode(page)).toHaveText('TEKST · INSERT');
+    await expect(page.locator('#hint')).toContainText(':q');
     await vim(page, '# R\n\n- ab|c\n');
     await expect(mode(page)).toHaveText('TEKST · VIM');
     expect(await state(page)).toBe('# R\n\n- ab|c\n');
     await expect(page.locator('#mdHl .vc')).toHaveText('c');
     expect(await page.locator('#txt').evaluate(e => getComputedStyle(e).caretColor)).toBe('rgba(0, 0, 0, 0)');
-    await keys(page, 'z', 'Enter', 'Tab');
+    await keys(page, 'z', 'Enter');
     expect(await state(page)).toBe('# R\n\n- ab|c\n');
-    await page.keyboard.press('Escape');
+    await keys(page, 'Escape', 'Escape');
+    await expect(page.locator('#txt')).toBeVisible();
+    await expect(page.locator('#txt')).toBeFocused();
+    await expect(mode(page)).toHaveText('TEKST · VIM');
+    expect(await state(page)).toBe('# R\n\n- ab|c\n');
+    await expect(page.locator('#hint')).toContainText(':q');
+    await page.click('#bv');
     await expect(page.locator('#txt')).toBeHidden();
     await expect(mode(page)).toHaveText('NORMAL');
     await page.click('#bt');
@@ -219,6 +226,9 @@ test.describe('edycja', () => {
     await vim(page, '|ab cd\n');
     await keys(page, 'd', 'Escape', 'w');
     expect(await state(page)).toBe('ab |cd\n');
+    await expect(page.locator('#txt')).toBeVisible();
+    await keys(page, '3', 'Escape', 'Escape', 'l'); // licznik skasowany, drugi Esc nie wychodzi do mapy
+    expect(await state(page)).toBe('ab c|d\n');
     await expect(page.locator('#txt')).toBeVisible();
   });
 });
@@ -465,5 +475,69 @@ test.describe('r, R, c (prośba użytkownika 2026-12-01) – każda zmiana jedny
     expect(await page.inputValue('#txt')).toBe('a\n');
     await page.keyboard.press('Control+r');
     expect(await page.inputValue('#txt')).toBe('a\nxyz\n');
+  });
+});
+
+test.describe('Tab / Shift+Tab – wcięcie (2026-12-03)', () => {
+  const normal = [
+    ['Tab', '- a|b\n- c\n', '  - a|b\n- c\n'],
+    ['Shift+Tab', '  - a|b\n- c\n', '- a|b\n- c\n'],
+    ['Shift+Tab', '- a|b\n', '- a|b\n'], // bez wcięcia – nic
+  ];
+  for (const [k, from, to] of normal)
+    test(`vim: ${k} ${JSON.stringify(from)}`, async ({ page }) => {
+      await vim(page, from);
+      await keys(page, k);
+      expect(await state(page)).toBe(to);
+      await expect(mode(page)).toHaveText('TEKST · VIM');
+      await expect(page.locator('#txt')).toBeFocused();
+    });
+
+  test('vim: Tab na pustej linii – dwie spacje, blok na ostatniej', async ({ page }) => {
+    await vim(page, 'a|\n\n');
+    await keys(page, 'j', 'Tab');
+    expect(await state(page)).toBe('a\n | \n');
+  });
+
+  test('vim: Tab dwa razy, u cofa po jednym kroku; licznik nie mnoży', async ({ page }) => {
+    await vim(page, '- a|b\n');
+    await keys(page, 'Tab', 'Tab');
+    expect(await page.inputValue('#txt')).toBe('    - ab\n');
+    await keys(page, 'u');
+    expect(await page.inputValue('#txt')).toBe('  - ab\n');
+    await keys(page, 'u');
+    expect(await page.inputValue('#txt')).toBe('- ab\n');
+    await keys(page, '0', '3', 'Tab', 'l');
+    expect(await state(page)).toBe('  -| ab\n'); // jedno wcięcie, licznik skasowany: l o jeden znak
+  });
+
+  test('V + j + Tab / Shift+Tab – wcięcie zaznaczonych linii, potem vim', async ({ page }) => {
+    await vim(page, 'a\n|b\n- c\nd\n');
+    await keys(page, 'V', 'j', 'Tab');
+    expect(await state(page)).toBe('a\n  |b\n  - c\nd\n');
+    await expect(mode(page)).toHaveText('TEKST · VIM');
+    await keys(page, 'V', 'j', 'Shift+Tab');
+    expect(await state(page)).toBe('a\n|b\n- c\nd\n');
+    await keys(page, 'u');
+    expect(await page.inputValue('#txt')).toBe('a\n  b\n  - c\nd\n');
+  });
+
+  test('pisanie w vimie (i): Tab / Shift+Tab zmieniają wcięcie linii, tryb zostaje; Esc + u cofa całe pisanie', async ({
+    page,
+  }) => {
+    await vim(page, '- a|b\n');
+    await keys(page, 'i');
+    await expect(mode(page)).toHaveText('TEKST · INSERT');
+    await page.keyboard.type('X');
+    await keys(page, 'Tab');
+    expect(await state(page)).toBe('  - aX|b\n');
+    await keys(page, 'Tab', 'Shift+Tab');
+    expect(await state(page)).toBe('  - aX|b\n');
+    await expect(mode(page)).toHaveText('TEKST · INSERT');
+    await expect(page.locator('#txt')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(mode(page)).toHaveText('TEKST · VIM');
+    await keys(page, 'u');
+    expect(await page.inputValue('#txt')).toBe('- ab\n');
   });
 });
