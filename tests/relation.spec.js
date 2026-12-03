@@ -5,17 +5,21 @@ const { open, loadMap, box } = require('./helpers');
 test.beforeEach(async ({ page }) => open(page));
 
 const MAP = '# R\n\n- a <!--id:k1--> <!--rel:k2-->\n  - a1\n- b\n  - b1 <!--id:k2-->\n- c\n';
-/** początek i koniec ścieżki relacji (px ekranu) */
+/** początek i koniec relacji (px ekranu); koniec – czubek grotu (linia kończy się u jego podstawy, REL_HEAD wcześniej) */
 const ends = page =>
   page.$$eval('#g path.rel', ps =>
     ps.map(p => {
       const L = p.getTotalLength(),
         m = p.getScreenCTM(),
-        pt = t => {
-          const q = p.getPointAtLength(t);
-          return { x: q.x * m.a + m.e, y: q.y * m.d + m.f };
-        };
-      return { a: pt(0), b: pt(L) };
+        scr = q => ({ x: q.x * m.a + m.e, y: q.y * m.d + m.f }),
+        e = p.getPointAtLength(L),
+        f = p.getPointAtLength(L - 1),
+        d = Math.hypot(e.x - f.x, e.y - f.y),
+        h = REL_HEAD;
+      return {
+        a: scr(p.getPointAtLength(0)),
+        b: scr({ x: e.x + ((e.x - f.x) / d) * h, y: e.y + ((e.y - f.y) / d) * h }),
+      };
     })
   );
 const near = (pt, b) => pt.x > b.x - 8 && pt.x < b.x + b.w + 8 && pt.y > b.y - 8 && pt.y < b.y + b.h + 8;
@@ -58,6 +62,59 @@ test.describe('relacje: rysowanie', () => {
     /* zwykła relacja – bez grotu na początku */
     await loadMap(page, MAP);
     expect(await page.locator('#g path.rel').getAttribute('marker-start')).toBeNull();
+  });
+
+  test('grot zasłania linię: przerywana kreska kończy się u podstawy grotu, grot sięga brzegu węzła', async ({
+    page,
+  }) => {
+    const BI = '# R\n\n- a <!--id:k1--> <!--rel:k2-->\n  - a1\n- b\n  - b1 <!--id:k2--> <!--rel:k1-->\n- c\n';
+    for (const [map, both] of [
+      [MAP, false],
+      [BI, true],
+    ]) {
+      await loadMap(page, map);
+      const r = await page.evaluate(() => {
+        const p = /** @type {SVGPathElement} */ (document.querySelector('#g path.rel')),
+          m = /** @type {SVGMarkerElement} */ (document.querySelector('#g marker#relA')),
+          head = /** @type {SVGPathElement} */ (m.querySelector('path')),
+          vb = m.viewBox.baseVal,
+          k =
+            (m.markerWidth.baseVal.value / vb.width) *
+            (m.getAttribute('markerUnits') === 'userSpaceOnUse' ? 1 : Number(p.getAttribute('stroke-width'))),
+          hb = head.getBBox(),
+          refX = m.refX.baseVal.value,
+          L = p.getTotalLength(),
+          /* koniec linii, kierunek wyjścia (na zewnątrz linii) i czubek grotu, współrzędne mapy */
+          tip = (/** @type {number} */ t, /** @type {number} */ t2) => {
+            const e = p.getPointAtLength(t),
+              f = p.getPointAtLength(t2),
+              d = Math.hypot(e.x - f.x, e.y - f.y),
+              ux = (e.x - f.x) / d,
+              uy = (e.y - f.y) / d,
+              fwd = (hb.x + hb.width - refX) * k;
+            return { x: e.x + ux * fwd, y: e.y + uy * fwd };
+          },
+          gap = (/** @type {{x: number, y: number}} */ q, /** @type {MapNode} */ n) => {
+            const P = pos.get(n.id) || n;
+            return Math.max(Math.abs(q.x - (P.x + n.w / 2)) - n.w / 2, Math.abs(q.y - P.y) - n.h / 2);
+          },
+          a = vis().find(n => n.text === 'a'),
+          b = vis().find(n => n.text === 'b1');
+        return {
+          /* o ile linia wchodzi pod grot (px mapy): część grotu za punktem zaczepienia */
+          under: (refX - hb.x) * k,
+          tipEnd: gap(tip(L, L - 1), /** @type {MapNode} */ (b)),
+          tipStart: gap(tip(0, 1), /** @type {MapNode} */ (a)),
+        };
+      });
+      expect(r.under).toBeLessThanOrEqual(0.5);
+      expect(r.tipEnd).toBeGreaterThan(0);
+      expect(r.tipEnd).toBeLessThan(6);
+      if (both) {
+        expect(r.tipStart).toBeGreaterThan(0);
+        expect(r.tipStart).toBeLessThan(6);
+      }
+    }
   });
 
   test('jedzie za węzłem: po przeniesieniu celu koniec linii przy nowym miejscu', async ({ page }) => {

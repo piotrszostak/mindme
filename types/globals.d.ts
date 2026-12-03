@@ -83,6 +83,8 @@ interface DrawEdge {
   c: MapNode;
   el: SVGPathElement;
   ghost: Ghost | null;
+  /** relacja w dwie strony – grot także na początku (tylko relacje) */
+  bi?: boolean;
 }
 
 /** Trwające przeciąganie węzła. */
@@ -251,6 +253,8 @@ interface MdAct {
   sep?: boolean;
   /** miejsce na pasku telefonu (1…); brak – na telefonie w menu „Więcej” */
   p?: number;
+  /** tylko na pasku telefonu (na komputerze jest w górnym pasku) */
+  ph?: boolean;
 }
 /** zmiana tekstu w widoku .md: zastąp [from, to) tekstem `text`, potem zaznacz [s, e) */
 interface MdEdit {
