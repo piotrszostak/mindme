@@ -361,7 +361,10 @@ function sideDrag() {
       /* zamknięcie: zjeżdża z wysokością, do której go ściągnięto; wysokość z CSS wraca po animacji */
       if (close) {
         toggleSide();
-        return void setTimeout(() => s.classList.contains('open') || (s.style.height = ''), 300);
+        return void setTimeout(
+          () => s.classList.contains('open') || (s.style.height = ''),
+          400
+        ); /* po zjeździe (0,34 s, app.css) */
       }
       s.style.height = '';
       if (!moved) return; /* stuknięcie – obsłuży `click` */
