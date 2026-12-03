@@ -217,3 +217,100 @@ test('Ctrl+S w edycji węzła i w widoku Markdown wywołuje zapis mapy', async (
   await page.keyboard.press('Control+s');
   expect(await page.evaluate(() => window.__saves)).toBe(2);
 });
+
+/* 2026-12-03 (prośba użytkownika): do zwiniętej gałęzi nie da się dodać dziecka – każda droga odmawia,
+   gałąź zostaje zwinięta, model bez zmian (bez kroku cofania), komunikat mówi, co zrobić */
+test.describe('zwinięta gałąź: bez nowych dzieci', () => {
+  const MAP = '# R\n- a <!--c-->\n  - a1\n- b\n- c\n';
+  const SAVED = '# R\n\n- a <!--c-->\n  - a1\n- b\n- c\n';
+  const MSG = 'gałąź zwinięta – rozwiń ją, żeby dodać';
+  const pick = (page, t) => page.evaluate(t => go(vis().find(n => n.text === t).id), t);
+  const undoLen = page => page.evaluate(() => undoS.length);
+  /** model bez zmian, bez kroku cofania, komunikat w pasku stanu */
+  async function refused(page, u0) {
+    expect(await texts(page)).toBe(SAVED);
+    expect(await undoLen(page)).toBe(u0);
+    await expect(page.locator('#info')).toHaveText(MSG);
+    expect(await page.evaluate(() => !!editing)).toBe(false);
+  }
+
+  for (const k of ['Tab', 'a'])
+    test(`skrót ${k} na zwiniętym węźle odmawia`, async ({ page }) => {
+      await loadMap(page, MAP);
+      await pick(page, 'a');
+      const u0 = await undoLen(page);
+      await page.keyboard.press(k);
+      await refused(page, u0);
+    });
+
+  test('Tab w edycji zwiniętego węzła: tekst zapisany, dziecka nie ma', async ({ page }) => {
+    await loadMap(page, MAP);
+    await pick(page, 'a');
+    await page.keyboard.press(' ');
+    await page.keyboard.type('x');
+    await page.keyboard.press('Tab');
+    expect(await texts(page)).toBe(SAVED.replace('- a ', '- ax '));
+    await expect(page.locator('#info')).toHaveText(MSG);
+    expect(await page.evaluate(() => !!editing)).toBe(false);
+  });
+
+  test('wklejanie jako dziecko odmawia, jako brat działa', async ({ page }) => {
+    await loadMap(page, MAP);
+    await pick(page, 'c');
+    await page.evaluate(() => copy());
+    await pick(page, 'a');
+    const u0 = await undoLen(page);
+    await page.evaluate(() => paste(true));
+    await refused(page, u0);
+    await page.evaluate(() => pasteText('nowy', true));
+    await refused(page, u0);
+    await page.evaluate(() => pasteClip(true));
+    await refused(page, u0);
+    await page.evaluate(() => paste(false));
+    expect(await texts(page)).toBe('# R\n\n- a <!--c-->\n  - a1\n- c\n- b\n- c\n');
+  });
+
+  test('„Przenieś do…” zwiniętego węzła odmawia', async ({ page }) => {
+    await loadMap(page, MAP);
+    await pick(page, 'c');
+    const u0 = await undoLen(page);
+    await page.evaluate(() => moveTo(vis().find(n => n.text === 'a').id));
+    await refused(page, u0);
+  });
+
+  test('wcięcie pod zwiniętego brata odmawia', async ({ page }) => {
+    await loadMap(page, MAP);
+    await pick(page, 'b');
+    const u0 = await undoLen(page);
+    await page.keyboard.press('Alt+ArrowRight');
+    await refused(page, u0);
+  });
+
+  test('brat zwiniętego węzła i dziecko liścia oznaczonego jako zwinięty – bez odmowy', async ({ page }) => {
+    await loadMap(page, MAP);
+    await pick(page, 'a');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('brat');
+    await page.keyboard.press('Enter');
+    expect(await texts(page)).toBe('# R\n\n- a <!--c-->\n  - a1\n- brat\n- b\n- c\n');
+    /* „zwinięty” bez dzieci nic nie ukrywa (plik nie zapisuje <!--c--> przy liściu) */
+    await page.evaluate(() => (vis().find(n => n.text === 'b').collapsed = true));
+    await pick(page, 'b');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('b1');
+    await page.keyboard.press('Enter');
+    expect(await texts(page)).toContain('- b\n  - b1\n');
+  });
+
+  test('paleta i menu: „Dodaj dziecko” i „Wklej jako dziecko” wyłączone z powodem', async ({ page }) => {
+    await loadMap(page, MAP);
+    await pick(page, 'c');
+    await page.evaluate(() => copy());
+    await pick(page, 'a');
+    expect(await page.evaluate(() => [actOf('child').off?.(), actOf('paste').off?.()])).toEqual([MSG, MSG]);
+    await page.evaluate(() => ctxMenu(100, 100));
+    await expect(act(page, 'child')).toBeDisabled();
+    await expect(act(page, 'paste')).toBeDisabled();
+    await expect(act(page, 'sib')).toBeEnabled();
+  });
+});

@@ -97,7 +97,8 @@ function dropAt(d, x, y) {
   if (!f || !f.p) return null;
   const child =
     dir === 'down' ? y > b.y + b.h * 0.15 : ((b.s || 1) > 0 ? (x - b.x) / b.w : (b.x + b.w - x) / b.w) > 0.6;
-  if (child) return { p: b, before: null };
+  /* do zwiniętej gałęzi nie dodajemy (`shutWhy`) – tam ta część węzła wstawia brata */
+  if (child && !shutWhy(b)) return { p: b, before: null };
   const a = f.p.children.filter(c => !c.ph),
     i = a.indexOf(b),
     after = dir === 'down' ? x > b.x + b.w / 2 : y > b.y;
