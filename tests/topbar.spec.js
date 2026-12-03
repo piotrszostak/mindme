@@ -469,6 +469,34 @@ test.describe('tło w kropki', () => {
       expect(await page.evaluate(() => localStorage.getItem('mm.depth'))).toBeNull();
     });
 
+    /* prośba użytkownika 2026-12-03: bez głębi kropki są siatką przypiętą do mapy (łatwiej się odnaleźć) – odstęp
+       rośnie z zoomem; poza 16–48 px siatka się podwaja / dzieli, dalej przypięta do mapy */
+    test('bez głębi: siatka przypięta do mapy – odstęp i przesunięcie idą za zoomem', async ({ page }) => {
+      await page.evaluate(() => toggleDepth());
+      const grid = () =>
+        page.locator('#dots').evaluate(e => {
+          const s = getComputedStyle(e),
+            m = new DOMMatrix(s.transform);
+          return [parseFloat(s.backgroundSize), m.e];
+        });
+      await page.evaluate(() => ((k = 2), (tx = 30), (ty = 0), apply()));
+      expect(await grid()).toEqual([48, 30]); // 24 × 2
+      await page.evaluate(() => ((k = 0.3), apply()));
+      const [g, x] = await grid();
+      expect(g).toBeCloseTo(28.8, 1); // 24 × 0,3 = 7,2 → ×2 ×2
+      expect(x).toBeCloseTo(30 - g, 1);
+      await page.evaluate(() => ((k = 3), apply()));
+      expect((await grid())[0]).toBeCloseTo(36, 1); // 72 → połowa
+      /* ten sam punkt mapy na tej samej kropce po przesunięciu: przesunięcie warstwy = tx modulo odstęp */
+      await page.evaluate(() => ((k = 1), (tx = 100), apply()));
+      expect(await grid()).toEqual([24, 4]);
+    });
+
+    test('z głębią odstęp stały 24 px przy każdym zoomie (jak dotąd)', async ({ page }) => {
+      await page.evaluate(() => ((k = 2), apply()));
+      expect(await page.locator('#dots').evaluate(e => parseFloat(getComputedStyle(e).backgroundSize))).toBe(24);
+    });
+
     test('„Głębia tła” szara, gdy tło w kropki wyłączone', async ({ page }) => {
       await page.evaluate(() => toggleDots());
       await page.click('#bm');

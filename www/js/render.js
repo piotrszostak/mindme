@@ -356,16 +356,29 @@ function settle() {
   draw();
   reap();
 }
-/* kropki tła jadą wolniej niż mapa (paralaksa, w menu „Głębia tła”); przy ograniczonym ruchu i wyłączonej głębi –
-   razem z mapą.
-   Warstwa jest o jedno oczko większa od ekranu, więc wystarczy przesunięcie modulo oczko (tani transform) */
+/* kropki tła jadą wolniej niż mapa (paralaksa, w menu „Głębia tła”), oczko stałe 24 px; przy ograniczonym ruchu –
+   razem z mapą. Bez głębi (2026-12-03) – siatka przypięta do mapy, żeby łatwiej się odnaleźć: oczko 24 px mapy
+   rośnie z zoomem, a poza 16–48 px ekranu podwaja się albo dzieli na pół (dalej przypięte do mapy).
+   Warstwa jest o jedno oczko większa od ekranu (`--dot` w app.css), więc wystarczy przesunięcie modulo oczko */
 const DOT = 24,
   dotSlow = matchMedia('(prefers-reduced-motion: reduce)');
-/** @param {number} v przesunięcie mapy (px) */
-const dotShift = v => ((((v * (dotSlow.matches || !depthOn() ? 1 : 0.5)) % DOT) + DOT) % DOT).toFixed(1);
+/** oczko kropek na ekranie (px) */
+function dotStep() {
+  if (depthOn()) return DOT;
+  let g = DOT * k;
+  while (g < 16) g *= 2;
+  while (g > 48) g /= 2;
+  return g;
+}
+/** @param {number} v przesunięcie mapy (px) @param {number} g oczko */
+const dotShift = (v, g) => ((((v * (dotSlow.matches || !depthOn() ? 1 : 0.5)) % g) + g) % g).toFixed(1);
 function apply() {
   $('g').setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`);
-  $('dots').style.transform = `translate(${dotShift(tx)}px, ${dotShift(ty)}px)`;
+  const d = $('dots'),
+    g = dotStep(),
+    gs = g.toFixed(2) + 'px';
+  if (d.style.getPropertyValue('--dot') !== gs) d.style.setProperty('--dot', gs);
+  d.style.transform = `translate(${dotShift(tx, g)}px, ${dotShift(ty, g)}px)`;
   placeEd();
   placeNb();
 }
