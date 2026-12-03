@@ -1303,13 +1303,17 @@ svg.dnd {
   /* wysuwa się i zjeżdża przy zamknięciu: widoczność gaśnie dopiero po animacji; 0,5 s (wybór użytkownika
      2026-12-03 – 0,22 s było „trochę za szybko”) */
   @media (prefers-reduced-motion: no-preference) {
+    /* połowa ↔ cały ekran: wysokość z tą samą prędkością co wysuwanie, czas liczy `sideHeightTime` (side.js) */
     #side {
       transition:
         transform 0.5s ease,
+        height var(--sideHt, 0s) ease,
         visibility 0s linear 0.5s;
     }
     #side.open {
-      transition: transform 0.5s ease;
+      transition:
+        transform 0.5s ease,
+        height var(--sideHt, 0s) ease;
     }
   }
   /* bez ✕: zamyka przeciągnięcie uchwytu w dół (jak pomoc i paleta – wyspy bez ramki okna) */

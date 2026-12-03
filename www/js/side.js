@@ -316,6 +316,22 @@ function syncSide() {
    stuknięcie w nagłówek przełącza połowę i cały ekran */
 /** panel jako wyspa od dołu (telefon) – ten sam próg co w app.css; wyspa ma odstępy od brzegów, więc nie po szerokości */
 const sheet = () => matchMedia('(max-width: 600px)').matches;
+/** wysokość panelu na cały ekran: od jego dolnej krawędzi do górnych wysp z odstępem */
+function sideFullH() {
+  const s = $('side'),
+    gap = parseFloat(getComputedStyle(s).getPropertyValue('--barGap')) || 0;
+  return s.getBoundingClientRect().bottom - $('tl').getBoundingClientRect().bottom - gap;
+}
+/** czas zmiany wysokości z `from` do stanu `full` – ta sama prędkość co wysuwanie od dołu (połowa ekranu + odstęp
+ * + 24 px w 0,5 s, app.css); uwaga użytkownika 2026-12-03: „tak samo szybko od dołu do połowy jak od połowy do góry”
+ * @param {number} from @param {boolean} full */
+function sideHeightTime(from, full) {
+  const s = $('side'),
+    gap = parseFloat(getComputedStyle(s).getPropertyValue('--barGap')) || 0,
+    half = innerHeight * 0.5,
+    to = full ? sideFullH() : half;
+  s.style.setProperty('--sideHt', ((0.5 * Math.abs(to - from)) / (half + gap + 24)).toFixed(3) + 's');
+}
 function sideDrag() {
   const s = $('side'),
     hh = /** @type {HTMLElement} */ (s.querySelector('.hh'));
@@ -324,6 +340,7 @@ function sideDrag() {
      a zdarzenia myszy wysyłane po stuknięciu (mousedown, click) trafiały już w niego (2026-12-03) */
   hh.onclick = ev => {
     if (!sheet() || moved || asEl(ev.target)?.closest('button')) return;
+    sideHeightTime(s.offsetHeight, !s.classList.contains('full'));
     s.classList.toggle('full');
     ensureVisible();
     apply();
@@ -334,8 +351,7 @@ function sideDrag() {
     /* cały ekran: od dolnej krawędzi panelu do górnych wysp z odstępem; połowa: 50% okna (`height: 50%` przy `fixed`) */
     const y0 = ev.clientY,
       h0 = s.offsetHeight,
-      gap = parseFloat(getComputedStyle(s).getPropertyValue('--barGap')) || 0,
-      max = s.getBoundingClientRect().bottom - $('tl').getBoundingClientRect().bottom - gap,
+      max = sideFullH(),
       half = innerHeight * 0.5;
     hh.setPointerCapture(ev.pointerId);
     s.classList.add('drag');
@@ -366,10 +382,12 @@ function sideDrag() {
           560
         ); /* po zjeździe (0,5 s, app.css) */
       }
+      if (!moved) return void (s.style.height = ''); /* stuknięcie – obsłuży `click` */
+      /* z wysokości, do której go pociągnięto, do docelowej – z prędkością wysuwania */
+      const toFull = dy < -STEP || (full && dy <= STEP);
+      sideHeightTime(s.offsetHeight, toFull);
       s.style.height = '';
-      if (!moved) return; /* stuknięcie – obsłuży `click` */
-      if (dy < -STEP) s.classList.add('full');
-      else if (dy > STEP) s.classList.remove('full');
+      s.classList.toggle('full', toFull);
       ensureVisible();
       apply();
     };
@@ -403,6 +421,7 @@ function toggleSide() {
     apply();
     return;
   }
+  $('side').style.setProperty('--sideHt', '0s'); /* zjeżdża w swojej wysokości, bez kurczenia się po drodze */
   $('side').classList.remove('full'); /* następne otwarcie znów do połowy */
   /* fokus nie może zostać w ukrytym panelu (połykałby skróty) */
   const a = document.activeElement;
