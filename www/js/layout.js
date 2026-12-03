@@ -245,6 +245,20 @@ function layD(n, l, d) {
     z = ch[ch.length - 1],
     c = ch.length ? (f.x + z.x + z.w) / 2 : l + w / 2;
   n.x = Math.min(Math.max(c - n.w / 2, l), l + w - n.w);
+  if (ch.length === 1 && Math.abs(n.x + n.w / 2 - c) > 0.01) onlyUnder(n, f, l, w, c);
+}
+/** jedyne dziecko dokładnie pod środkiem rodzica (łamana linia bez schodka): przesuwa rodzica i gałąź dziecka
+ * w całości, nie wychodząc poza szerokość gałęzi rodzica [l, l+w] – inaczej zostaje jak było
+ * @param {MapNode} n @param {MapNode} f jedyne dziecko @param {number} l @param {number} w @param {number} c środek dziecka */
+function onlyUnder(n, f, l, w, c) {
+  const fw = sw(f);
+  /* gałąź dziecka zaczyna się w l (layD); przesunięcie d: l+d ∈ [l, l+w-fw], rodzic x = c+d-n.w/2 ∈ [l, l+w-n.w] */
+  const lo = Math.max(0, l - c + n.w / 2),
+    hi = Math.min(w - fw, l + w - c - n.w / 2);
+  if (lo > hi + 0.01) return;
+  const d = Math.min(Math.max(0, lo), hi);
+  if (d) shXY(f, d, 0);
+  n.x = c + d - n.w / 2;
 }
 /** układ jednego drzewa (korzeń w x=0) @param {MapNode} r */
 function layTree(r) {

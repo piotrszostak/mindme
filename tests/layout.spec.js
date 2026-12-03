@@ -104,6 +104,75 @@ test('głęboka gałąź: w układzie „dół” rodzic nad skrajnymi dziećmi,
     expect(p.cx, `„${p.text}” między „${f.text}” a „${l.text}”`).toBeCloseTo((f.x + l.x + l.w) / 2);
 });
 
+/** Jedyne dzieci o różnych szerokościach: krótkie pod długim rodzicem, długie pod krótkim, z poddrzewem i z sąsiadami. */
+const ONLY = d =>
+  `# Muzyka\n<!--layout:${d}-->\n- czarne płyty\n  - 2LP\n- x\n  - bardzo długi tekst jedynego dziecka\n` +
+  `- winyle i kasety magnetofonowe\n  - B\n    - b1\n    - b2 z dłuższym tekstem\n    - b3\n` +
+  `- sąsiad\n  - s1\n  - s2\n`;
+/** Pary rodzic – jedyne dziecko (widoczne). */
+const onlyKids = page =>
+  page.evaluate(() =>
+    vis()
+      .filter(n => !n.collapsed && n.children.length === 1)
+      .map(n => {
+        const c = n.children[0];
+        return { p: n.text, c: c.text, pcx: n.x + n.w / 2, ccx: c.x + c.w / 2, py: n.y, cy: c.y };
+      })
+  );
+
+test('dół: jedyne dziecko dokładnie pod środkiem rodzica (linia prosto), brak nakładania', async ({ page }) => {
+  const b = byText(await loadMap(page, ONLY('down')));
+  const pairs = await onlyKids(page);
+  expect(pairs.map(p => p.p)).toEqual(expect.arrayContaining(['czarne płyty', 'x', 'winyle i kasety magnetofonowe']));
+  for (const p of pairs) expect(p.ccx, `„${p.c}” pod „${p.p}”`).toBeCloseTo(p.pcx);
+  expectNoOverlaps(Object.values(b));
+});
+
+test('dół: jedyne dziecko korzenia pod jego środkiem', async ({ page }) => {
+  for (const md of [
+    '# czarne płyty\n<!--layout:down-->\n- 2LP\n',
+    '# x\n<!--layout:down-->\n- długi tekst dziecka\n',
+  ]) {
+    await loadMap(page, md);
+    const [p] = await onlyKids(page);
+    expect(p.ccx, md).toBeCloseTo(p.pcx);
+  }
+});
+
+test('dół: jedyne dziecko z własną gałęzią – gałąź przesunięta w całości, bez nakładania', async ({ page }) => {
+  const kids = (p = '') => `${p}- jedyne\n${p}  - a1\n${p}  - a2\n${p}    - a2-i\n${p}    - a2-ii\n`;
+  const rel = (/** @type {Record<string, {x: number, y: number}>} */ b) =>
+    ['a1', 'a2', 'a2-i', 'a2-ii'].map(t => [b[t].x - b['jedyne'].x, b[t].y - b['jedyne'].y]);
+  const alone = byText(await loadMap(page, '# Q\n<!--layout:down-->\n' + kids()));
+  const branchW = Math.max(...Object.values(alone).map(n => n.right)) - Math.min(...Object.values(alone).map(n => n.x));
+  for (const p of ['p', 'szeroki rodzic jedynego dziecka z gałęzią']) {
+    const md = `# R\n<!--layout:down-->\n- lewy sąsiad\n  - l1\n  - l2\n- ${p}\n${kids('  ')}- prawy sąsiad\n  - r1\n`;
+    const b = byText(await loadMap(page, md));
+    if (p !== 'p') expect(b[p].w, 'rodzic szerszy niż gałąź dziecka').toBeGreaterThan(branchW);
+    const pair = (await onlyKids(page)).find(x => x.p === p);
+    expect(pair?.ccx, p).toBeCloseTo(pair?.pcx ?? NaN);
+    // wnętrze gałęzi „jedyne” jak w osobnej mapie – przesunięte w całości
+    rel(b).forEach((v, i) => {
+      expect(v[0]).toBeCloseTo(rel(alone)[i][0]);
+      expect(v[1]).toBeCloseTo(rel(alone)[i][1]);
+    });
+    expectNoOverlaps(Object.values(b));
+  }
+});
+
+test('boki: jedyne dziecko na wysokości rodzica (prawo, lewo, obie)', async ({ page }) => {
+  for (const d of ['right', 'left', 'both']) {
+    const b = byText(await loadMap(page, ONLY(d)));
+    for (const p of await onlyKids(page)) expect(p.cy, `${d}: „${p.c}” obok „${p.p}”`).toBeCloseTo(p.py);
+    expectNoOverlaps(Object.values(b));
+  }
+  for (const d of ['right', 'left', 'both']) {
+    await loadMap(page, `# korzeń o dwóch liniach tekstu, bardzo długi tytuł mapy myśli\n<!--layout:${d}-->\n- 2LP\n`);
+    const [p] = await onlyKids(page);
+    expect(p.cy, `${d}: jedyne dziecko korzenia`).toBeCloseTo(p.py);
+  }
+});
+
 test('zwinięte węzły ukrywają dzieci i dostają „…”', async ({ page }) => {
   const list = await loadMap(page, '# R\n- a <!--c-->\n  - ukryte\n- b\n');
   expect(list.map(b => b.text)).toEqual(['R', 'a', 'b']);
