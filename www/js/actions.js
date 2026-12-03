@@ -15,6 +15,8 @@ const needMove = () => {
   return f.p === root && root.children.length < 2 ? 'nie ma dokąd przenieść' : '';
 };
 const needYank = () => (yank ? '' : 'schowek pusty');
+/** nowe dziecko zaznaczonego: nie do zwiniętej gałęzi (`shutWhy`) */
+const needOpen = () => shutWhy(S()?.n);
 const needKids = () => {
   const f = S();
   return !f ? 'najpierw zaznacz węzeł' : f.n.children.length ? '' : 'węzeł nie ma dzieci';
@@ -54,7 +56,15 @@ const ACT = [
     f: () => addSib(sel, 1),
   },
   { id: 'sibup', ic: 'sibup', t: 'Dodaj brata powyżej', k: ['Shift+Enter'], v: ['O', 'S'], f: () => addSib(sel, 0) },
-  { id: 'child', ic: 'child', t: 'Dodaj dziecko', k: ['Tab'], v: ['a'], f: () => addChild(sel), off: needSel },
+  {
+    id: 'child',
+    ic: 'child',
+    t: 'Dodaj dziecko',
+    k: ['Tab'],
+    v: ['a'],
+    f: () => addChild(sel),
+    off: () => needSel() || needOpen(),
+  },
   {
     id: 'emoji',
     ic: 'emoji',
@@ -87,7 +97,7 @@ const ACT = [
     v: ['p'],
     tip: 'Ctrl+V także tekst z innych aplikacji (lista → gałąź)',
     f: () => paste(true),
-    off: needYank,
+    off: () => needYank() || needOpen(),
   },
   {
     id: 'pastesib',

@@ -38,6 +38,16 @@ test.describe('mysz: przeciąganie (drag and drop)', () => {
     expect(await texts(page)).toBe('# Środek\n\n- Jeden\n  - 1a\n  - 1b\n- Dwa\n- Trzy\n');
   });
 
+  /* 2026-12-03: do zwiniętej gałęzi nie da się dodać dziecka – prawa część zwiniętego węzła działa jak lewa (brat) */
+  test('upuszczenie na prawej części zwiniętego węzła → brat, gałąź zostaje zwinięta', async ({ page }) => {
+    await loadMap(page, '# R\n- a <!--c-->\n  - a1\n- b\n- c\n');
+    await dragTo(page, await box(page, 'c'), at(await box(page, 'a'), 0.85, 0.8), { drop: false });
+    expect(await phParent(page)).toBe('R');
+    expect(await page.evaluate(() => vis().find(n => n.text === 'a').collapsed)).toBe(true);
+    await page.mouse.up();
+    expect(await texts(page)).toBe('# R\n\n- a <!--c-->\n  - a1\n- c\n- b\n');
+  });
+
   test('upuszczenie na lewej górnej / dolnej części → brat przed / za', async ({ page }) => {
     await loadMap(page, MD);
     await dragTo(page, await box(page, 'Trzy'), at(await box(page, 'Jeden'), 0.15, 0.2));

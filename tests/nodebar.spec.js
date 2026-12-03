@@ -128,6 +128,22 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     );
   });
 
+  /* 2026-12-03: do zwiniętej gałęzi nie da się dodać dziecka */
+  test('zwinięty węzeł: „Dziecko” w „Dodaj” i „Jako dziecko” w „Wklej” wyłączone, „Brat” działa', async ({ page }) => {
+    await page.evaluate(() => {
+      vis().find(n => n.text === 'Jeden').collapsed = true;
+      render();
+    });
+    await select(page, 'Jeden');
+    await pbBtn(page, 'add').click();
+    await expect(page.locator('#menu [data-act="child"]')).toBeDisabled();
+    await expect(page.locator('#menu [data-act="sib"]')).toBeEnabled();
+    await pbBtn(page, 'add').click(); // drugie kliknięcie zamyka
+    await pbBtn(page, 'paste').click();
+    await expect(page.locator('#menu [data-act="pb-pchild"]')).toBeDisabled();
+    await expect(page.locator('#menu [data-act="pb-psib"]')).toBeEnabled();
+  });
+
   test('menu „Dodaj” i „Wklej”: ikony w jednej kolumnie stałej szerokości, tekst zaczyna się w jednym miejscu', async ({
     page,
   }) => {
@@ -623,6 +639,22 @@ test.describe('przycisk „+” przy węźle', () => {
     await expect(page.locator('#nbar')).toHaveCount(0);
     expect(await plus(page).getAttribute('aria-label')).toBe('Dodaj dziecko');
     expect(await plus(page).getAttribute('data-tip')).toBe('Dodaj dziecko (Tab, a)');
+  });
+
+  /* 2026-12-03: do zwiniętej gałęzi nie da się dodać dziecka */
+  test('zwinięty węzeł: klik „+” odmawia z komunikatem, menu po przeciągnięciu ma „Dodaj dziecko” wyłączone', async ({
+    page,
+  }) => {
+    await loadMap(page, '# R\n- a <!--c-->\n  - a1\n- b\n');
+    await select(page, 'a');
+    await plus(page).click();
+    expect(await texts(page)).toBe('# R\n\n- a <!--c-->\n  - a1\n- b\n');
+    await expect(page.locator('#info')).toHaveText('gałąź zwinięta – rozwiń ją, żeby dodać');
+    expect(await page.evaluate(() => !!editing)).toBe(false);
+    await page.evaluate(() => plusMenu(200, 200, false));
+    await expect(page.locator('#menu [data-act="child"]')).toBeDisabled();
+    await expect(page.locator('#menu [data-act="sib"]')).toBeEnabled();
+    await expect(page.locator('#menu [data-act="paste"]')).toBeDisabled();
   });
 
   for (const d of ['right', 'left', 'both', 'down'])

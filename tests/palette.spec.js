@@ -699,9 +699,8 @@ test.describe('„Przenieś do…” (2.7)', () => {
     await page.keyboard.press('Escape');
   });
 
-  test('Enter przenosi jako ostatnie dziecko; zaznaczenie zostaje; zwinięty cel się rozwija; jedno Ctrl+Z cofa', async ({
-    page,
-  }) => {
+  /* 2026-12-03: do zwiniętej gałęzi nie da się dodać dziecka – zwinięty cel odmawia (wcześniej się rozwijał) */
+  test('zwinięty cel: odmowa z komunikatem, mapa bez zmian, bez kroku cofania', async ({ page }) => {
     await loadMap(page, MAPS);
     const before = await texts(page),
       u = await undos(page);
@@ -709,12 +708,25 @@ test.describe('„Przenieś do…” (2.7)', () => {
     await page.keyboard.type('zakupy');
     await page.keyboard.press('Enter');
     await expect(pal(page)).toBeHidden();
+    expect(await texts(page)).toBe(before);
+    expect(await undos(page)).toBe(u);
+    await expect(page.locator('#info')).toHaveText('gałąź zwinięta – rozwiń ją, żeby dodać');
+  });
+
+  test('Enter przenosi jako ostatnie dziecko; zaznaczenie zostaje; jedno Ctrl+Z cofa', async ({ page }) => {
+    await loadMap(page, MAPS);
+    const before = await texts(page),
+      u = await undos(page);
+    await moveList(page, 'Badania');
+    await page.keyboard.type('strona');
+    await page.keyboard.press('Enter');
+    await expect(pal(page)).toBeHidden();
     expect(await texts(page)).toBe(
-      '# Praca\n\n- Projekt\n  - Strona\n- Zakupy\n  - mleko\n  - Badania\n    - ankiety\n\n# Dom\n\n- Kuchnia\n'
+      '# Praca\n\n- Projekt\n  - Strona\n    - Badania\n      - ankiety\n- Zakupy <!--c-->\n  - mleko\n\n# Dom\n\n- Kuchnia\n'
     );
     expect(await selText(page)).toBe('Badania');
     expect(await page.evaluate(() => vis().some(n => n.text === 'Badania'))).toBe(true);
-    await expect(page.locator('#info')).toContainText('przeniesiono do „Zakupy”');
+    await expect(page.locator('#info')).toContainText('przeniesiono do „Strona”');
     expect(await undos(page)).toBe(u + 1);
     expect(await page.evaluate(() => mode)).toBe('NORMAL');
     await page.keyboard.press('Control+z');

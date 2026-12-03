@@ -224,6 +224,8 @@ function addChild(id, at) {
   const f = find(id),
     back = sel;
   if (!f) return;
+  const why = shutWhy(f.n);
+  if (why) return info(why);
   snap();
   const n = mk('');
   f.n.children.splice(at ?? f.n.children.length, 0, n);

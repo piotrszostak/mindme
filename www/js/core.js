@@ -309,6 +309,10 @@ const need = () => {
   if (!f) info('najpierw zaznacz węzeł');
   return f;
 };
+/** czemu węzeł nie przyjmie nowego dziecka ('' = przyjmie): do zwiniętej gałęzi nie dodajemy (2026-12-03) – dodawanie,
+ * wklejanie, przeciąganie, „Przenieś do…” i wcięcie pytają tutaj; liść oznaczony jako zwinięty nic nie ukrywa
+ * @param {MapNode | null | undefined} n */
+const shutWhy = n => (n && n.collapsed && n.children.length ? 'gałąź zwinięta – rozwiń ją, żeby dodać' : '');
 function deselect() {
   if (editing) endEdit();
   if (!sel) return;

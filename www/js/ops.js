@@ -200,6 +200,8 @@ function pasteText(t, asChild, html = '') {
  * a myszą gałąź skopiowana w mapie (na komputerze tekst z innych aplikacji wkleja Ctrl+V)
  * @param {boolean} asChild @param {boolean} [dialog] okienko „wklej tutaj” przy braku dostępu (dotyk) */
 async function pasteClip(asChild, dialog = true) {
+  const why = asChild ? shutWhy(S()?.n) : ''; /* przed odczytem schowka – bez pytania o zgodę i okienka na darmo */
+  if (why) return info(why);
   if (yankOwn && yank) return paste(asChild);
   let t = '',
     html = '',
@@ -352,9 +354,11 @@ function htmlNodes(html) {
 /** wstaw węzły jako dzieci / braci zaznaczonego (bez zaznaczenia – nowe mapy); jeden krok cofania
  * @param {MapNode[]} ns @param {boolean} asChild */
 function insert(ns, asChild) {
+  const f = S(),
+    why = f && (asChild || !f.p) ? shutWhy(f.n) : '';
+  if (why) return info(why);
   snap();
   freshKeys(ns);
-  const f = S();
   /* nowe mapy (bez zaznaczenia albo bracia tytułu mapy): tytuł mapy ma jedną linię */
   if (!f || (!asChild && f.p === root)) ns.forEach(n => (n.text = n.text.replace(/\n/g, ' ')));
   if (!f) root.children.push(...ns);
@@ -390,6 +394,8 @@ function indent() {
   const a = f.p.children,
     i = a.indexOf(f.n);
   if (!i) return;
+  const why = shutWhy(a[i - 1]);
+  if (why) return info(why);
   snap();
   a.splice(i, 1);
   a[i - 1].children.push(f.n);
@@ -432,6 +438,8 @@ function moveTo(id) {
   const f = need(),
     t = find(id);
   if (!f || !f.p || !t || find(id, f.n)) return; /* nie do własnej gałęzi */
+  const why = shutWhy(t.n);
+  if (why) return info(why);
   const a = t.n.children,
     name = `„${t.n.text.split('\n')[0]}”`;
   if (a[a.length - 1] === f.n) return info('gałąź już jest ostatnim dzieckiem ' + name);

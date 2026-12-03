@@ -121,7 +121,7 @@ function ctxItems(touch) {
       /* jak Ctrl+V: schowek systemowy (przeglądarka może zapytać o zgodę); bez dostępu na dotyku okienko z polem */
       tip: 'Tekst z innych aplikacji (lista → gałąź) albo gałąź skopiowana w mapie – jak Ctrl+V',
       f: () => pasteClip(true, touch) /* przy PPM `touch` bywa pominięte */,
-      off: false,
+      off: !!shutWhy(n) /* nie do zwiniętej gałęzi */,
     }),
     '-',
     mi('link'),
