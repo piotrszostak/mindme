@@ -314,18 +314,29 @@ function syncSide() {
 }
 /* telefon: panel od dołu do połowy ekranu; nagłówek z uchwytem przeciąga go w górę (cały ekran) albo w dół (połowa, zamknięcie);
    stuknięcie w nagłówek przełącza połowę i cały ekran */
-const sheet = () => $('side').offsetWidth >= $('main').clientWidth;
+/** panel jako wyspa od dołu (telefon) – ten sam próg co w app.css; wyspa ma odstępy od brzegów, więc nie po szerokości */
+const sheet = () => matchMedia('(max-width: 600px)').matches;
 function sideDrag() {
   const s = $('side'),
     hh = /** @type {HTMLElement} */ (s.querySelector('.hh'));
+  let moved = false;
+  /* stuknięcie przełącza dopiero w `click`: zmiana wysokości przy podniesieniu palca przesuwała suwak pod palec,
+     a zdarzenia myszy wysyłane po stuknięciu (mousedown, click) trafiały już w niego (2026-12-03) */
+  hh.onclick = ev => {
+    if (!sheet() || moved || asEl(ev.target)?.closest('button')) return;
+    s.classList.toggle('full');
+    ensureVisible();
+    apply();
+  };
   hh.onpointerdown = ev => {
+    moved = false;
     if (!sheet() || asEl(ev.target)?.closest('button')) return;
-    const H = $('main').clientHeight,
-      y0 = ev.clientY,
+    /* cały ekran: od dolnej krawędzi panelu do górnych wysp z odstępem; połowa: 50% okna (`height: 50%` przy `fixed`) */
+    const y0 = ev.clientY,
       h0 = s.offsetHeight,
-      max = H - parseFloat(getComputedStyle(s).getPropertyValue('--topH')),
-      half = H * 0.5;
-    let moved = false;
+      gap = parseFloat(getComputedStyle(s).getPropertyValue('--barGap')) || 0,
+      max = s.getBoundingClientRect().bottom - $('tl').getBoundingClientRect().bottom - gap,
+      half = innerHeight * 0.5;
     hh.setPointerCapture(ev.pointerId);
     s.classList.add('drag');
     hh.onpointermove = e => {
@@ -336,11 +347,15 @@ function sideDrag() {
     hh.onpointerup = hh.onpointercancel = e => {
       hh.onpointermove = hh.onpointerup = hh.onpointercancel = null;
       s.classList.remove('drag');
-      s.style.height = '';
       const h = h0 - (e.clientY - y0);
-      if (!moved) s.classList.toggle('full');
-      else if (h < half * 0.6) toggleSide();
-      else s.classList.toggle('full', h > (half + max) / 2);
+      /* zamknięcie: zjeżdża z wysokością, do której go ściągnięto; wysokość z CSS wraca po animacji */
+      if (moved && h < half * 0.6) {
+        toggleSide();
+        return void setTimeout(() => s.classList.contains('open') || (s.style.height = ''), 300);
+      }
+      s.style.height = '';
+      if (!moved) return; /* stuknięcie – obsłuży `click` */
+      s.classList.toggle('full', h > (half + max) / 2);
       ensureVisible();
       apply();
     };
@@ -351,6 +366,7 @@ function toggleSide() {
   const o = $('side').classList.toggle('open');
   $('bp').classList.toggle('on', o);
   if (o) {
+    $('side').style.height = ''; /* po zamknięciu uchwytem wysokość ściągnięcia czeka na koniec zjazdu */
     if ($('help').classList.contains('open')) toggleHelp();
     /* podgląd krojów na liście dopiero teraz: zamknięty panel nie może pobierać plików czcionek przy starcie */
     for (const op of sideAll('#st-font option'))
@@ -360,7 +376,7 @@ function toggleSide() {
        lewa (górna) krawędź zostaje na ekranie */
     const r = $('sv').getBoundingClientRect(),
       b = bounds(),
-      W = r.width - rightIn(r),
+      W = r.width - rightIn(),
       H = r.height - bottomIn(r),
       T = topIn(r),
       x0 = b.x0 * k + tx,

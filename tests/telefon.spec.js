@@ -124,6 +124,22 @@ test('przeciąganie palcem z „+”: linia zaczyna się na brzegu widocznego k�
   }
 });
 
+/* 2026-12-03: panel rósł już przy podniesieniu palca, a kliknięcie, które przeglądarka wysyła po stuknięciu, trafiało
+   w to samo miejsce – w suwak pod palcem („Maks. szerokość tekstu” zmieniała się sama) */
+test('stuknięcie w nagłówek „Wygląd mapy” rozciąga panel i niczego w nim nie zmienia', async ({ page }) => {
+  await press(page, page.locator('#pbar [data-pb="menu"]'));
+  await press(page, page.locator('#menu [data-act="side"]'));
+  await expect(page.locator('#side')).toHaveClass(/open/);
+  const st0 = await page.evaluate(() => JSON.stringify(ST));
+  await press(page, page.locator('#side .hh b'));
+  await expect(page.locator('#side')).toHaveClass(/full/);
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => JSON.stringify(ST))).toBe(st0);
+  await press(page, page.locator('#side .hh b'));
+  await expect(page.locator('#side')).not.toHaveClass(/full/);
+  expect(await page.evaluate(() => JSON.stringify(ST))).toBe(st0);
+});
+
 test('„Więcej” na dolnym pasku: menu całe na ekranie', async ({ page }) => {
   await press(page, page.locator('#pbar [data-pb="menu"]'));
   await expect(page.locator('#menu')).toBeVisible();
