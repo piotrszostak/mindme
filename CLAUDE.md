@@ -96,6 +96,10 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - `#top` ma `pointer-events: none` (mapa między wyspami dostaje dotyk) → element poza wyspą (np. nazwa pliku `#fn`) potrzebuje `pointer-events: auto`, inaczej stuknięcie trafia w mapę.
 - Panel podglądu bywa wąski (ok. 520 px) – bez emulacji pokazuje już układ telefonu (≤ 600 px); wygląd komputera sprawdzają testy, nie zrzut z wąskiego panelu.
 - Kontener bez roota: biblioteki z `.pw-libs/` dokładane tylko w kontenerze, poza nim psują `/bin/sh` (zob. `tests/README.md`); Firefox ma własne NSS.
+- Zestaw `telefon` bierze tylko pliki pasujące do `telefon\.spec\.js` → chwilowy plik zrzutów telefonu nazwij `tests/_shots-telefon.spec.js` (`--project=telefon`); w tym zestawie animacje działają (panel wjeżdża) – czekaj, aż element stanie (`transform` = `none`), zanim w niego stukniesz.
+- Przeciąganie palcem w Chromium: `page.touchscreen` umie tylko stuknąć → ruch przez CDP `Input.dispatchTouchEvent` (`touchStart` / `touchMove` / `touchEnd`, jak w `telefon.spec.js`); Firefox dotyku nie emuluje.
+- Uchwyt do przeciągania z tekstem (nagłówek panelu): zaznaczony tekst przy następnym chwycie zaczyna systemowe przeciąganie → `pointercancel` z `clientY` = 0 → `user-select: none` na uchwycie i przy `pointercancel` ostatnie położenie z `pointermove`.
+- Zmiana wysokości / układu przy `pointerup` przesuwa element pod palec, a kliknięcie dosyłane po stuknięciu trafia już w niego (suwak zmieniał się sam) → przełączanie po stuknięciu w `click`, nie w `pointerup`.
 
 # Granice pracy
 
