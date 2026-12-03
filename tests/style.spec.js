@@ -303,6 +303,50 @@ test.describe('panel „Wygląd mapy”', () => {
       await page.waitForTimeout(400);
     };
 
+    /* uwaga użytkownika 2026-12-03: „ma się wsuwać / wysuwać tak samo szybko od dołu do połowy jak od połowy do góry” –
+       połowa ↔ cały ekran z tą samą prędkością (px/s) co wysuwanie od dołu (wcześniej skok bez animacji) */
+    test('połowa ↔ cały ekran: animacja z prędkością wysuwania (nie skok)', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.evaluate(() => toggleSide());
+      const top = () => page.evaluate(() => $('side').getBoundingClientRect().top);
+      await expect.poll(top).toBeCloseTo(780 - 12 - 390, -1);
+      const half = await top();
+      /* prędkość wysuwania: droga od dołu (połowa + odstęp + 24 px) w 0,5 s */
+      const v = (390 + 12 + 24) / 500;
+      const run = async () => {
+        const from = await top();
+        await page.locator('#side .hh b').click();
+        await page.waitForTimeout(60);
+        const mid = await top();
+        await expect.poll(top, { timeout: 2000 }).not.toBeCloseTo(mid, 0);
+        let last = mid;
+        await expect
+          .poll(async () => {
+            const t = await top(),
+              d = Math.abs(t - last);
+            last = t;
+            return d;
+          })
+          .toBe(0);
+        const to = await top();
+        const dur = await page.evaluate(() => {
+          const c = getComputedStyle($('side')),
+            ps = c.transitionProperty.split(', '),
+            ds = c.transitionDuration.split(', ');
+          return parseFloat(ds[ps.indexOf('height')]) * 1000;
+        });
+        return { from, mid, to, dur };
+      };
+      const up = await run();
+      expect(up.mid).toBeLessThan(up.from - 1); // jedzie, nie skacze
+      expect(up.mid).toBeGreaterThan(up.to + 1);
+      expect(up.dur).toBeCloseTo(Math.abs(up.from - up.to) / v, -1); // ta sama prędkość co wysuwanie
+      const down = await run();
+      expect(down.to).toBeCloseTo(half, 0);
+      expect(down.mid).toBeGreaterThan(down.from + 1);
+      expect(down.dur).toBeCloseTo(Math.abs(down.from - down.to) / v, -1);
+    });
+
     /* wyspa jak pomoc i paleta (2026-12-03): odstępy 12 px (wcześniej 6), zaokrąglenie wysp, bez ✕ – zamyka uchwyt w dół */
     test('wyspa od dołu do połowy ekranu; mapa nad nią widoczna; bez układów i bez ×', async ({ page }) => {
       await openSide(page);
