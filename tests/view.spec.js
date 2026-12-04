@@ -27,6 +27,21 @@ test('podpowiedź w pasku stanu po najechaniu na węzeł i tło', async ({ page 
   await expect(page.locator('#hint')).toContainText('kółko – zoom');
 });
 
+test('mapa startowa na komputerze opisuje mysz i skróty z tabeli czynności', async ({ page }) => {
+  await page.evaluate(() => localStorage.removeItem('mm.md'));
+  await open(page);
+  const md = await texts(page);
+  expect(md).toContain('# Zacznij tutaj');
+  expect(md).toContain('- Dwuklik albo Spacja – edytuj tekst');
+  expect(md).not.toContain('Stuknij');
+  const k = await page.evaluate(() => Object.fromEntries(ACT.filter(a => a.k).map(a => [a.id, a.k])));
+  expect(k.edit).toContain('Spacja'); // skróty z mapy startowej muszą istnieć
+  expect(k.child).toContain('Tab');
+  expect(k.sib).toContain('Enter');
+  expect(k.help).toContain('Ctrl+/');
+  expect(await page.evaluate(() => localStorage.getItem('mm.md'))).toBeNull(); // bez zmian nic się nie zapisuje
+});
+
 test('dwuklik na tle i „=” dopasowują widok do ekranu', async ({ page }) => {
   await loadMap(
     page,
