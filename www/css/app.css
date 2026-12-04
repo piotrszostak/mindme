@@ -764,13 +764,30 @@ svg {
 }
 @media (hover: none) {
   #menu .mi {
-    padding: 11px 10px;
+    padding: 12px 10px; /* wiersz 44 px – obszar stuknięcia (2026-12-04) */
   }
   #menu kbd {
     display: none;
   }
   :root {
     --btnH: 40px;
+  }
+  /* obszar stuknięcia ≥ 44 px bez zmiany wyglądu (przegląd UX 2026-12-04): niewidoczne `::after` do brzegu wyspy;
+     przycisk wyspy 42 px szerokości + odstęp 2 px = 44 px na przycisk */
+  #top button,
+  #pbar button,
+  #mdBar button {
+    position: relative;
+  }
+  #top button {
+    width: 42px;
+  }
+  #top button::after,
+  #pbar button::after,
+  #mdBar button::after {
+    content: '';
+    position: absolute;
+    inset: -4px -1px;
   }
 }
 .n {
@@ -1549,13 +1566,16 @@ svg.dnd {
     min-height: 44px;
   }
   #side .num {
-    height: 40px;
+    height: 44px;
   }
   #side .u {
-    padding-top: 12px;
+    padding-top: 14px;
   }
   #side input[type='range'] {
-    height: 40px;
+    height: 44px;
+  }
+  #side .link {
+    min-height: 44px;
   }
 }
 
