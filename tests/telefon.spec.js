@@ -115,6 +115,10 @@ test('mapa startowa opisuje gesty palcem i mieści się na ekranie', async ({ pa
   expect(md).toContain('# Zacznij tutaj');
   expect(md).toContain('- Stuknij 2× – edytuj tekst');
   expect(md).not.toContain('Dwuklik');
+  expect(md).toContain('- Gotowe? Menu ☰ → Nowa mapa'); // „Nowa mapa” jest w ☰, nie w „Więcej” (uwaga z telefonu)
+  await press(page, page.locator('#bm'));
+  await expect(page.locator('#menu [data-act="new"]')).toBeVisible();
+  await page.evaluate(() => closeMenu(true));
   const bar = await page.locator('#pbar').boundingBox();
   const top = await page.locator('#top').boundingBox();
   const out = await page.$$eval(

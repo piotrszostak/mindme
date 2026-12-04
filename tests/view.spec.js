@@ -34,6 +34,10 @@ test('mapa startowa na komputerze opisuje mysz i skróty z tabeli czynności', a
   expect(md).toContain('# Zacznij tutaj');
   expect(md).toContain('- Dwuklik albo Spacja – edytuj tekst');
   expect(md).not.toContain('Stuknij');
+  expect(md).toContain('- Gotowe? Menu ☰ → Nowa mapa');
+  await page.locator('#bm').click();
+  await expect(page.locator('#menu [data-act="new"]')).toBeVisible();
+  await page.keyboard.press('Escape');
   const k = await page.evaluate(() => Object.fromEntries(ACT.filter(a => a.k).map(a => [a.id, a.k])));
   expect(k.edit).toContain('Spacja'); // skróty z mapy startowej muszą istnieć
   expect(k.child).toContain('Tab');
