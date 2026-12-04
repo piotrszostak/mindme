@@ -39,6 +39,58 @@ const noSideScroll = page =>
     })
     .toBeLessThanOrEqual(0);
 
+/** elementy z `sel` widoczne na ekranie, których obszar stuknięcia (to, co trafia `elementFromPoint` od środka
+ * w cztery strony – z rozszerzeniem `::after`) jest mniejszy niż 44×44 px */
+const smallTargets = (page, sel) =>
+  page.$$eval(sel, els =>
+    els
+      .map(e => ({ e, r: e.getBoundingClientRect() }))
+      .filter(({ r }) => r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight)
+      .filter(({ e, r }) => {
+        const cx = r.left + r.width / 2,
+          cy = r.top + r.height / 2,
+          inside = (x, y) => {
+            const h = document.elementFromPoint(x, y);
+            return !!h && (h === e || e.contains(h));
+          };
+        if (!inside(cx, r.top + 1) || !inside(cx, r.bottom - 1)) return false; // zasłonięty / ucięty – sprawdzi go inny widok
+        const reach = (dx, dy) => {
+          let d = 0;
+          while (d < 30 && inside(cx + dx * (d + 1), cy + dy * (d + 1))) d++;
+          return d;
+        };
+        return reach(-1, 0) + reach(1, 0) + 1 < 44 || reach(0, -1) + reach(0, 1) + 1 < 44;
+      })
+      .map(
+        ({ e, r }) =>
+          `${e.id || e.dataset.pb || e.dataset.act || e.className || e.tagName} ${Math.round(r.width)}×${Math.round(r.height)}`
+      )
+  );
+
+/* przegląd UX 2026-12-04, „Większe przyciski”: obszar stuknięcia ≥ 44 px, wygląd bez zmian */
+test('obszar stuknięcia przycisków i pól co najmniej 44×44 px', async ({ page, browserName }) => {
+  test.skip(browserName === 'firefox', 'Firefox bez emulacji dotyku zgłasza mysz – rozmiary komputerowe');
+  expect(await smallTargets(page, '#top button, #pbar button')).toEqual([]);
+  await pressAt(page, ...(await box(page, 'Jeden').then(b => [b.cx, b.cy])));
+  await press(page, page.locator('#pbar [data-pb="menu"]'));
+  await expect.poll(() => page.locator('#menu').evaluate(e => getComputedStyle(e).transform)).toBe('none');
+  expect(await smallTargets(page, '#menu button')).toEqual([]);
+  await press(page, page.locator('#menu [data-act="side"]'));
+  await expect.poll(() => page.locator('#side').evaluate(e => getComputedStyle(e).transform)).toBe('none');
+  const sideSel = '#side button, #side input, #side select';
+  expect(await smallTargets(page, sideSel)).toEqual([]);
+  await page.locator('#paledit').scrollIntoViewIfNeeded(); // dół panelu: kolory, „Edytuj paletę”
+  expect(await smallTargets(page, sideSel)).toEqual([]);
+  await page.evaluate(() => toggleSide());
+  await press(page, page.locator('#bm'));
+  await expect(page.locator('#menu')).toBeVisible();
+  expect(await smallTargets(page, '#menu button')).toEqual([]);
+  await page.evaluate(() => closeMenu(true));
+  await press(page, page.locator('#bvt'));
+  await expect(page.locator('#mdBar')).toBeVisible();
+  expect(await smallTargets(page, '#mdBar button, #top button')).toEqual([]);
+});
+
 test('emulacja: mobilna przeglądarka z wąskim ekranem', async ({ page, browserName }) => {
   const env = await page.evaluate(() => ({ ua: navigator.userAgent, w: innerWidth, touch: navigator.maxTouchPoints }));
   expect(env.ua).toContain('Android');

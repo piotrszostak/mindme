@@ -61,7 +61,7 @@ Wybory użytkownika (2026-12-04) – szczegóły w `docs/decyzje.md`.
 ## Inne (rozstrzygnięte przez użytkownika)
 
 - **Stan zapisu jako kropka zostaje.** Nie dodawaj napisu ani ikony przy kropce. Opis po stuknięciu w nazwę (`saveDesc`) zostaje bez zmian.
-- **Większe przyciski – tak, ale kształt zostaje.** Obszar stuknięcia przycisków na telefonie ma mieć co najmniej 44 px (iOS) / 48 dp (Android). Dziś górne wyspy mają 40×40, przyciski dolnego paska 40 px wysokości, a „Edytuj paletę” w „Wyglądzie mapy” 29 px.
+- ✅ (2026-12-04, zrzuty przed / po pokazane) **Większe przyciski – tak, ale kształt zostaje.** Obszar stuknięcia przycisków na telefonie ma mieć co najmniej 44 px (iOS) / 48 dp (Android). Dziś górne wyspy mają 40×40, przyciski dolnego paska 40 px wysokości, a „Edytuj paletę” w „Wyglądzie mapy” 29 px.
   - Nie zmieniaj kształtu: wyspy, zaokrąglenia i układ zostają, bez okrągłych przycisków jak u konkurencji.
   - Ten punkt nie wymaga karty, ale ⏸ STOP po zmianie: pokaż zrzuty przed i po.
   - Zaktualizuj testy rozmiarów w `tests/nodebar.spec.js` i `tests/telefon.spec.js`.
