@@ -91,6 +91,22 @@ test('obszar stuknięcia przycisków i pól co najmniej 44×44 px', async ({ pag
   expect(await smallTargets(page, '#mdBar button, #top button')).toEqual([]);
 });
 
+/* prośba użytkownika 2026-12-04 */
+test('dwukrotne stuknięcie w słowo otwiera edycję z tym słowem zaznaczonym', async ({ page }) => {
+  await loadMap(page, '# Środek\n- Ala ma kota\n');
+  await page.waitForTimeout(300);
+  const [x, y] = await page.evaluate(() => {
+    const n = vis().find(n => n.text === 'Ala ma kota'),
+      r = $('sv').getBoundingClientRect();
+    return [r.left + tx + (n.x + PX + tw('Ala ma ') + tw('kota') / 2) * k, r.top + ty + n.y * k];
+  });
+  await pressAt(page, x, y);
+  await pressAt(page, x, y);
+  await expect(page.locator('#ed')).toBeFocused();
+  const w = await page.locator('#ed').evaluate(e => e.value.slice(e.selectionStart, e.selectionEnd));
+  expect(w).toBe((await page.evaluate(() => navigator.maxTouchPoints > 0)) ? 'kota' : ''); // Firefox bez dotyku – mysz
+});
+
 test('emulacja: mobilna przeglądarka z wąskim ekranem', async ({ page, browserName }) => {
   const env = await page.evaluate(() => ({ ua: navigator.userAgent, w: innerWidth, touch: navigator.maxTouchPoints }));
   expect(env.ua).toContain('Android');
