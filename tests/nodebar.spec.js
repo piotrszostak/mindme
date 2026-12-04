@@ -254,11 +254,16 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await expect
       .poll(() => page.evaluate(() => root.children.map(n => n.text)))
       .toEqual(['Środek', 'Drugi', 'Trzy', 'Trzy']);
-    // Więcej → Mapa → Układ: w tym samym panelu nad wierszem „Układ” rząd czterech kafelków, bieżący wyróżniony
-    // (makieta i karta 2026-12-04; wcześniej osobne menu)
+    // Więcej → Mapa → Układ: w tym samym panelu pod wierszem „Układ” rząd czterech kafelków, bieżący wyróżniony;
+    // górna krawędź panelu stoi, reszta zjeżdża w dół (prośba użytkownika 2026-12-04; wcześniej nad wierszem)
     await pbBtn(page, 'menu').click();
     await expect(m('lay-right')).toBeHidden(); // zwinięte, dopóki nie stukniesz „Układ”
+    const top0 = (await page.locator('#menu').boundingBox()).y,
+      fit0 = (await m('fit').boundingBox()).y;
     await m('pb-lay').click();
+    await page.waitForTimeout(400);
+    expect((await page.locator('#menu').boundingBox()).y).toBeCloseTo(top0, 0); // panel nie rośnie w górę
+    expect((await m('fit').boundingBox()).y).toBeGreaterThan(fit0 + 20); // pozycja pod „Układ” zjechała w dół
     await expect(page.locator('#menu')).toHaveClass(/sheet/); // panel został
     await expect(m('lay-right')).toHaveClass(/on/);
     const row = await m('pb-lay').boundingBox();
@@ -266,7 +271,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     for (const d of ['right', 'left', 'both', 'down']) tiles.push(await m('lay-' + d).boundingBox());
     for (const t of tiles) {
       expect(Math.abs(t.y - tiles[0].y)).toBeLessThan(1); // jeden rząd
-      expect(t.y + t.height).toBeLessThanOrEqual(row.y + 1); // nad wierszem „Układ”
+      expect(t.y).toBeGreaterThanOrEqual(row.y + row.height - 1); // pod wierszem „Układ”
     }
     const lm = await page.locator('#menu').boundingBox();
     expect(lm.y + lm.height).toBeLessThanOrEqual((await pb(page).boundingBox()).y);
