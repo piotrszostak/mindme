@@ -211,12 +211,6 @@ function grp(list, px, pw, y, s) {
   }
   return t - GAP;
 }
-/** szerokość gałęzi w układzie „dół” @param {MapNode} n @returns {number} */
-function sw(n) {
-  n.w = W(n);
-  const ch = n.collapsed ? [] : n.children;
-  return Math.max(n.w, ch.reduce((a, c) => a + sw(c), 0) + Math.max(0, ch.length - 1) * (ST.gapY + 6));
-}
 /** @type {number[]} */
 let RT = [];
 /** @type {number[]} */
@@ -228,37 +222,36 @@ function rows(n, d, a) {
   if (!n.collapsed) n.children.forEach(c => rows(c, d + 1, a));
   return a;
 }
-/** układ „dół” @param {MapNode} n @param {number} l lewa krawędź @param {number} d poziom */
+/** układ „dół”; zwraca rzeczywistą szerokość gałęzi (z miejscem na jedyne dziecko pod środkiem rodzica)
+ * @param {MapNode} n @param {number} l lewa krawędź @param {number} d poziom @returns {number} */
 function layD(n, l, d) {
   n.s = 0;
-  const w = sw(n),
-    ch = n.collapsed ? [] : n.children;
+  n.w = W(n);
+  const ch = n.collapsed ? [] : n.children,
+    gap = ST.gapY + 6;
   n.y = RT[d] + RH[d] / 2;
   let x = l;
-  for (const c of ch) {
-    layD(c, x, d + 1);
-    x += sw(c) + ST.gapY + 6;
+  for (const c of ch) x += layD(c, x, d + 1) + gap;
+  const kw = ch.length ? x - gap - l : 0;
+  if (ch.length === 1) {
+    /* jedyne dziecko dokładnie pod środkiem rodzica (linia bez schodka); gdy rodzic wystaje w lewo poza
+       gałąź, gałąź dziecka przesuwa się w całości w prawo – szerokość liczona po przesunięciu, więc
+       sąsiedzi się odsuną (dawniej szerokość z góry i przy braku miejsca dziecko zostawało obok osi) */
+    const f = ch[0],
+      c = f.x + f.w / 2,
+      s = Math.max(0, l - (c - n.w / 2));
+    if (s) shXY(f, s, 0);
+    n.x = c + s - n.w / 2;
+    return Math.max(kw + s, n.x + n.w - l);
   }
+  const w = Math.max(n.w, kw);
   /* nad skrajnymi dziećmi (jak w układach poziomych), nie nad środkiem całej gałęzi – przy głębokiej
      gałęzi tamto dawało poziome linie przez pół mapy; w granicach własnej gałęzi, żeby nie wejść na sąsiada */
   const f = ch[0],
     z = ch[ch.length - 1],
     c = ch.length ? (f.x + z.x + z.w) / 2 : l + w / 2;
   n.x = Math.min(Math.max(c - n.w / 2, l), l + w - n.w);
-  if (ch.length === 1 && Math.abs(n.x + n.w / 2 - c) > 0.01) onlyUnder(n, f, l, w, c);
-}
-/** jedyne dziecko dokładnie pod środkiem rodzica (łamana linia bez schodka): przesuwa rodzica i gałąź dziecka
- * w całości, nie wychodząc poza szerokość gałęzi rodzica [l, l+w] – inaczej zostaje jak było
- * @param {MapNode} n @param {MapNode} f jedyne dziecko @param {number} l @param {number} w @param {number} c środek dziecka */
-function onlyUnder(n, f, l, w, c) {
-  const fw = sw(f);
-  /* gałąź dziecka zaczyna się w l (layD); przesunięcie d: l+d ∈ [l, l+w-fw], rodzic x = c+d-n.w/2 ∈ [l, l+w-n.w] */
-  const lo = Math.max(0, l - c + n.w / 2),
-    hi = Math.min(w - fw, l + w - c - n.w / 2);
-  if (lo > hi + 0.01) return;
-  const d = Math.min(Math.max(0, lo), hi);
-  if (d) shXY(f, d, 0);
-  n.x = c + d - n.w / 2;
+  return w;
 }
 /** układ jednego drzewa (korzeń w x=0) @param {MapNode} r */
 function layTree(r) {
