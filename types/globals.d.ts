@@ -223,8 +223,15 @@ interface MenuItem {
   tip?: string;
   off?: boolean;
   on?: boolean;
+  /** stuknięcie nie zamyka menu (np. „Układ” rozwija kafelki w panelu) */
+  keep?: boolean;
 }
-type MenuEntry = MenuItem | '-' | { head: string };
+/** rząd kafelków w menu, zwinięty, dopóki pozycja z `keep` go nie rozwinie (`menuGrid`) */
+interface MenuGrid {
+  grid: MenuItem[];
+  gid: string;
+}
+type MenuEntry = MenuItem | '-' | { head: string } | MenuGrid;
 
 /** Pozycja panelu „Wygląd mapy”: suwak (min/max/step) albo przyciski wyboru (opts). */
 interface SideItem {

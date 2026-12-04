@@ -292,6 +292,8 @@ test.describe('panel „Wygląd mapy”', () => {
       await page.waitForTimeout(400);
     };
     const sideBox = page => page.locator('#side').boundingBox();
+    /** dolna krawędź panelu: 12 px nad dolnym paskiem (karta 2026-12-04; wcześniej 12 px nad dołem ekranu) */
+    const sideB = page => page.evaluate(() => $('pbar').getBoundingClientRect().top - 12);
     /** przeciągnięcie nagłówka panelu w pionie o `dy` px */
     const dragHead = async (page, dy) => {
       const h = await page.locator('#side .hh b').boundingBox();
@@ -309,10 +311,11 @@ test.describe('panel „Wygląd mapy”', () => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.evaluate(() => toggleSide());
       const top = () => page.evaluate(() => $('side').getBoundingClientRect().top);
-      await expect.poll(top).toBeCloseTo(780 - 12 - 390, -1);
+      const bot = await sideB(page);
+      await expect.poll(top).toBeCloseTo(bot - 390, -1);
       const half = await top();
-      /* prędkość wysuwania: droga od dołu (połowa + odstęp + 24 px) w 0,5 s */
-      const v = (390 + 12 + 24) / 500;
+      /* prędkość wysuwania: droga od dołu (połowa + odstęp od dołu ekranu + 24 px) w 0,5 s */
+      const v = (390 + (780 - bot) + 24) / 500;
       const run = async () => {
         const from = await top();
         await page.locator('#side .hh b').click();
@@ -347,17 +350,19 @@ test.describe('panel „Wygląd mapy”', () => {
       expect(down.dur).toBeCloseTo(Math.abs(down.from - down.to) / v, -1);
     });
 
-    /* wyspa jak pomoc i paleta (2026-12-03): odstępy 12 px (wcześniej 6), zaokrąglenie wysp, bez ✕ – zamyka uchwyt w dół */
-    test('wyspa od dołu do połowy ekranu; mapa nad nią widoczna; bez układów i bez ×', async ({ page }) => {
+    /* wyspa jak pomoc i paleta (2026-12-03): odstępy 12 px (wcześniej 6), zaokrąglenie wysp; od 2026-12-04 nad
+       dolnym paskiem i z ✕, jak „Więcej” */
+    test('wyspa nad dolnym paskiem do połowy ekranu; mapa nad nią widoczna; bez układów, z ×', async ({ page }) => {
       await openSide(page);
       const b = await sideBox(page),
         help = await page.evaluate(() => getComputedStyle($('side')).borderRadius);
       expect(b.x).toBeCloseTo(12, 0);
       expect(b.width).toBeCloseTo(390 - 24, 0);
-      expect(b.y + b.height).toBeCloseTo(780 - 12, 0);
+      expect(b.y + b.height).toBeCloseTo(await sideB(page), 0);
       expect(b.height).toBeCloseTo(390, -1);
       expect(help).toBe('10px');
-      await expect(page.locator('#sx')).toBeHidden();
+      await expect(page.locator('#sx')).toBeVisible();
+      await expect(page.locator('#pbar')).toBeVisible();
       const sb = await page.locator('#side .sb').evaluate(e => e.scrollWidth <= e.clientWidth);
       expect(sb).toBe(true); // nic nie wystaje w bok
       await expect(page.locator('#side .lays')).toBeHidden(); // układ jest na dolnym pasku
@@ -373,8 +378,9 @@ test.describe('panel „Wygląd mapy”', () => {
       const top = () => page.evaluate(() => $('side').getBoundingClientRect().top);
       await page.evaluate(() => toggleSide());
       await page.waitForTimeout(60);
-      expect(await top()).toBeGreaterThan(420); // w drodze w górę (na miejscu: 390 − 12)
-      await expect.poll(top).toBeCloseTo(780 - 12 - 390, -1);
+      const bot = await sideB(page);
+      expect(await top()).toBeGreaterThan(bot - 390 + 30); // w drodze w górę
+      await expect.poll(top).toBeCloseTo(bot - 390, -1);
       await dragHead(page, 0); // stuknięcie – cały ekran
       await expect(page.locator('#side')).toHaveClass(/full/);
       await page.waitForTimeout(300);

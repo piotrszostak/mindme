@@ -3,16 +3,19 @@
 /** @param {MenuEntry[]} items @param {number} x @param {number} y @param {boolean} [touch] otwarte palcem
     @param {boolean} [sheet] telefon: panel od dołu nad dolnym paskiem, z uchwytem i ✕ (`x`, `y` pominięte) */
 function openMenu(items, x, y, touch, sheet) {
-  closeMenu();
+  closeMenu(true);
   const m = $('menu');
   m.innerHTML = '';
+  m.classList.remove('out', 'drag', 'sheet');
+  m.style.pointerEvents = '';
+  if (sheet) void m.offsetWidth; /* wjazd od nowa także wtedy, gdy panel jeszcze zjeżdżał */
   m.classList.toggle('sheet', !!sheet);
   if (sheet) m.appendChild(sheetHead());
-  /** @param {MenuItem} it */
-  const btn = it => {
+  /** @param {MenuItem} it @param {string} [cls] */
+  const btn = (it, cls = 'mi') => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'mi';
+    b.className = cls;
     b.setAttribute('role', 'menuitem');
     if (it.id) b.dataset.act = it.id;
     if (it.tip) b.title = it.tip;
@@ -20,7 +23,7 @@ function openMenu(items, x, y, touch, sheet) {
     if (it.on) b.classList.add('on');
     b.innerHTML = icon(it.ic) + `<span>${esc(it.t)}</span>` + (it.k ? `<kbd>${esc(it.k)}</kbd>` : '');
     b.onclick = () => {
-      closeMenu();
+      if (!it.keep) closeMenu();
       it.f();
     };
     return b;
@@ -37,6 +40,19 @@ function openMenu(items, x, y, touch, sheet) {
       m.appendChild(h);
       continue;
     }
+    if ('grid' in it) {
+      /* zwinięty rząd kafelków (wysokość 0 – kafelki poza kolejnością Tab); rozwija go `menuGrid` */
+      const g = document.createElement('div'),
+        inner = document.createElement('div');
+      g.className = 'mgrid';
+      g.dataset.g = it.gid;
+      g.inert = true;
+      inner.className = 'in';
+      for (const t of it.grid) inner.appendChild(btn(t, 'mt'));
+      g.appendChild(inner);
+      m.appendChild(g);
+      continue;
+    }
     m.appendChild(btn(it));
   }
   m.style.display = 'block';
@@ -46,6 +62,7 @@ function openMenu(items, x, y, touch, sheet) {
     const bar = $('pbar').getBoundingClientRect(),
       gap = parseFloat(getComputedStyle($('pbar')).getPropertyValue('--barGap')) || 6;
     m.style.bottom = innerHeight - bar.top + gap + 'px';
+    m.style.setProperty('--sb', m.style.bottom); /* wjazd spod dolnej krawędzi ekranu (app.css) */
     m.style.maxHeight = bar.top - gap - $('tl').getBoundingClientRect().bottom - gap + 'px';
   } else {
     m.style.left = m.style.top = '0px';
@@ -74,19 +91,36 @@ function menuToggle(b, open) {
   open();
   if (menuOpen) menuBy = b;
 }
-function closeMenu() {
+/** @param {boolean} [instant] bez zjazdu panelu */
+function closeMenu(instant) {
   if (!menuOpen) return;
   menuBy = null;
   menuOpen = false;
-  $('menu').style.display = 'none';
-  $('menu').classList.remove('sheet', 'drag');
+  const m = $('menu');
+  /* panel „Więcej” zjeżdża w dół jak „Wygląd mapy” (0,5 s, także z miejsca, do którego go ściągnięto) i znika
+     po zjeździe; `instant` – zaraz otworzy się następne menu (openMenu) */
+  if (!instant && m.classList.contains('sheet') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    m.classList.remove('drag');
+    m.classList.add('out');
+    m.style.transform = '';
+    m.style.pointerEvents = 'none';
+    return void setTimeout(() => {
+      if (menuOpen) return; /* w międzyczasie otwarto menu – openMenu już je odświeżyło */
+      m.style.display = 'none';
+      m.classList.remove('sheet', 'out');
+      m.style.pointerEvents = '';
+    }, 500);
+  }
+  m.style.display = 'none';
+  m.classList.remove('sheet', 'drag', 'out');
+  m.style.pointerEvents = '';
 }
 /** nagłówek panelu menu: uchwyt (ściągnięcie w dół o 30 px zamyka, jak „Wygląd mapy”) i ✕ @returns {HTMLElement} */
 function sheetHead() {
   const h = document.createElement('div'),
     m = $('menu');
   h.className = 'msh';
-  h.innerHTML = `<span class="grip" aria-hidden="true"></span><button type="button" class="msx" aria-label="Zamknij">${icon('close')}</button>`;
+  h.innerHTML = `<span class="grip" aria-hidden="true"></span><b>Więcej</b><button type="button" class="msx" aria-label="Zamknij">${icon('close')}</button>`;
   /** @type {HTMLElement} */ (h.querySelector('.msx')).onclick = () => closeMenu();
   /** początek i ostatnie położenie palca (przy `pointercancel` clientY bywa 0) */
   let y0 = -1,
@@ -185,12 +219,15 @@ function ctxItems(touch) {
 function moreItems() {
   /* bez tego, co jest na dolnym pasku – Dodaj, Wklej, Połącz, Usuń (przegląd UX 2026-12-04) */
   const onBar = ['child', 'sib', 'paste', 'link', 'del'],
-    node = ctxItems(true).filter(it => typeof it === 'string' || 'head' in it || !onBar.includes(it.id || ''));
+    node = ctxItems(true).filter(
+      it => typeof it === 'string' || 'head' in it || 'grid' in it || !onBar.includes(it.id || '')
+    );
   return [
     ...node.filter((it, i) => it !== '-' || (i > 1 && node[i - 1] !== '-' && i < node.length - 1)),
     { head: 'Mapa' },
-    /* „Układ” otwiera wybór układu w tym samym miejscu, nad przyciskiem „Więcej” */
-    { id: 'pb-lay', ic: LAY[dir][0], t: 'Układ', f: () => menuAbove(barMoreBtn(), layMenu) },
+    /* „Układ” rozwija nad sobą rząd czterech kafelków w tym samym panelu (makieta i karta 2026-12-04) */
+    { gid: 'lay', grid: Object.keys(LAY).map(d => mi('lay-' + d, { t: LAY[d][1], on: d === dir })) },
+    { id: 'pb-lay', ic: LAY[dir][0], t: 'Układ', keep: true, f: () => menuGrid('lay') },
     mi('fit'),
     pbFoldItem(),
     mi('side', { t: 'Wygląd mapy' }),
@@ -229,6 +266,19 @@ function viewMenu(x, y) {
     x,
     y
   );
+}
+/** rozwiń / zwiń rząd kafelków `gid` w otwartym menu; wysokość jedzie płynnie, pozycja, która go rozwija, dostaje
+    `.exp` (strzałka) @param {string} gid */
+function menuGrid(gid) {
+  const m = $('menu'),
+    g = /** @type {HTMLElement | null} */ (m.querySelector(`.mgrid[data-g="${gid}"]`));
+  if (!g) return;
+  const open = g.inert;
+  g.inert = !open;
+  g.style.height = open ? /** @type {HTMLElement} */ (g.firstElementChild).offsetHeight + 'px' : '0px';
+  g.nextElementSibling?.classList.toggle('exp', open);
+  /* rozwinięte kafelki całe w widoku panelu (dłuższa lista przewija się w nim) */
+  if (open) setTimeout(() => g.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 260);
 }
 /** menu otwarte przyciskiem dolnego paska telefonu – nad przyciskiem, nie na pasku @param {Element} b @param {(x: number, y: number) => void} open */
 function menuAbove(b, open) {

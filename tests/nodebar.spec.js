@@ -254,10 +254,20 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await expect
       .poll(() => page.evaluate(() => root.children.map(n => n.text)))
       .toEqual(['Środek', 'Drugi', 'Trzy', 'Trzy']);
-    // Więcej → Mapa → Układ: menu z czterema układami nad paskiem, bieżący wyróżniony
+    // Więcej → Mapa → Układ: w tym samym panelu nad wierszem „Układ” rząd czterech kafelków, bieżący wyróżniony
+    // (makieta i karta 2026-12-04; wcześniej osobne menu)
     await pbBtn(page, 'menu').click();
+    await expect(m('lay-right')).toBeHidden(); // zwinięte, dopóki nie stukniesz „Układ”
     await m('pb-lay').click();
+    await expect(page.locator('#menu')).toHaveClass(/sheet/); // panel został
     await expect(m('lay-right')).toHaveClass(/on/);
+    const row = await m('pb-lay').boundingBox();
+    const tiles = [];
+    for (const d of ['right', 'left', 'both', 'down']) tiles.push(await m('lay-' + d).boundingBox());
+    for (const t of tiles) {
+      expect(Math.abs(t.y - tiles[0].y)).toBeLessThan(1); // jeden rząd
+      expect(t.y + t.height).toBeLessThanOrEqual(row.y + 1); // nad wierszem „Układ”
+    }
     const lm = await page.locator('#menu').boundingBox();
     expect(lm.y + lm.height).toBeLessThanOrEqual((await pb(page).boundingBox()).y);
     await m('lay-down').click();
@@ -615,10 +625,12 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await expect(bvt).toHaveText('.md'); // pusty tytuł
   });
 
-  test('otwarty panel wyglądu (cały ekran) chowa pasek', async ({ page }) => {
+  /* karta 2026-12-04: panel wyglądu stoi nad paskiem, jak „Więcej” (wcześniej pasek się chował) */
+  test('otwarty panel wyglądu nie chowa paska', async ({ page }) => {
     await page.evaluate(() => deselect());
     await page.evaluate(() => toggleSide());
-    await expect(pb(page)).toBeHidden();
+    await expect(page.locator('#side')).toHaveClass(/open/);
+    await expect(pb(page)).toBeVisible();
   });
 });
 

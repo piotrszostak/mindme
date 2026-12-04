@@ -227,6 +227,28 @@ test('„Więcej”: ściągnięcie uchwytu w dół zamyka, krótki ruch nie', a
   await expect(m).toBeHidden();
 });
 
+/* karty 2026-12-04: „Wygląd mapy” spójny z „Więcej” – nad dolnym paskiem (pasek widać), z ✕ */
+test('„Wygląd mapy”: nad dolnym paskiem jak „Więcej”, ✕ zamyka, „Więcej” przełącza na swój panel', async ({ page }) => {
+  await press(page, page.locator('#pbar [data-pb="menu"]'));
+  await press(page, page.locator('#menu [data-act="side"]'));
+  const s = page.locator('#side');
+  await expect(s).toHaveClass(/open/);
+  await expect(page.locator('#pbar')).toBeVisible();
+  await expect.poll(() => s.evaluate(e => getComputedStyle(e).transform)).toBe('none'); // wjechał
+  const r = await s.boundingBox(),
+    bar = await page.locator('#pbar').boundingBox();
+  expect(r.y + r.height).toBeLessThanOrEqual(bar.y);
+  expect(r.y + r.height).toBeGreaterThan(bar.y - 20);
+  await expect(page.locator('#sx')).toBeVisible();
+  await press(page, page.locator('#pbar [data-pb="menu"]')); // „Więcej” przy otwartym „Wyglądzie mapy”
+  await expect(s).not.toHaveClass(/open/);
+  await expect(page.locator('#menu')).toHaveClass(/sheet/);
+  await press(page, page.locator('#menu [data-act="side"]'));
+  await expect(s).toHaveClass(/open/);
+  await press(page, page.locator('#sx'));
+  await expect(s).not.toHaveClass(/open/);
+});
+
 test('przytrzymanie węzła otwiera ten sam panel co „Więcej”', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'prawdziwy dotyk (CDP) tylko w Chromium');
   const cdp = await page.context().newCDPSession(page);
