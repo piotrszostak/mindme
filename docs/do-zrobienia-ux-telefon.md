@@ -39,7 +39,7 @@ Wybory użytkownika (2026-12-04) – szczegóły w `docs/decyzje.md`.
   - zostawić „.md” bez zmian.
 - **Zależność:** przed kartą sprawdź w `ROADMAP.md` 3.6 „Widok drzewa”, 4.6 „Widok Markdown na żywo”, 6.5 / 6.6 (układ „wcięcia”) i odrzucony „konspekt drzewiasty” w `docs/decyzje.md`.
 
-### 4. Skrócenie menu „Więcej” ⏸
+### 4. Skrócenie menu „Więcej” ✅ (zrobione 2026-12-04)
 - **Wybór:** panel wysuwany od dołu, u góry uchwyt do przesuwania i ✕ do zamykania. Lista (karta 2026-12-04): jedno menu jak dotąd, bez pozycji, które są już na dolnym pasku.
 - **Problem:** „Więcej” ma 14 pozycji (sekcja węzła i sekcja „Mapa”). Na telefonie menu nie mieści się nad paskiem i jest przyciskane do góry ekranu, daleko od przycisku, który je otworzył.
 - **Opcje do karty:**

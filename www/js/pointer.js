@@ -44,10 +44,11 @@ function holdFire() {
   const d = drag;
   drag = null;
   if (editing) endEdit();
+  const bar = barMoreBtn().getClientRects().length > 0;
   if (d.id) go(d.id, true);
-  else if (barMoreBtn().getClientRects().length)
-    return barMore(); /* telefon: „Więcej” paska, zaznaczenie zostaje (2026-12-02) */
-  else deselect();
+  /* telefon: panel „Więcej” (węzeł – dla niego, tło – zaznaczenie zostaje; 2026-12-02, 2026-12-04) */
+  if (bar) return barMore();
+  if (!d.id) deselect();
   ctxMenu(d.x, d.y, true);
 } /* przytrzymanie: węzeł → jego menu; tło → na telefonie „Więcej” dolnego paska, bez paska – odznacz i menu całej mapy */
 sv.addEventListener('pointermove', e => {

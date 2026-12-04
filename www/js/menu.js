@@ -1,10 +1,13 @@
 /* Menu: podręczne (PPM / przytrzymanie / klawisz Menu), ☰, układ. */
 /* ---- menu kontekstowe (PPM / długie przytrzymanie / klawisz Menu) ---- */
-/** @param {MenuEntry[]} items @param {number} x @param {number} y @param {boolean} [touch] otwarte palcem */
-function openMenu(items, x, y, touch) {
+/** @param {MenuEntry[]} items @param {number} x @param {number} y @param {boolean} [touch] otwarte palcem
+    @param {boolean} [sheet] telefon: panel od dołu nad dolnym paskiem, z uchwytem i ✕ (`x`, `y` pominięte) */
+function openMenu(items, x, y, touch, sheet) {
   closeMenu();
   const m = $('menu');
   m.innerHTML = '';
+  m.classList.toggle('sheet', !!sheet);
+  if (sheet) m.appendChild(sheetHead());
   /** @param {MenuItem} it */
   const btn = it => {
     const b = document.createElement('button');
@@ -37,12 +40,21 @@ function openMenu(items, x, y, touch) {
     m.appendChild(btn(it));
   }
   m.style.display = 'block';
-  m.style.left = m.style.top = '0px';
-  const r = m.getBoundingClientRect();
-  m.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 4)) + 'px';
-  m.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 4)) + 'px';
+  m.style.left = m.style.top = m.style.bottom = m.style.maxHeight = m.style.transform = '';
+  if (sheet) {
+    /* nad dolnym paskiem (pasek dalej widać), najwyżej do górnych wysp; dłuższa lista przewija się w panelu */
+    const bar = $('pbar').getBoundingClientRect(),
+      gap = parseFloat(getComputedStyle($('pbar')).getPropertyValue('--barGap')) || 6;
+    m.style.bottom = innerHeight - bar.top + gap + 'px';
+    m.style.maxHeight = bar.top - gap - $('tl').getBoundingClientRect().bottom - gap + 'px';
+  } else {
+    m.style.left = m.style.top = '0px';
+    const r = m.getBoundingClientRect();
+    m.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 4)) + 'px';
+    m.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 4)) + 'px';
+  }
   /* palec po długim przytrzymaniu nie może „kliknąć” pozycji pod sobą */
-  if (touch) {
+  if (touch && !sheet) {
     m.style.pointerEvents = 'none';
     setTimeout(() => (m.style.pointerEvents = ''), 350);
   }
@@ -67,6 +79,45 @@ function closeMenu() {
   menuBy = null;
   menuOpen = false;
   $('menu').style.display = 'none';
+  $('menu').classList.remove('sheet', 'drag');
+}
+/** nagłówek panelu menu: uchwyt (ściągnięcie w dół o 30 px zamyka, jak „Wygląd mapy”) i ✕ @returns {HTMLElement} */
+function sheetHead() {
+  const h = document.createElement('div'),
+    m = $('menu');
+  h.className = 'msh';
+  h.innerHTML = `<span class="grip" aria-hidden="true"></span><button type="button" class="msx" aria-label="Zamknij">${icon('close')}</button>`;
+  /** @type {HTMLElement} */ (h.querySelector('.msx')).onclick = () => closeMenu();
+  /** początek i ostatnie położenie palca (przy `pointercancel` clientY bywa 0) */
+  let y0 = -1,
+    dy = 0;
+  h.addEventListener('pointerdown', e => {
+    if (e.target instanceof Element && e.target.closest('.msx')) return;
+    y0 = e.clientY;
+    dy = 0;
+    try {
+      h.setPointerCapture(e.pointerId);
+    } catch {
+      /* wskaźnik już nieaktywny */
+    }
+    m.classList.add('drag');
+  });
+  h.addEventListener('pointermove', e => {
+    if (y0 < 0) return;
+    dy = Math.max(0, e.clientY - y0);
+    m.style.transform = dy ? `translateY(${dy}px)` : '';
+  });
+  /** puszczenie: od 30 px w dół zamyka, krótszy ruch – panel wraca */
+  const end = () => {
+    if (y0 < 0) return;
+    y0 = -1;
+    m.classList.remove('drag');
+    if (dy >= 30) closeMenu();
+    else m.style.transform = '';
+  };
+  h.addEventListener('pointerup', end);
+  h.addEventListener('pointercancel', end);
+  return h;
 }
 /** klawiatura w otwartym menu @param {KeyboardEvent} ev */
 function menuKey(ev) {
@@ -100,7 +151,7 @@ function mi(id, o) {
 }
 /** jedno menu podręczne – zawsze dla zaznaczonego węzła @param {number} x @param {number} y @param {boolean} [touch] @param {boolean} [bar] z „Więcej” dolnego paska – dochodzi sekcja „Mapa” */
 function ctxMenu(x, y, touch, bar) {
-  openMenu(bar ? moreItems() : ctxItems(!!touch), x, y, touch);
+  openMenu(bar ? moreItems() : ctxItems(!!touch), x, y, touch, bar);
 }
 /** pozycje menu podręcznego zaznaczonego węzła (albo całej mapy) @param {boolean} touch otwarte palcem @returns {MenuEntry[]} */
 function ctxItems(touch) {
@@ -132,8 +183,11 @@ function ctxItems(touch) {
 /** „Więcej” dolnego paska telefonu – jedyna lista jego pozycji (do wzięcia też na komputer): czynności węzła
  * jak w menu podręcznym i sekcja „Mapa” z tym, czego pasek nie ma (decyzje 2026-11-30, 2026-12-02) @returns {MenuEntry[]} */
 function moreItems() {
+  /* bez tego, co jest na dolnym pasku – Dodaj, Wklej, Połącz, Usuń (przegląd UX 2026-12-04) */
+  const onBar = ['child', 'sib', 'paste', 'link', 'del'],
+    node = ctxItems(true).filter(it => typeof it === 'string' || 'head' in it || !onBar.includes(it.id || ''));
   return [
-    ...ctxItems(true),
+    ...node.filter((it, i) => it !== '-' || (i > 1 && node[i - 1] !== '-' && i < node.length - 1)),
     { head: 'Mapa' },
     /* „Układ” otwiera wybór układu w tym samym miejscu, nad przyciskiem „Więcej” */
     { id: 'pb-lay', ic: LAY[dir][0], t: 'Układ', f: () => menuAbove(barMoreBtn(), layMenu) },

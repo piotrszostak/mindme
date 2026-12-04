@@ -182,6 +182,62 @@ test('„Więcej” na dolnym pasku: menu całe na ekranie', async ({ page }) =>
   await expectOnScreen(page, '#menu, #menu button');
 });
 
+/* przegląd UX 2026-12-04, punkt 4: „Więcej” jako panel od dołu z uchwytem i ✕, bez pozycji z dolnego paska */
+test('„Więcej”: panel od dołu przez całą szerokość nad paskiem, bez powtórek z paska, ✕ zamyka', async ({ page }) => {
+  await pressAt(page, ...(await box(page, 'Jeden').then(b => [b.cx, b.cy])));
+  await press(page, page.locator('#pbar [data-pb="menu"]'));
+  const m = page.locator('#menu');
+  await expect(m).toHaveClass(/sheet/);
+  await expect(m.locator('.grip')).toBeVisible();
+  const r = await m.boundingBox(),
+    bar = await page.locator('#pbar').boundingBox(),
+    W = page.viewportSize().width;
+  expect(r.x).toBeLessThan(16);
+  expect(r.x + r.width).toBeGreaterThan(W - 16);
+  expect(r.y + r.height).toBeLessThanOrEqual(bar.y); // pasek dalej widać
+  expect(r.y + r.height).toBeGreaterThan(bar.y - 20); // tuż nad nim
+  const ids = await m.locator('button[data-act]').evaluateAll(bs => bs.map(b => b.dataset.act));
+  for (const id of ['child', 'sib', 'paste', 'link', 'del']) expect(ids).not.toContain(id);
+  for (const id of ['copy', 'cut', 'fit', 'side']) expect(ids).toContain(id);
+  await expectOnScreen(page, '#menu');
+  await press(page, m.locator('.msx'));
+  await expect(m).toBeHidden();
+});
+
+test('„Więcej”: ściągnięcie uchwytu w dół zamyka, krótki ruch nie', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'prawdziwy dotyk (CDP) tylko w Chromium');
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, x, y) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  const m = page.locator('#menu');
+  const pull = async dy => {
+    const g = await m.locator('.grip').boundingBox(),
+      x = g.x + g.width / 2,
+      y = g.y + g.height / 2;
+    await touch('touchStart', x, y);
+    for (let s = 1; s <= 6; s++) await touch('touchMove', x, y + (dy * s) / 6);
+    await touch('touchEnd');
+  };
+  await press(page, page.locator('#pbar [data-pb="menu"]'));
+  await expect(m).toBeVisible();
+  await pull(12);
+  await expect(m).toBeVisible();
+  await expect.poll(() => m.evaluate(e => getComputedStyle(e).transform)).toBe('none'); // wraca na miejsce
+  await pull(120);
+  await expect(m).toBeHidden();
+});
+
+test('przytrzymanie węzła otwiera ten sam panel co „Więcej”', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'prawdziwy dotyk (CDP) tylko w Chromium');
+  const cdp = await page.context().newCDPSession(page);
+  const b = await box(page, 'Dwa');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.cx, y: b.cy, id: 1 }] });
+  await page.waitForTimeout(700);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.locator('#menu')).toHaveClass(/sheet/);
+  await expect(page.locator('#menu .mh').first()).toHaveText('Węzeł: Dwa');
+});
+
 test('widok .md: przełącznik, pasek edycji na ekranie, zmiana tekstu wraca na mapę', async ({ page }) => {
   await press(page, page.locator('#bvt'));
   await expect(page.locator('#txt')).toBeVisible();
