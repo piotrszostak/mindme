@@ -64,7 +64,14 @@ sv.addEventListener('pointermove', e => {
   ty = drag.ty + dy;
   apply();
 });
-sv.addEventListener('pointerup', () => {
+/* udawane zdarzenia myszy po stuknięciu: `mousedown` na mapie zabierał fokus polu edycji otwartemu dwukrotnym
+   stuknięciem (emulacja Chromium) – po dotyku nie zmienia fokusu */
+let touchUpT = 0;
+sv.addEventListener('mousedown', e => {
+  if (Date.now() - touchUpT < 600) e.preventDefault();
+});
+sv.addEventListener('pointerup', e => {
+  if (e.pointerType === 'touch') touchUpT = Date.now();
   clearTimeout(hold);
   if (!drag) return;
   const d = drag;
@@ -83,7 +90,10 @@ sv.addEventListener('pointerup', () => {
     return;
   } /* tło: dotyk – stuknięcie odznacza (chyba że zamknęło menu), mysz – dwuklik odznacza */
   if (editing && editing.id !== d.id) endEdit();
-  if (dbl) return startEdit(d.id);
+  if (dbl) {
+    const f = d.touch ? find(d.id) : null; /* palec: słowo pod palcem (prośba użytkownika 2026-12-04); mysz bez zmian */
+    return startEdit(d.id, false, undefined, false, f && wordAt(f.n, ...mapPt(d.x, d.y)));
+  }
   go(d.id, true);
 }); /* klik nie przesuwa widoku – inaczej 2. klik dwukliku trafia obok */
 sv.addEventListener('pointercancel', () => {

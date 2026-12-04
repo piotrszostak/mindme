@@ -34,14 +34,62 @@ function placeEd() {
 let edTouch = false;
 document.addEventListener('pointerdown', e => (edTouch = e.pointerType === 'touch'), true);
 document.addEventListener('keydown', () => (edTouch = false), true);
+/** litera, cyfra albo podkreślnik – część słowa @param {string} ch */
+const wordCh = ch => /[\p{L}\p{N}_]/u.test(ch);
+/**
+ * Słowo pod punktem mapy (mx, my) w węźle: [początek, koniec] w `n.text`, poza słowem – null.
+ * Linie z układu (`n.lines`, zawijanie gubi nowe linie i powtórzone spacje), szerokości jak w układzie (`tw`).
+ * @param {MapNode} n @param {number} mx @param {number} my @returns {[number, number] | null}
+ */
+function wordAt(n, mx, my) {
+  const L = n.lines || [],
+    s = n.text;
+  if (!L.length) return null;
+  const ex = emoExtra(L),
+    top = n.y - (L.length * LH + ex) / 2,
+    li = Math.max(0, Math.min(L.length - 1, Math.floor((my - top - ex) / LH))),
+    l = L[li],
+    m = li ? tw : twFirst,
+    dx = mx - n.x - PX;
+  /* znak pod palcem (po grafemach – emoji w całości) */
+  let c = -1,
+    acc = '';
+  for (const g of graphemes(l)) {
+    if (m(acc + g) > dx) {
+      c = acc.length;
+      break;
+    }
+    acc += g;
+  }
+  if (c < 0) c = l.length - 1;
+  if (l[c] === ' ' && c > 0) c--; /* odstęp – słowo po lewej */
+  /* pozycja w linii → pozycja w `n.text`: znaki poza odstępami są te same, odstępy i nowe linie się sklejają */
+  let p = 0;
+  for (let j = 0; j <= li; j++)
+    for (let q = 0; q < L[j].length; q++) {
+      while (p < s.length && /\s/.test(s[p])) p++;
+      if (L[j][q] === ' ') continue;
+      if (j === li && q === c) {
+        if (!wordCh(s[p] || '')) return null;
+        let a = p,
+          b = p;
+        while (a > 0 && wordCh(s[a - 1])) a--;
+        while (b < s.length && wordCh(s[b])) b++;
+        return [a, b];
+      }
+      p++;
+    }
+  return null;
+}
 /**
  * Edycja tekstu w węźle.
  * @param {number} id
  * @param {boolean} [isNew] nowy węzeł (pusty zostanie usunięty)
  * @param {number} [back] co zaznaczyć, jeśli nowy węzeł zniknie
  * @param {boolean} [blank] zacznij od pustego tekstu (vim `c`); pusty po zatwierdzeniu przywraca poprzedni
+ * @param {[number, number] | null} [word] dotyk: zaznacz to słowo zamiast całej treści (dwukrotne stuknięcie)
  */
-function startEdit(id, isNew, back, blank) {
+function startEdit(id, isNew, back, blank, word) {
   if (!id) return;
   if (editing) {
     if (editing.id === id) return;
@@ -64,16 +112,17 @@ function startEdit(id, isNew, back, blank) {
   edNl = (e.value.match(/\n/g) || []).length;
   e.style.display = 'block';
   e.focus({ preventScroll: true });
-  /* dotyk + istniejący tekst: zaznacz całość, pisanie zastępuje (decyzja 2026-11-30); inaczej kursor na końcu */
-  const all = edTouch && !isNew && e.value !== '';
-  if (all) e.setSelectionRange(0, e.value.length);
-  else e.setSelectionRange(e.value.length, e.value.length);
+  /* dotyk + istniejący tekst: zaznacz całość, pisanie zastępuje (decyzja 2026-11-30), a przy dwukrotnym stuknięciu
+     słowo pod palcem (2026-12-04); inaczej kursor na końcu */
+  const all = edTouch && !isNew && e.value !== '',
+    [ra, rb] = all ? word || [0, e.value.length] : [e.value.length, e.value.length];
+  e.setSelectionRange(ra, rb);
   editing = { id, isNew, pre, old, back };
   /* Android potrafi zwinąć zaznaczenie przy wysuwaniu klawiatury – raz jeszcze w następnej klatce, jeśli nic się nie zmieniło */
   if (all)
     requestAnimationFrame(() => {
       if (editing && editing.id === id && document.activeElement === e && e.value === f.n.text)
-        e.setSelectionRange(0, e.value.length);
+        e.setSelectionRange(ra, rb);
     });
   placeEd();
   hint('Enter / Esc / klik obok – zatwierdź · Tab – zatwierdź i dodaj dziecko · Ctrl+Enter – nowa linia');

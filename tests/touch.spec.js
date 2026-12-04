@@ -179,7 +179,7 @@ test.describe('dotyk', () => {
       return [e.selectionStart, e.selectionEnd, e.value.length];
     });
 
-  test('podwójne stuknięcie istniejącego węzła → cała treść zaznaczona, pisanie ją zastępuje', async ({ page }) => {
+  test('podwójne stuknięcie węzła z jednym słowem → całe zaznaczone, pisanie je zastępuje', async ({ page }) => {
     await loadMap(page, MD);
     const b = await box(page, 'Trzy');
     await tap(page, b.cx, b.cy);
@@ -192,6 +192,62 @@ test.describe('dotyk', () => {
     await page.keyboard.press('Escape');
     expect(await texts(page)).toContain('- Cztery\n');
     expect(await texts(page)).not.toContain('Trzy');
+  });
+
+  /** punkt na ekranie w środku słowa `w` z linii `li` węzła o tekście `t` (pomiar jak w układzie) */
+  const wordPt = (page, t, li, w) =>
+    page.evaluate(
+      ([t, li, w]) => {
+        const n = vis().find(n => n.text === t),
+          r = $('sv').getBoundingClientRect(),
+          l = n.lines[li],
+          m = li ? tw : twFirst,
+          a = l.indexOf(w),
+          top = n.y - (n.lines.length * LH) / 2;
+        return [r.left + tx + (n.x + PX + m(l.slice(0, a)) + m(w) / 2) * k, r.top + ty + (top + (li + 0.5) * LH) * k];
+      },
+      [t, li, w]
+    );
+  const edWord = page =>
+    page.evaluate(() => {
+      const e = /** @type {HTMLTextAreaElement} */ (document.getElementById('ed'));
+      return e.value.slice(e.selectionStart, e.selectionEnd);
+    });
+
+  /* prośba użytkownika 2026-12-04: dwukrotne stuknięcie zaznacza słowo pod palcem (zmienia „całą treść” z 2026-11-30) */
+  test('podwójne stuknięcie w słowo → zaznaczone to słowo, pisanie zastępuje tylko je', async ({ page }) => {
+    await loadMap(page, '# Środek\n- Ala ma kota\n');
+    const [x, y] = await wordPt(page, 'Ala ma kota', 0, 'kota');
+    await tap(page, x, y);
+    await tap(page, x, y);
+    await expect(page.locator('#ed')).toBeFocused();
+    expect(await edWord(page)).toBe('kota');
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    expect(await edWord(page)).toBe('kota'); // ponowne zaznaczenie w następnej klatce
+    await page.keyboard.type('psa');
+    await page.keyboard.press('Escape');
+    expect(await texts(page)).toContain('- Ala ma psa\n');
+  });
+
+  test('podwójne stuknięcie w słowo w drugiej linii zawiniętego tekstu i po nowej linii', async ({ page }) => {
+    await loadMap(page, `# Środek\n- ${LONG}\n`);
+    const n2 = await page.evaluate(t => vis().find(n => n.text === t).lines, LONG);
+    const w = n2[1].split(' ')[1];
+    let [x, y] = await wordPt(page, LONG, 1, w);
+    await tap(page, x, y);
+    await tap(page, x, y);
+    expect(await edWord(page)).toBe(w);
+    await page.keyboard.press('Escape');
+    const t = 'Pierwsza linia\n\ndrugie  słowo'; // nowa linia, pusta linia i podwójna spacja znikają w rysunku
+    await page.evaluate(t => {
+      load('# Środek\n- x\n');
+      find(vis()[1].id).n.text = t;
+      render();
+    }, t);
+    [x, y] = await wordPt(page, t, 1, 'słowo');
+    await tap(page, x, y);
+    await tap(page, x, y);
+    expect(await edWord(page)).toBe('słowo');
   });
 
   test('„Edytuj” z dolnego paska po dotyku → cała treść zaznaczona', async ({ page }) => {
