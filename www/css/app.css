@@ -655,7 +655,12 @@ svg {
 }
 #menu .msh b {
   flex: 1;
+  min-width: 0;
   font-size: 18px;
+  /* tytuł to tekst węzła (2026-12-04) – długi kończy się wielokropkiem w jednej linii */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 #menu .msx {
   flex: none;

@@ -1,7 +1,7 @@
 /* Menu: podręczne (PPM / przytrzymanie / klawisz Menu), ☰, układ. */
 /* ---- menu kontekstowe (PPM / długie przytrzymanie / klawisz Menu) ---- */
 /** @param {MenuEntry[]} items @param {number} x @param {number} y @param {boolean} [touch] otwarte palcem
-    @param {boolean} [sheet] telefon: panel od dołu nad dolnym paskiem, z uchwytem i ✕ (`x`, `y` pominięte) */
+    @param {string} [sheet] telefon: panel od dołu nad dolnym paskiem z tym tytułem, uchwytem i ✕ (`x`, `y` pominięte) */
 function openMenu(items, x, y, touch, sheet) {
   closeMenu(true);
   const m = $('menu');
@@ -10,7 +10,7 @@ function openMenu(items, x, y, touch, sheet) {
   m.style.pointerEvents = '';
   if (sheet) void m.offsetWidth; /* wjazd od nowa także wtedy, gdy panel jeszcze zjeżdżał */
   m.classList.toggle('sheet', !!sheet);
-  if (sheet) m.appendChild(sheetHead());
+  if (sheet) m.appendChild(sheetHead(sheet));
   /** @param {MenuItem} it @param {string} [cls] */
   const btn = (it, cls = 'mi') => {
     const b = document.createElement('button');
@@ -115,12 +115,13 @@ function closeMenu(instant) {
   m.classList.remove('sheet', 'drag', 'out');
   m.style.pointerEvents = '';
 }
-/** nagłówek panelu menu: uchwyt (ściągnięcie w dół o 30 px zamyka, jak „Wygląd mapy”) i ✕ @returns {HTMLElement} */
-function sheetHead() {
+/** nagłówek panelu menu: uchwyt (ściągnięcie w dół o 30 px zamyka, jak „Wygląd mapy”), tytuł i ✕
+ * @param {string} title @returns {HTMLElement} */
+function sheetHead(title) {
   const h = document.createElement('div'),
     m = $('menu');
   h.className = 'msh';
-  h.innerHTML = `<span class="grip" aria-hidden="true"></span><b>Więcej</b><button type="button" class="msx" aria-label="Zamknij">${icon('close')}</button>`;
+  h.innerHTML = `<span class="grip" aria-hidden="true"></span><b>${esc(title)}</b><button type="button" class="msx" aria-label="Zamknij">${icon('close')}</button>`;
   /** @type {HTMLElement} */ (h.querySelector('.msx')).onclick = () => closeMenu();
   /** początek i ostatnie położenie palca (przy `pointercancel` clientY bywa 0) */
   let y0 = -1,
@@ -185,7 +186,12 @@ function mi(id, o) {
 }
 /** jedno menu podręczne – zawsze dla zaznaczonego węzła @param {number} x @param {number} y @param {boolean} [touch] @param {boolean} [bar] z „Więcej” dolnego paska – dochodzi sekcja „Mapa” */
 function ctxMenu(x, y, touch, bar) {
-  openMenu(bar ? moreItems() : ctxItems(!!touch), x, y, touch, bar);
+  openMenu(bar ? moreItems() : ctxItems(!!touch), x, y, touch, bar ? moreTitle() : undefined);
+}
+/** tytuł panelu „Więcej”: zaznaczony węzeł albo jego brak (prośba użytkownika 2026-12-04, wcześniej „Więcej”) */
+function moreTitle() {
+  const n = S()?.n;
+  return n ? 'Węzeł: ' + (n.text.replace(/\s+/g, ' ').trim() || '…') : 'Brak zaznaczenia';
 }
 /** pozycje menu podręcznego zaznaczonego węzła (albo całej mapy) @param {boolean} touch otwarte palcem @returns {MenuEntry[]} */
 function ctxItems(touch) {
@@ -219,11 +225,12 @@ function ctxItems(touch) {
 function moreItems() {
   /* bez tego, co jest na dolnym pasku – Dodaj, Wklej, Połącz, Usuń (przegląd UX 2026-12-04) */
   const onBar = ['child', 'sib', 'paste', 'link', 'del'],
+    /* nagłówek „Węzeł: …” jest tytułem panelu (`moreTitle`) */
     node = ctxItems(true).filter(
-      it => typeof it === 'string' || 'head' in it || 'grid' in it || !onBar.includes(it.id || '')
+      it => typeof it === 'string' || ('head' in it ? false : 'grid' in it || !onBar.includes(it.id || ''))
     );
   return [
-    ...node.filter((it, i) => it !== '-' || (i > 1 && node[i - 1] !== '-' && i < node.length - 1)),
+    ...node.filter((it, i) => it !== '-' || (i > 0 && node[i - 1] !== '-' && i < node.length - 1)),
     { head: 'Mapa' },
     /* „Układ” rozwija nad sobą rząd czterech kafelków w tym samym panelu (makieta i karta 2026-12-04) */
     { gid: 'lay', grid: Object.keys(LAY).map(d => mi('lay-' + d, { t: LAY[d][1], on: d === dir })) },
