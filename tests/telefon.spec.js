@@ -273,6 +273,24 @@ test('„Wygląd mapy”: krótkie pociągnięcie palcem za uchwyt – cały ekr
   await expect(side).not.toHaveClass(/open/);
 });
 
+/* prośba użytkownika 2026-12-04: „popraw paski przewijania” – przewija się lista, nie cały panel z nagłówkiem */
+test('„Więcej”: przewija się tylko lista pod nagłówkiem, nagłówek stoi', async ({ page }) => {
+  await page.evaluate(() => deselect()); // szare pozycje na dole – lista dłuższa niż panel
+  await press(page, page.locator('#pbar [data-pb="menu"]'));
+  const m = page.locator('#menu');
+  await expect.poll(() => m.evaluate(e => getComputedStyle(e).transform)).toBe('none');
+  const head0 = await m.locator('.msh').boundingBox();
+  const scrolled = await m.evaluate(e => {
+    const l = /** @type {HTMLElement} */ (e.querySelector('.msb'));
+    l.scrollTop = 60;
+    return { list: l.scrollTop, panel: e.scrollTop, headIn: !!l.querySelector('.msh') };
+  });
+  expect(scrolled.list).toBeGreaterThan(0);
+  expect(scrolled.panel).toBe(0);
+  expect(scrolled.headIn).toBe(false);
+  expect(await m.locator('.msh').boundingBox()).toEqual(head0);
+});
+
 /* karta 2026-12-04: niedostępne pozycje „Więcej” na dole – panel otwiera się na wysokość dostępnych, uchwyt rozciąga */
 test('„Więcej”: szare pozycje pod dostępnymi, widać je po rozciągnięciu uchwytem w górę', async ({
   page,
