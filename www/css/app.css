@@ -678,8 +678,8 @@ svg {
   width: 20px;
   height: 20px;
 }
-/* „Układ” w panelu: nad wierszem rząd czterech kafelków (makieta i karta 2026-12-04); strzałka przy „Układ”
-   w górę – tam się rozwija; wybrany kafelek wypełniony akcentem jak paleta w „Wyglądzie mapy” */
+/* „Układ” w panelu: pod wierszem rząd czterech kafelków (makieta i karta 2026-12-04, od prośby tego samego dnia
+   pod, nie nad); strzałka przy „Układ” w dół – tam się rozwija; wybrany kafelek wypełniony akcentem jak paleta w „Wyglądzie mapy” */
 #menu {
   --onacc: #fff;
 }
@@ -742,11 +742,11 @@ svg {
   border: solid currentColor;
   border-width: 2px 2px 0 0;
   opacity: 0.7;
-  transform: translateY(2px) rotate(-45deg);
+  transform: translateY(-2px) rotate(135deg); /* w dół – tam się rozwija (2026-12-04) */
   transition: transform 0.25s;
 }
 #menu [data-act='pb-lay'].exp::after {
-  transform: translateY(-2px) rotate(135deg);
+  transform: translateY(2px) rotate(-45deg);
 }
 /* wjazd od dołu i zjazd przy zamknięciu jak „Wygląd mapy” (`--sheetT`, ease; spod dolnej krawędzi ekranu – `--sb`
    to odstęp panelu od dołu); krótko ściągnięty uchwytem wraca szybciej */

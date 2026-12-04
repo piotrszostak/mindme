@@ -251,9 +251,10 @@ function moreItems() {
     all = [
       ...node,
       { head: 'Mapa' },
-      /* „Układ” rozwija nad sobą rząd czterech kafelków w tym samym panelu (makieta i karta 2026-12-04) */
-      { gid: 'lay', grid: Object.keys(LAY).map(d => mi('lay-' + d, { t: LAY[d][1], on: d === dir })) },
+      /* „Układ” rozwija pod sobą rząd czterech kafelków w tym samym panelu (karta 2026-12-04; prośba użytkownika
+         tego samego dnia: „reszta idzie w dół zamiast do góry” – wcześniej nad wierszem) */
       { id: 'pb-lay', ic: LAY[dir][0], t: 'Układ', keep: true, f: () => menuGrid('lay') },
+      { gid: 'lay', grid: Object.keys(LAY).map(d => mi('lay-' + d, { t: LAY[d][1], on: d === dir })) },
       mi('fit'),
       pbFoldItem(),
       mi('side', { t: 'Wygląd mapy' }),
@@ -315,16 +316,10 @@ function menuGrid(gid) {
   if (!g) return;
   const open = g.inert;
   g.inert = !open;
-  const dh = /** @type {HTMLElement} */ (g.firstElementChild).offsetHeight;
-  g.style.height = open ? dh + 'px' : '0px';
-  /* panel z wysokością ustawioną (szare na dole, rozciągnięty uchwytem) rośnie i maleje razem z kafelkami */
-  if (m.style.height)
-    m.style.height =
-      Math.max(
-        0,
-        Math.min(parseFloat(m.style.maxHeight) || innerHeight, parseFloat(m.style.height) + (open ? dh : -dh))
-      ) + 'px';
-  g.nextElementSibling?.classList.toggle('exp', open);
+  /* górna krawędź panelu stoi – wysokość zostaje, pozycje pod kafelkami zjeżdżają w dół (przewijają się w panelu) */
+  if (m.classList.contains('sheet') && !m.style.height) m.style.height = m.offsetHeight + 'px';
+  g.style.height = open ? /** @type {HTMLElement} */ (g.firstElementChild).offsetHeight + 'px' : '0px';
+  g.previousElementSibling?.classList.toggle('exp', open);
   /* rozwinięte kafelki całe w widoku panelu (dłuższa lista przewija się w nim) */
   if (open) setTimeout(() => g.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 260);
 }
