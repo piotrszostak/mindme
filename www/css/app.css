@@ -610,6 +610,74 @@ svg {
   border-top: 1px solid var(--line);
   margin: 4px 0;
 }
+/* telefon: „Więcej” jako panel od dołu (przegląd UX 2026-12-04) – wyspa jak „Wygląd mapy”, przez całą szerokość
+   nad dolnym paskiem (`bottom`, `max-height` liczy openMenu); u góry uchwyt (ściągnięcie zamyka) i ✕ */
+#menu.sheet {
+  left: var(--barGap);
+  right: var(--barGap);
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 6px 6px;
+  background: var(--islBg);
+  border: var(--islBd);
+  border-radius: var(--islR);
+  box-shadow: var(--islShadow);
+}
+#menu .msh {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 44px;
+  margin: 0 -6px;
+  background: var(--islBg);
+  touch-action: none; /* przeciąganie palcem nie przewija listy */
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+#menu .msh .grip {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 44px;
+  height: 5px;
+  margin-left: -22px;
+  border-radius: 2px;
+  background: var(--line);
+}
+#menu .msx {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  display: grid;
+  place-items: center;
+}
+#menu .msx svg {
+  width: 20px;
+  height: 20px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #menu.sheet {
+    animation: sheetIn 0.25s ease;
+    transition: transform 0.2s ease;
+  }
+  #menu.sheet.drag {
+    transition: none;
+  }
+}
+@keyframes sheetIn {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
 @media (hover: none) {
   #menu .mi {
     padding: 11px 10px;

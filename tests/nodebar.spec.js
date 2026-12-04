@@ -414,7 +414,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     expect((await page.locator('#menu').boundingBox()).y).toBeLessThan(top);
   });
 
-  test('przytrzymanie tła: nie odznacza, otwiera „Więcej” tam, gdzie przycisk; przytrzymanie węzła – menu przy palcu', async ({
+  test('przytrzymanie tła: nie odznacza, otwiera „Więcej”; przytrzymanie węzła – ten sam panel dla węzła', async ({
     page,
   }) => {
     /** palec: wciśnięcie, 650 ms, puszczenie (jak w touch.spec.js) */
@@ -475,14 +475,13 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     expect(await page.locator('#menu').innerText()).toBe(refText2);
     expect(await menuBox()).toEqual(ref2);
     await page.evaluate(() => closeMenu());
-    // węzeł: bez zmian – zaznacza, menu podręczne przy palcu (bez sekcji „Mapa”)
+    // węzeł: zaznacza go i otwiera ten sam panel „Więcej” (przegląd UX 2026-12-04; wcześniej menu przy palcu)
     await page.waitForTimeout(450);
     const b = await box(page, 'Trzy');
     await hold(b.cx, b.cy);
     expect(await page.evaluate(() => S()?.n.text)).toBe('Trzy');
-    await expect(heads).toHaveText(['Węzeł: Trzy']);
-    const m3 = await menuBox();
-    expect(Math.abs(m3.x - ref.x) + Math.abs(m3.y - ref.y)).toBeGreaterThan(2); // nie nad „Więcej”
+    await expect(heads).toHaveText(['Węzeł: Trzy', 'Mapa']);
+    expect(await menuBox()).toEqual(ref);
   });
 
   test('górny pasek: ☰ | Cofnij, Ponów | nazwa pliku z kropką | przełącznik widoku | Szukaj; bez Dopasuj, Zwiń wszystko i „Aa”', async ({
