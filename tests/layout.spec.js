@@ -160,6 +160,20 @@ test('dół: jedyne dziecko z własną gałęzią – gałąź przesunięta w ca
   }
 });
 
+test('dół: jedyne dziecko pod środkiem rodzica przy każdej szerokości rodzica (też bliskiej szerokości gałęzi)', async ({
+  page,
+}) => {
+  // szerokość tekstu zależy od czcionek systemu – przegląd długości trafia w szerokość bliską gałęzi dziecka wszędzie
+  for (let k = 1; k <= 24; k++) {
+    const p = 'w'.repeat(k);
+    const md = `# R\n<!--layout:down-->\n- lewy\n  - l1\n- ${p}\n  - jedyne\n    - a1\n    - a2\n      - a2-i\n      - a2-ii\n- prawy\n`;
+    const b = await loadMap(page, md);
+    const pair = (await onlyKids(page)).find(x => x.p === p);
+    expect(pair?.ccx, `rodzic „${p}”`).toBeCloseTo(pair?.pcx ?? NaN);
+    expectNoOverlaps(b);
+  }
+});
+
 test('boki: jedyne dziecko na wysokości rodzica (prawo, lewo, obie)', async ({ page }) => {
   for (const d of ['right', 'left', 'both']) {
     const b = byText(await loadMap(page, ONLY(d)));
