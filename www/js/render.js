@@ -427,7 +427,11 @@ function bounds(v = vis()) {
     { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 }
   );
 }
-function fitView() {
+/** najmniejszy zoom dopasowania przy otwarciu mapy na telefonie – mniejsze napisy są nieczytelne (przegląd UX 2026-12-04) */
+const FIT_MIN = 0.75;
+/** cała mapa w widoku; `min` / `max` – granice zoomu; gdy mapa się nie mieści, zaznaczony węzeł zostaje na ekranie
+    @param {number} [min] @param {number} [max] */
+function fitView(min = 0.2, max = 1.5) {
   lay();
   const b = bounds(),
     r = $('sv').getBoundingClientRect(),
@@ -435,10 +439,25 @@ function fitView() {
     W = r.width - rightIn(),
     H = r.height - bottomIn(r),
     P = 30;
-  k = Math.max(0.2, Math.min(1.5, (W - 2 * P) / (b.x1 - b.x0), (H - T - 2 * P) / (b.y1 - b.y0)));
+  k = Math.max(min, Math.min(max, (W - 2 * P) / (b.x1 - b.x0), (H - T - 2 * P) / (b.y1 - b.y0)));
   tx = W / 2 - ((b.x0 + b.x1) / 2) * k;
   ty = (T + H) / 2 - ((b.y0 + b.y1) / 2) * k;
+  let f = S();
+  while (f && f.p && f.p !== root) f = find(f.p.id);
+  if (f) {
+    /* mapa się nie mieści (granica `min`): najmniejsze przesunięcie, przy którym korzeń mapy z zaznaczeniem jest
+       cały w widoku, 12 px od brzegu jak wyspy (za szeroki – od lewej) */
+    const n = f.n,
+      M = 12;
+    tx = Math.max(M - n.x * k, Math.min(W - M - (n.x + n.w) * k, tx));
+    ty = Math.max(T + M + (n.h / 2) * k - n.y * k, Math.min(H - M - (n.h / 2) * k - n.y * k, ty));
+  }
   apply();
+}
+/** widok po otwarciu mapy: na telefonie cała mapa (zoom od `FIT_MIN` do 100% – małej nie powiększa),
+    na komputerze zaznaczony węzeł jak dotąd */
+function openView() {
+  if (sheet()) fitView(FIT_MIN, 1);
 }
 /** zaznaczony węzeł na środku widoku; `zoom` – przybliż co najmniej do 100% @param {boolean} [zoom] */
 function centerSel(zoom) {

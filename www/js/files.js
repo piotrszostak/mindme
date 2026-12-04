@@ -302,6 +302,12 @@ function loadFile(txt) {
   if (fhSkip) info(skipInfo(fhSkip));
   return fhSkip;
 }
+/** plik wybrany przez użytkownika: wczytaj i pokaż (na telefonie cała mapa – `openView`) @param {string} txt @returns {number} */
+function openText(txt) {
+  const n = loadFile(txt);
+  openView();
+  return n;
+}
 /** nazwa pliku otwartego bez uchwytu (przez <input type=file>, np. Brave i Firefox na Androidzie) albo pobranego
  * przy zapisie – tylko do pokazania na górnym pasku; zapis do niego nie trafia (pusta, gdy jest uchwyt `fh`) */
 let fhName = '';
@@ -317,7 +323,7 @@ async function openFile() {
       fhConflict = false;
       const f = await h.getFile();
       lastMod = f.lastModified;
-      loadFile(await f.text());
+      openText(await f.text());
       return;
     } catch (e) {
       if (isAbort(e)) return;
@@ -345,7 +351,7 @@ async function openFile() {
     fh = null;
     fhConflict = false;
     fhName = file.name;
-    if (!loadFile(txt)) info('otwarto ' + file.name);
+    if (!openText(txt)) info('otwarto ' + file.name);
   };
   i.click();
 }

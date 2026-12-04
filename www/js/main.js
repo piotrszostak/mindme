@@ -19,7 +19,7 @@ $('br').onclick = () => (tv ? mdHistory('redo') : redo());
 /* w widoku .md przycisk nie zabiera fokusu z tekstu (na telefonie klawiatura zostaje) */
 for (const id of /** @type {const} */ (['bu', 'br']))
   $(id).addEventListener('mousedown', e => tv && e.preventDefault());
-$('bf').onclick = fitView;
+$('bf').onclick = () => fitView();
 $('bz').onclick = () => actOf($('bz').dataset.act || 'foldall').f?.();
 $('bt').onclick = () => tv || toggleText();
 $('bvt').onclick = () => toggleText();
@@ -51,10 +51,11 @@ window.addEventListener('resize', () => {
   render();
 });
 render();
+openView();
 const selfOk = selfTest();
 info(selfOk ? 'round-trip OK · ? = pomoc' : 'round-trip BŁĄD', selfOk); /* na telefonie tylko błąd */
 hint(
   matchMedia('(hover: none)').matches
-    ? 'przytrzymaj – menu (na tle też odznacza) · stuknij 2× – edytuj'
+    ? 'przytrzymaj – menu · stuknij 2× – edytuj'
     : 'dwuklik – edytuj · PPM – menu · przeciągnij węzeł – przenieś'
 );
