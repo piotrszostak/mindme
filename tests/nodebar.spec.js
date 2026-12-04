@@ -492,7 +492,9 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await hold(b.cx, b.cy);
     expect(await page.evaluate(() => S()?.n.text)).toBe('Trzy');
     await expect(heads).toHaveText('Węzeł: Trzy');
-    expect(await menuBox()).toEqual(ref);
+    /* to samo miejsce nad paskiem; wysokość inna – bez dzieci „Zwiń” jest szare, na dole (karta 2026-12-04) */
+    const t = await menuBox();
+    expect([t.x, t.width, t.y + t.height]).toEqual([ref.x, ref.width, ref.y + ref.height]);
   });
 
   test('górny pasek: ☰ | Cofnij, Ponów | nazwa pliku z kropką | przełącznik widoku | Szukaj; bez Dopasuj, Zwiń wszystko i „Aa”', async ({

@@ -260,14 +260,54 @@ test('„Wygląd mapy”: krótkie pociągnięcie palcem za uchwyt – cały ekr
       });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
-  const side = page.locator('#side');
-  await swipe(-40);
-  await expect(side).toHaveClass(/full/);
-  await swipe(40);
+  const side = page.locator('#side'),
+    h0 = (await side.boundingBox()).height;
+  await swipe(-80); // wysokość tam, gdzie puszczono (2026-12-04)
+  await still();
+  expect((await side.boundingBox()).height).toBeCloseTo(h0 + 80, -1);
+  await swipe(160);
+  await still();
   await expect(side).toHaveClass(/open/);
-  await expect(side).not.toHaveClass(/full/);
-  await swipe(40);
+  expect((await side.boundingBox()).height).toBeCloseTo(h0 - 80, -1);
+  await swipe(200); // poniżej 30% ekranu – zamyka
   await expect(side).not.toHaveClass(/open/);
+});
+
+/* karta 2026-12-04: niedostępne pozycje „Więcej” na dole – panel otwiera się na wysokość dostępnych, uchwyt rozciąga */
+test('„Więcej”: szare pozycje pod dostępnymi, widać je po rozciągnięciu uchwytem w górę', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'prawdziwy dotyk (CDP) tylko w Chromium');
+  await page.evaluate(() => deselect());
+  await press(page, page.locator('#pbar [data-pb="menu"]'));
+  const m = page.locator('#menu');
+  await expect.poll(() => m.evaluate(e => getComputedStyle(e).transform)).toBe('none');
+  const order = await m.locator('button.mi').evaluateAll(bs => bs.map(b => (b.disabled ? 'x' : 'o')).join(''));
+  expect(order).toMatch(/^o+x+$/); // najpierw dostępne, potem szare
+  const firstOff = m.locator('button.mi:disabled').first();
+  const hidden = async () =>
+    (await firstOff.boundingBox()).y >= (await m.boundingBox()).y + (await m.boundingBox()).height - 1;
+  expect(await hidden()).toBe(true); // szare poza panelem
+  const cdp = await page.context().newCDPSession(page);
+  const g = await m.locator('.grip').boundingBox(),
+    x = g.x + g.width / 2,
+    y = g.y + g.height / 2;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+  for (let s = 1; s <= 6; s++)
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x, y: y - (300 * s) / 6, id: 1 }],
+    });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(m).toBeVisible();
+  expect(await hidden()).toBe(false); // po rozciągnięciu widać szare
+  const tl = await page.locator('#tl').boundingBox();
+  expect((await m.boundingBox()).y).toBeGreaterThanOrEqual(tl.y + tl.height); // najwyżej do górnych wysp
+  /* zaraz po szybko puszczonym uchwycie stuknięcie działa (rozpęd przewijania połykał pierwsze stuknięcie) */
+  await page.waitForTimeout(300);
+  await m.locator('[data-act="side"]').tap();
+  await expect(page.locator('#side')).toHaveClass(/open/);
 });
 
 test('„Więcej” na dolnym pasku: menu całe na ekranie', async ({ page }) => {
@@ -316,8 +356,8 @@ test('„Więcej”: ściągnięcie uchwytu w dół zamyka, krótki ruch nie', a
   await expect(m).toBeVisible();
   await pull(12);
   await expect(m).toBeVisible();
-  await expect.poll(() => m.evaluate(e => getComputedStyle(e).transform)).toBe('none'); // wraca na miejsce
-  await pull(120);
+  await expect.poll(() => m.evaluate(e => getComputedStyle(e).transform)).toBe('none'); // stoi, nie zjeżdża
+  await pull(400); // poniżej najmniejszej wysokości (30% ekranu albo wysokość przy otwarciu) – zamyka
   await expect(m).toBeHidden();
 });
 
