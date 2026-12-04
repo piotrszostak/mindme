@@ -11,6 +11,9 @@ function openMenu(items, x, y, touch, sheet) {
   if (sheet) void m.offsetWidth; /* wjazd od nowa także wtedy, gdy panel jeszcze zjeżdżał */
   m.classList.toggle('sheet', !!sheet);
   if (sheet) m.appendChild(sheetHead(sheet));
+  /* panel: przewija się tylko lista pod nagłówkiem – pasek przewijania nie biegnie obok tytułu ani przez zaokrąglone
+     rogi (prośba użytkownika 2026-12-04: „popraw paski przewijania”) */
+  const box = sheet ? m.appendChild(Object.assign(document.createElement('div'), { className: 'msb' })) : m;
   /** @param {MenuItem} it @param {string} [cls] */
   const btn = (it, cls = 'mi') => {
     const b = document.createElement('button');
@@ -30,14 +33,14 @@ function openMenu(items, x, y, touch, sheet) {
   };
   for (const it of items) {
     if (it === '-') {
-      m.appendChild(document.createElement('hr'));
+      box.appendChild(document.createElement('hr'));
       continue;
     }
     if ('head' in it) {
       const h = document.createElement('div');
       h.className = 'mh';
       h.textContent = it.head;
-      m.appendChild(h);
+      box.appendChild(h);
       continue;
     }
     if ('grid' in it) {
@@ -50,12 +53,12 @@ function openMenu(items, x, y, touch, sheet) {
       inner.className = 'in';
       for (const t of it.grid) inner.appendChild(btn(t, 'mt'));
       g.appendChild(inner);
-      m.appendChild(g);
+      box.appendChild(g);
       continue;
     }
-    m.appendChild(btn(it));
+    box.appendChild(btn(it));
   }
-  m.style.display = 'block';
+  m.style.display = sheet ? 'flex' : 'block';
   m.style.left = m.style.top = m.style.bottom = m.style.maxHeight = m.style.height = m.style.transform = '';
   if (sheet) {
     /* nad dolnym paskiem (pasek dalej widać), najwyżej do górnych wysp; dłuższa lista przewija się w panelu */
@@ -68,8 +71,9 @@ function openMenu(items, x, y, touch, sheet) {
        albo przewinięciu (karta 2026-12-04) */
     const off = m.querySelector('button.mi:disabled'),
       cut = off?.previousElementSibling instanceof HTMLHRElement ? off.previousElementSibling : off;
-    if (cut instanceof HTMLElement && cut.offsetTop < m.offsetHeight)
-      m.style.height = Math.max(cut.offsetTop, MENU_MIN) + 'px';
+    const pb = parseFloat(getComputedStyle(m).paddingBottom) || 0; /* pod listą */
+    if (cut instanceof HTMLElement && cut.offsetTop + pb < m.offsetHeight)
+      m.style.height = Math.max(cut.offsetTop + pb, MENU_MIN) + 'px';
   } else {
     m.style.left = m.style.top = '0px';
     const r = m.getBoundingClientRect();
@@ -142,7 +146,9 @@ function sheetHead(title) {
     dy = 0;
     h0 = m.offsetHeight;
     lo = Math.min(h0, innerHeight * SHEET_MIN);
-    hi = Math.max(h0, Math.min(parseFloat(m.style.maxHeight) || innerHeight, m.scrollHeight + 2));
+    const list = m.querySelector('.msb'),
+      whole = h0 + (list ? list.scrollHeight - list.clientHeight : 0); /* wysokość z całą listą */
+    hi = Math.max(h0, Math.min(parseFloat(m.style.maxHeight) || innerHeight, whole));
     try {
       h.setPointerCapture(e.pointerId);
     } catch {

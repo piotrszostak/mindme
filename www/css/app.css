@@ -618,19 +618,25 @@ svg {
   right: var(--barGap);
   min-width: 0;
   box-sizing: border-box;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  flex-direction: column; /* `display: flex` ustawia openMenu */
+  overflow: hidden;
   padding: 0 6px 6px;
   background: var(--islBg);
   border: var(--islBd);
   border-radius: var(--islR);
   box-shadow: var(--islShadow);
 }
+/* przewija się tylko lista pod nagłówkiem, z odstępem od brzegów i zaokrąglonych rogów (2026-12-04) */
+#menu .msb {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 /* nagłówek jak „Wygląd mapy” na telefonie (#side .hh): co najmniej 56 px, tytuł 18 px, kreska uchwytu u góry, ✕ */
 #menu .msh {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  position: relative;
+  flex: none;
   display: flex;
   align-items: center;
   min-height: 56px;
@@ -1525,6 +1531,7 @@ svg.dnd {
   }
   #side .sb {
     overscroll-behavior: contain;
+    margin-bottom: 6px; /* pasek przewijania kończy się przed zaokrąglonym rogiem, jak w „Więcej” (2026-12-04) */
   }
   #side .glay + h3 {
     margin-top: 6px;
