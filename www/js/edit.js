@@ -58,6 +58,7 @@ function startEdit(id, isNew, back, blank) {
   edId = id;
   setMode('INSERT');
   render();
+  if (sheet() && k < 1) centerSel(true); /* telefon: nie pisz w drobnym węźle po „Dopasuj” (przegląd UX 2026-12-04) */
   const e = $('ed');
   e.value = f.n.text;
   edNl = (e.value.match(/\n/g) || []).length;

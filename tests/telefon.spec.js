@@ -74,7 +74,8 @@ test('przeciąganie palcem z „+”: linia zaczyna się na brzegu widocznego k�
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'prawdziwy dotyk (CDP) tylko w Chromium');
-  await page.evaluate(() => go(vis().find(n => n.text === 'Dwa').id));
+  /* ruchy ułożone pod zoom 100% (ostatni, 14 px, wychodzi poza kółko); start na telefonie mapę oddala (openView) */
+  await page.evaluate(() => ((k = 1), go(vis().find(n => n.text === 'Dwa').id)));
   await expect(page.locator('#plus:not(.grow)')).toBeVisible(); // „+” już wyrósł
   const cdp = await page.context().newCDPSession(page);
   const touch = (type, x, y) =>
@@ -240,6 +241,48 @@ for (const [name, viaDialog] of [
     await expectOnScreen(page, '#pbar button');
   });
 }
+
+/* przegląd UX 2026-12-04, punkt 5: przy starcie mapa wychodziła za prawą krawędź, a po „Dopasuj” pisało się w drobnym węźle */
+const WIDE = '# Wyjazd w góry\n- Sprzęt do spania\n  - Śpiwór\n  - Karimata\n- Jedzenie\n- Trasa\n';
+const BIG =
+  '# Korzeń dużej mapy\n' +
+  Array.from({ length: 12 }, (_, i) => `- gałąź numer ${i}\n  - liść pierwszy ${i}\n  - liść drugi ${i}`).join('\n') +
+  '\n';
+/** prostokąty węzłów na ekranie */
+const nodeRects = page =>
+  page.$$eval('#g .n rect', rs => rs.map(r => r.getBoundingClientRect()).map(r => ({ l: r.left, r: r.right })));
+
+test('otwarcie mapy: cała mapa w poprzek ekranu, napisy nie mniejsze niż zwykle', async ({ page }) => {
+  await page.addInitScript(m => localStorage.setItem('mm.md', m), WIDE); // przed skryptami aplikacji – autozapis tego nie nadpisze
+  await open(page);
+  const k = await page.evaluate(() => k);
+  expect(k).toBeGreaterThanOrEqual(await page.evaluate(() => FIT_MIN));
+  for (const r of await nodeRects(page)) {
+    expect(r.l).toBeGreaterThanOrEqual(0);
+    expect(r.r).toBeLessThanOrEqual(page.viewportSize().width);
+  }
+});
+
+test('otwarcie dużej mapy z pliku: zoom nie spada poniżej progu, korzeń na ekranie', async ({ page }) => {
+  await page.evaluate(m => openText(m), BIG); // to, co robi „Otwórz plik…” po wyborze pliku
+  expect(await page.evaluate(() => k)).toBeCloseTo(await page.evaluate(() => FIT_MIN), 5);
+  const b = await box(page, 'Korzeń dużej mapy');
+  const W = page.viewportSize().width;
+  expect(b.x).toBeGreaterThanOrEqual(0);
+  expect(b.x + b.w).toBeLessThanOrEqual(W);
+});
+
+test('edycja przy oddalonej mapie przybliża węzeł do 100% i stawia go na środku', async ({ page }) => {
+  await loadMap(page, BIG);
+  await page.evaluate(() => fitView()); // „Dopasuj całą mapę” – mała skala
+  expect(await page.evaluate(() => k)).toBeLessThan(1);
+  await press(page, page.locator('#pbar [data-pb="edit"]'));
+  await expect(page.locator('#ed')).toBeVisible();
+  expect(await page.evaluate(() => k)).toBeGreaterThanOrEqual(1);
+  const b = await box(page, 'Korzeń dużej mapy');
+  expect(b.x).toBeGreaterThanOrEqual(0);
+  expect(b.x + b.w).toBeLessThanOrEqual(page.viewportSize().width);
+});
 
 test('panel „Wygląd mapy” i szukanie mieszczą się na ekranie', async ({ page }) => {
   await press(page, page.locator('#pbar [data-pb="menu"]')); // na telefonie „Wygląd” jest w „Więcej”
