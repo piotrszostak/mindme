@@ -353,6 +353,7 @@ test.describe('panel „Wygląd mapy”', () => {
     /* wyspa jak pomoc i paleta (2026-12-03): odstępy 12 px (wcześniej 6), zaokrąglenie wysp; od 2026-12-04 nad
        dolnym paskiem i z ✕, jak „Więcej” */
     test('wyspa nad dolnym paskiem do połowy ekranu; mapa nad nią widoczna; bez układów, z ×', async ({ page }) => {
+      await loadMap(page, MD); // mała mapa – mieści się nad wyspą
       await openSide(page);
       const b = await sideBox(page),
         help = await page.evaluate(() => getComputedStyle($('side')).borderRadius);
@@ -366,8 +367,7 @@ test.describe('panel „Wygląd mapy”', () => {
       const sb = await page.locator('#side .sb').evaluate(e => e.scrollWidth <= e.clientWidth);
       expect(sb).toBe(true); // nic nie wystaje w bok
       await expect(page.locator('#side .lays')).toBeHidden(); // układ jest na dolnym pasku
-      for (const t of ['Mapa myśli', 'Pomysł C'])
-        expect((await box(page, t)).y + (await box(page, t)).h).toBeLessThan(b.y);
+      for (const t of ['Środek', 'Trzy']) expect((await box(page, t)).y + (await box(page, t)).h).toBeLessThan(b.y);
       await dragHead(page, 250); // uchwyt w dół zamyka
       await expect(page.locator('#side')).not.toHaveClass(/open/);
       await expect(page.locator('#pbar')).toBeVisible();

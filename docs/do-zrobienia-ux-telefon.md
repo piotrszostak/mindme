@@ -11,8 +11,8 @@ Przed kartą przeczytaj powiązane wpisy w `ROADMAP.md` i `docs/decyzje.md` (pod
 
 Wybory użytkownika (2026-12-04) – szczegóły w `docs/decyzje.md`.
 
-### 1. Odkrywanie gestów na początku ⏸
-- **Wybór:** przykładowa mapa startowa (bez nowego klucza); treść mapy do ustalenia przed wdrożeniem. Nieaktualna podpowiedź dotykowa poprawiona.
+### 1. Odkrywanie gestów na początku ✅
+- **Wybór:** przykładowa mapa startowa (bez nowego klucza), osobna dla telefonu i komputera – wdrożona 2026-12-04. Nieaktualna podpowiedź dotykowa poprawiona.
 - **Problem:** podwójne stuknięcie (edycja) i przytrzymanie (menu) nie są nigdzie pokazane na telefonie. Podpowiedź z `main.js` (`hint`) trafia do paska stanu, którego na telefonie nie ma.
 - **Opcje do karty:**
   - jednorazowe dymki przy pierwszym uruchomieniu (2–3 kroki);

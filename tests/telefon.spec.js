@@ -55,6 +55,28 @@ test('start: górny i dolny pasek mieszczą się na ekranie, bez przewijania w b
   expect(b.y + b.height).toBeGreaterThan(page.viewportSize().height - 40); // na dole ekranu
 });
 
+test('mapa startowa opisuje gesty palcem i mieści się na ekranie', async ({ page, browserName }) => {
+  test.skip(browserName === 'firefox', 'Firefox bez emulacji dotyku zgłasza mysz – dostaje mapę komputerową');
+  await page.evaluate(() => localStorage.removeItem('mm.md'));
+  await open(page);
+  const md = await texts(page);
+  expect(md).toContain('# Zacznij tutaj');
+  expect(md).toContain('- Stuknij 2× – edytuj tekst');
+  expect(md).not.toContain('Dwuklik');
+  const bar = await page.locator('#pbar').boundingBox();
+  const top = await page.locator('#top').boundingBox();
+  const out = await page.$$eval(
+    '#sv g.n > rect',
+    (els, lim) =>
+      els
+        .map(e => ({ t: e.parentElement?.textContent, r: e.getBoundingClientRect() }))
+        .filter(({ r }) => r.left < 0 || r.right > innerWidth || r.top < lim.top || r.bottom > lim.bottom)
+        .map(({ t }) => t),
+    { top: top.y + top.height, bottom: bar.y }
+  );
+  expect(out).toEqual([]); // cała mapa widoczna między paskami
+});
+
 test('stuknięcie w węzeł zaznacza go, „+” dodaje dziecko, wpisany tekst trafia do mapy', async ({ page }) => {
   const b = await box(page, 'Dwa');
   await pressAt(page, b.cx, b.cy);

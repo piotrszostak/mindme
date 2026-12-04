@@ -38,6 +38,7 @@ test.describe('górny pasek', () => {
     const bv = page.locator('#bv'),
       bt = page.locator('#bt'),
       off = ['bf', 'bz', 'bp'];
+    await loadMap(page, MD); // dwa poziomy – „zwiń wszystko” ma co zwinąć
     await expect(bv).toHaveAttribute('aria-pressed', 'true');
     await expect(bt).toHaveAttribute('aria-pressed', 'false');
     await bt.click();

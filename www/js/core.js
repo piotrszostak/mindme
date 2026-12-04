@@ -260,9 +260,12 @@ function selfTest() {
   return ok;
 }
 /* ---- stan ---- */
-let root = parse(
-    '# Mapa myśli\n\n- Pomysł A\n  - Szczegół 1\n  - Szczegół 2\n- Pomysł B\n  - Szczegół 3\n- Pomysł C\n'
-  ),
+/* mapa startowa (pusty autozapis) uczy gestów – osobno dotyk i komputer (decyzja 2026-12-04) */
+const START_TOUCH =
+  '# Zacznij tutaj\n\n- Stuknij 2× – edytuj tekst\n- Przytrzymaj węzeł – menu „Więcej”\n- „+” – dziecko: węzeł poziom niżej\n- Dodaj → Brat – węzeł obok, jak te tutaj\n- Przeciągnij węzeł – przenieś\n- Przesuń tło – przesuń mapę · dwa palce – przybliż\n- Gotowe? Więcej → Nowa mapa\n';
+const START_DESK =
+  '# Zacznij tutaj\n\n- Dwuklik albo Spacja – edytuj tekst\n- Prawy przycisk myszy – menu\n- Tab – dziecko: węzeł poziom niżej\n- Enter – brat: węzeł obok, jak te tutaj\n- Przeciągnij węzeł – przenieś\n- Ctrl+/ albo ? – wszystkie skróty\n- Gotowe? Więcej → Nowa mapa\n';
+let root = parse(matchMedia('(hover: none)').matches ? START_TOUCH : START_DESK),
   sel = root.children[0].children[0].id;
 /** tryb klawiatury: NORMAL | INSERT | COMMAND | SEARCH | TEKST */
 let mode = 'NORMAL';
