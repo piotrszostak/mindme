@@ -327,7 +327,8 @@ function sideFullH() {
  * @param {number} from @param {boolean} full */
 function sideHeightTime(from, full) {
   const s = $('side'),
-    gap = parseFloat(getComputedStyle(s).getPropertyValue('--barGap')) || 0,
+    /* odstęp panelu od dołu ekranu (nad dolnym paskiem, 2026-12-04); bez przesunięcia animacji wysuwania */
+    gap = innerHeight - (s.offsetTop + s.offsetHeight),
     half = innerHeight * 0.5,
     to = full ? sideFullH() : half;
   s.style.setProperty('--sideHt', ((0.5 * Math.abs(to - from)) / (half + gap + 24)).toFixed(3) + 's');

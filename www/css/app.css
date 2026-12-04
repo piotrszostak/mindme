@@ -625,11 +625,16 @@ svg {
   border-radius: var(--islR);
   box-shadow: var(--islShadow);
 }
+/* nagłówek jak „Wygląd mapy” na telefonie (#side .hh): co najmniej 56 px, tytuł 18 px, kreska uchwytu u góry, ✕ */
 #menu .msh {
   position: sticky;
   top: 0;
   z-index: 1;
-  height: 44px;
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 18px 8px 6px 16px; /* tytuł w linii z tekstem pozycji (6 + 10 px) */
   margin: 0 -6px;
   background: var(--islBg);
   touch-action: none; /* przeciąganie palcem nie przewija listy */
@@ -647,13 +652,17 @@ svg {
   border-radius: 2px;
   background: var(--line);
 }
+#menu .msh b {
+  flex: 1;
+  font-size: 18px;
+}
 #menu .msx {
-  position: absolute;
-  top: 0;
-  right: 0;
+  flex: none;
   width: 44px;
   height: 44px;
+  margin: -8px 0;
   border: 0;
+  border-radius: var(--btnR);
   background: none;
   color: var(--fg);
   display: grid;
@@ -663,10 +672,86 @@ svg {
   width: 20px;
   height: 20px;
 }
+/* „Układ” w panelu: nad wierszem rząd czterech kafelków (makieta i karta 2026-12-04); strzałka przy „Układ”
+   w górę – tam się rozwija; wybrany kafelek wypełniony akcentem jak paleta w „Wyglądzie mapy” */
+#menu {
+  --onacc: #fff;
+}
+#menu .mgrid {
+  height: 0;
+  overflow: hidden;
+}
+#menu .mgrid[inert] {
+  visibility: hidden; /* zwinięte kafelki niewidoczne – także dla czytnika ekranu; gaśnie po zwinięciu */
+}
+@media (prefers-reduced-motion: no-preference) {
+  #menu .mgrid {
+    transition: height 0.25s ease;
+  }
+  #menu .mgrid[inert] {
+    transition:
+      height 0.25s ease,
+      visibility 0s 0.25s;
+  }
+}
+#menu .mgrid .in {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 8px 4px;
+}
+#menu .mt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 68px;
+  padding: 4px 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bar);
+  color: var(--fg);
+  font-size: 11px;
+  line-height: 1.15;
+  text-align: center;
+}
+#menu .mt svg {
+  width: 26px;
+  height: 26px;
+}
+#menu .mt.on {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--onacc);
+  font-weight: 600;
+}
+#menu [data-act='pb-lay']::after {
+  content: '';
+  margin-left: auto;
+  margin-right: 6px;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  opacity: 0.7;
+  transform: translateY(2px) rotate(-45deg);
+  transition: transform 0.25s;
+}
+#menu [data-act='pb-lay'].exp::after {
+  transform: translateY(-2px) rotate(135deg);
+}
+/* wjazd od dołu i zjazd przy zamknięciu jak „Wygląd mapy” (0,5 s, ease; spod dolnej krawędzi ekranu – `--sb` to
+   odstęp panelu od dołu); krótko ściągnięty uchwytem wraca szybciej */
 @media (prefers-reduced-motion: no-preference) {
   #menu.sheet {
-    animation: sheetIn 0.25s ease;
+    animation: sheetIn 0.5s ease;
     transition: transform 0.2s ease;
+  }
+  #menu.sheet.out {
+    transform: translateY(calc(100% + var(--sb, 0px) + 24px));
+    transition: transform 0.5s ease;
   }
   #menu.sheet.drag {
     transition: none;
@@ -674,8 +759,7 @@ svg {
 }
 @keyframes sheetIn {
   from {
-    transform: translateY(40px);
-    opacity: 0;
+    transform: translateY(calc(100% + var(--sb, 0px) + 24px));
   }
 }
 @media (hover: none) {
@@ -1080,11 +1164,13 @@ svg.dnd {
   visibility: hidden;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) #side {
+  :root:not([data-theme='light']) #side,
+  :root:not([data-theme='light']) #menu {
     --onacc: #111;
   }
 }
-:root[data-theme='dark'] #side {
+:root[data-theme='dark'] #side,
+:root[data-theme='dark'] #menu {
   --onacc: #111;
 }
 #side.open {
@@ -1353,7 +1439,9 @@ svg.dnd {
     top: auto;
     left: var(--barGap);
     right: var(--barGap);
-    bottom: calc(var(--barGap) + env(safe-area-inset-bottom, 0px));
+    /* nad dolnym paskiem, jak „Więcej” (karta 2026-12-04) – pasek zostaje widoczny */
+    --sideB: calc(2 * var(--barGap) + var(--barH) + env(safe-area-inset-bottom, 0px));
+    bottom: var(--sideB);
     width: auto;
     height: 50%;
     overflow: hidden;
@@ -1361,12 +1449,10 @@ svg.dnd {
     border: var(--islBd);
     border-radius: var(--islR);
     box-shadow: var(--islShadow);
-    transform: translateY(calc(100% + var(--barGap) + 24px));
+    transform: translateY(calc(100% + var(--sideB) + 24px));
   }
   #side.full {
-    height: calc(
-      100% - env(safe-area-inset-top, 0px) - var(--topH) - 2 * var(--barGap) - env(safe-area-inset-bottom, 0px)
-    );
+    height: calc(100% - env(safe-area-inset-top, 0px) - var(--topH) - var(--barGap) - var(--sideB));
   }
   /* wysuwa się i zjeżdża przy zamknięciu: widoczność gaśnie dopiero po animacji; 0,5 s (wybór użytkownika
      2026-12-03 – 0,22 s było „trochę za szybko”) */
@@ -1384,10 +1470,7 @@ svg.dnd {
         height var(--sideHt, 0s) ease;
     }
   }
-  /* bez ✕: zamyka przeciągnięcie uchwytu w dół (jak pomoc i paleta – wyspy bez ramki okna) */
-  #side #sx {
-    display: none;
-  }
+  /* ✕ jak w „Więcej” (karta 2026-12-04 – wraca; wcześniej zamykało tylko przeciągnięcie uchwytu) */
   #side .hh b {
     font-size: 18px;
   }
@@ -1882,9 +1965,8 @@ body:has(.plus:active) .pd circle {
     box-shadow: var(--islShadow);
     color: var(--fg);
   }
-  /* widok .md ma własny pasek na dole; panel wyglądu – na cały ekran */
+  /* widok .md ma własny pasek na dole (panel wyglądu stoi nad paskiem – karta 2026-12-04) */
   body.v-md #pbar,
-  body:has(#side.open) #pbar,
   #pbar[data-mode='edycja'] {
     display: none;
   }

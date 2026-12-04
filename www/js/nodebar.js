@@ -228,14 +228,14 @@ function pasteMenu(x, y) {
     true
   );
 }
-/** menu wyboru układu (z „Więcej” → „Układ”) @param {number} x @param {number} y */
-function layMenu(x, y) {
-  openMenu([{ head: 'Układ' }, ...Object.keys(LAY).map(d => mi('lay-' + d, { on: d === dir }))], x, y, true);
-}
 /** przycisk „Więcej” dolnego paska – nad nim otwiera się jego menu (także z przytrzymania tła) */
 const barMoreBtn = () => $('pbar').querySelector('[data-pb="menu"]') || $('pbar');
 /** „Więcej” – panel od dołu nad paskiem (przegląd UX 2026-12-04); drugie naciśnięcie przycisku zamyka */
-const barMore = () => menuToggle(barMoreBtn(), () => ctxMenu(0, 0, true, true));
+const barMore = () =>
+  menuToggle(barMoreBtn(), () => {
+    if ($('side').classList.contains('open')) toggleSide(); /* jeden panel naraz – „Wygląd mapy” zjeżdża */
+    ctxMenu(0, 0, true, true);
+  });
 $('pbar').addEventListener('mousedown', e => e.preventDefault()); /* klik nie zabiera fokusu mapie */
 $('pbar').addEventListener('click', e => {
   const b = asEl(e.target)?.closest('button');

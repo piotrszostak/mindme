@@ -396,9 +396,10 @@ function rightIn() {
 function bottomIn(r) {
   const s = $('side'),
     b = $('pbar');
-  /* wyspa `fixed`: `offsetTop` od góry okna, bez przesunięcia animacji wysuwania */
+  /* wyspa `fixed`: `offsetTop` od góry okna, bez przesunięcia animacji wysuwania; panel stoi nad dolnym paskiem
+     (2026-12-04), więc zasłania połowę ekranu i pasek – stąd granica 3/4, nie 1/2 */
   if (s.classList.contains('open') && !s.classList.contains('full') && sheet())
-    return Math.max(0, Math.min(r.height / 2, r.bottom - s.offsetTop));
+    return Math.max(0, Math.min(r.height * 0.75, r.bottom - s.offsetTop));
   if (!b.getClientRects().length) return 0;
   const gap = parseFloat(getComputedStyle(b).getPropertyValue('--barGap')) || 0;
   return Math.max(0, Math.min(r.height / 2, r.bottom - b.getBoundingClientRect().top + gap));
