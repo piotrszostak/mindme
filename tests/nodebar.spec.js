@@ -409,7 +409,8 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
   test('„Więcej” otwiera menu podręczne nad paskiem (tam też Zwiń / Rozwiń węzła)', async ({ page }) => {
     await select(page, 'Jeden');
     await pbBtn(page, 'menu').click();
-    await expect(page.locator('#menu .mh')).toHaveText(['Węzeł: Jeden', 'Mapa']);
+    await expect(page.locator('#menu .msh b')).toHaveText('Węzeł: Jeden'); // tytuł panelu zamiast „Więcej” (2026-12-04)
+    await expect(page.locator('#menu .mh')).toHaveText(['Mapa']);
     const top = (await pb(page).boundingBox()).y;
     const m = await page.locator('#menu').boundingBox();
     expect(m.y + m.height).toBeLessThanOrEqual(top);
@@ -454,7 +455,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
         [x, y]
       );
     const menuBox = () => page.locator('#menu').boundingBox();
-    const heads = page.locator('#menu .mh');
+    const heads = page.locator('#menu .msh b'); // tytuł panelu: węzeł albo jego brak (2026-12-04)
     /** miejsce i treść menu „Więcej” otwartego palcem przyciskiem paska (po dotyku pozycje są większe – `pt-touch`) */
     const viaButton = async () => {
       await page.$eval('#pbar [data-pb="menu"]', b => {
@@ -473,7 +474,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await hold(sv.x + 15, sv.y + 60);
     await expect(page.locator('#menu')).toBeVisible();
     expect(await page.evaluate(() => S()?.n.text)).toBe('Jeden');
-    await expect(heads).toHaveText(['Węzeł: Jeden', 'Mapa']);
+    await expect(heads).toHaveText('Węzeł: Jeden');
     expect(await page.locator('#menu').innerText()).toBe(refText);
     expect(await menuBox()).toEqual(ref);
     await page.evaluate(() => closeMenu());
@@ -481,7 +482,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await page.evaluate(() => deselect());
     const [ref2, refText2] = await viaButton();
     await hold(sv.x + 15, sv.y + 60);
-    await expect(heads).toHaveText(['Brak zaznaczenia – cała mapa', 'Mapa']);
+    await expect(heads).toHaveText('Brak zaznaczenia');
     expect(await page.locator('#menu').innerText()).toBe(refText2);
     expect(await menuBox()).toEqual(ref2);
     await page.evaluate(() => closeMenu());
@@ -490,7 +491,7 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     const b = await box(page, 'Trzy');
     await hold(b.cx, b.cy);
     expect(await page.evaluate(() => S()?.n.text)).toBe('Trzy');
-    await expect(heads).toHaveText(['Węzeł: Trzy', 'Mapa']);
+    await expect(heads).toHaveText('Węzeł: Trzy');
     expect(await menuBox()).toEqual(ref);
   });
 

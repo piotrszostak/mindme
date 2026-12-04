@@ -351,7 +351,7 @@ test('przytrzymanie węzła otwiera ten sam panel co „Więcej”', async ({ pa
   await page.waitForTimeout(700);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expect(page.locator('#menu')).toHaveClass(/sheet/);
-  await expect(page.locator('#menu .mh').first()).toHaveText('Węzeł: Dwa');
+  await expect(page.locator('#menu .msh b')).toHaveText('Węzeł: Dwa'); // tytuł panelu zamiast „Więcej” (2026-12-04)
 });
 
 test('widok .md: przełącznik, pasek edycji na ekranie, zmiana tekstu wraca na mapę', async ({ page }) => {
