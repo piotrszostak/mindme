@@ -56,7 +56,7 @@ function openMenu(items, x, y, touch, sheet) {
     m.appendChild(btn(it));
   }
   m.style.display = 'block';
-  m.style.left = m.style.top = m.style.bottom = m.style.maxHeight = m.style.transform = '';
+  m.style.left = m.style.top = m.style.bottom = m.style.maxHeight = m.style.height = m.style.transform = '';
   if (sheet) {
     /* nad dolnym paskiem (pasek dalej widać), najwyżej do górnych wysp; dłuższa lista przewija się w panelu */
     const bar = $('pbar').getBoundingClientRect(),
@@ -64,6 +64,12 @@ function openMenu(items, x, y, touch, sheet) {
     m.style.bottom = innerHeight - bar.top + gap + 'px';
     m.style.setProperty('--sb', m.style.bottom); /* wjazd spod dolnej krawędzi ekranu (app.css) */
     m.style.maxHeight = bar.top - gap - $('tl').getBoundingClientRect().bottom - gap + 'px';
+    /* szare pozycje na dole (moreItems): panel otwiera się nad kreską przed nimi; widać je po rozciągnięciu uchwytem
+       albo przewinięciu (karta 2026-12-04) */
+    const off = m.querySelector('button.mi:disabled'),
+      cut = off?.previousElementSibling instanceof HTMLHRElement ? off.previousElementSibling : off;
+    if (cut instanceof HTMLElement && cut.offsetTop < m.offsetHeight)
+      m.style.height = Math.max(cut.offsetTop, MENU_MIN) + 'px';
   } else {
     m.style.left = m.style.top = '0px';
     const r = m.getBoundingClientRect();
@@ -126,10 +132,17 @@ function sheetHead(title) {
   /** początek i ostatnie położenie palca (przy `pointercancel` clientY bywa 0) */
   let y0 = -1,
     dy = 0;
+  /** wysokość przy chwycie, najmniejsza (niżej – zamyka się) i największa (do górnych wysp, nie wyżej niż treść) */
+  let h0 = 0,
+    lo = 0,
+    hi = 0;
   h.addEventListener('pointerdown', e => {
     if (e.target instanceof Element && e.target.closest('.msx')) return;
     y0 = e.clientY;
     dy = 0;
+    h0 = m.offsetHeight;
+    lo = Math.min(h0, innerHeight * SHEET_MIN);
+    hi = Math.max(h0, Math.min(parseFloat(m.style.maxHeight) || innerHeight, m.scrollHeight + 2));
     try {
       h.setPointerCapture(e.pointerId);
     } catch {
@@ -137,21 +150,26 @@ function sheetHead(title) {
     }
     m.classList.add('drag');
   });
+  /* wysokość idzie za palcem między `lo` i `hi` (prośba użytkownika 2026-12-04); poniżej `lo` panel zjeżdża w dół */
   h.addEventListener('pointermove', e => {
     if (y0 < 0) return;
-    dy = Math.max(0, e.clientY - y0);
-    m.style.transform = dy ? `translateY(${dy}px)` : '';
+    dy = e.clientY - y0;
+    const want = h0 - dy;
+    m.style.height = Math.max(lo, Math.min(hi, want)) + 'px';
+    m.style.transform = want < lo ? `translateY(${lo - want}px)` : '';
   });
-  /** puszczenie: od 30 px w dół zamyka, krótszy ruch – panel wraca */
+  /** puszczenie: ściągnięty 30 px poniżej najmniejszej wysokości zamyka się, inaczej zostaje na tej wysokości */
   const end = () => {
     if (y0 < 0) return;
     y0 = -1;
     m.classList.remove('drag');
-    if (dy >= 30) closeMenu();
+    if (h0 - dy < lo - 30) closeMenu();
     else m.style.transform = '';
   };
   h.addEventListener('pointerup', end);
   h.addEventListener('pointercancel', end);
+  /* szybko puszczony uchwyt zostawiał rozpęd przewijania – pierwsze stuknięcie w pozycję tylko go zatrzymywało */
+  h.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
   return h;
 }
 /** klawiatura w otwartym menu @param {KeyboardEvent} ev */
@@ -228,17 +246,32 @@ function moreItems() {
     /* nagłówek „Węzeł: …” jest tytułem panelu (`moreTitle`) */
     node = ctxItems(true).filter(
       it => typeof it === 'string' || ('head' in it ? false : 'grid' in it || !onBar.includes(it.id || ''))
-    );
-  return [
-    ...node.filter((it, i) => it !== '-' || (i > 0 && node[i - 1] !== '-' && i < node.length - 1)),
-    { head: 'Mapa' },
-    /* „Układ” rozwija nad sobą rząd czterech kafelków w tym samym panelu (makieta i karta 2026-12-04) */
-    { gid: 'lay', grid: Object.keys(LAY).map(d => mi('lay-' + d, { t: LAY[d][1], on: d === dir })) },
-    { id: 'pb-lay', ic: LAY[dir][0], t: 'Układ', keep: true, f: () => menuGrid('lay') },
-    mi('fit'),
-    pbFoldItem(),
-    mi('side', { t: 'Wygląd mapy' }),
-  ];
+    ),
+    /** @type {MenuEntry[]} */
+    all = [
+      ...node,
+      { head: 'Mapa' },
+      /* „Układ” rozwija nad sobą rząd czterech kafelków w tym samym panelu (makieta i karta 2026-12-04) */
+      { gid: 'lay', grid: Object.keys(LAY).map(d => mi('lay-' + d, { t: LAY[d][1], on: d === dir })) },
+      { id: 'pb-lay', ic: LAY[dir][0], t: 'Układ', keep: true, f: () => menuGrid('lay') },
+      mi('fit'),
+      pbFoldItem(),
+      mi('side', { t: 'Wygląd mapy' }),
+    ],
+    isOff = (/** @type {MenuEntry} */ it) => typeof it === 'object' && !('head' in it) && !('grid' in it) && !!it.off,
+    off = all.filter(isOff);
+  /* niedostępne na dole, za kreską – panel otwiera się nad nimi (karta 2026-12-04) */
+  /** @type {MenuEntry[]} */
+  const tail = off.length ? ['-', ...off] : [];
+  return [...tidyMenu(all.filter(it => !isOff(it))), ...tail];
+}
+/** bez kresek na brzegach i podwójnych, bez kreski przed nagłówkiem i nagłówków bez pozycji
+ * @param {MenuEntry[]} L @returns {MenuEntry[]} */
+function tidyMenu(L) {
+  /** @param {MenuEntry | undefined} it */
+  const gap = it => it === undefined || it === '-' || (typeof it === 'object' && 'head' in it);
+  const out = L.filter((it, i) => (it === '-' ? !gap(L[i + 1]) && i > 0 && L[i - 1] !== '-' : true));
+  return out.filter((it, i) => !(typeof it === 'object' && 'head' in it && gap(out[i + 1])));
 }
 /** @param {number} x @param {number} y */
 function moreMenu(x, y) {
@@ -282,7 +315,15 @@ function menuGrid(gid) {
   if (!g) return;
   const open = g.inert;
   g.inert = !open;
-  g.style.height = open ? /** @type {HTMLElement} */ (g.firstElementChild).offsetHeight + 'px' : '0px';
+  const dh = /** @type {HTMLElement} */ (g.firstElementChild).offsetHeight;
+  g.style.height = open ? dh + 'px' : '0px';
+  /* panel z wysokością ustawioną (szare na dole, rozciągnięty uchwytem) rośnie i maleje razem z kafelkami */
+  if (m.style.height)
+    m.style.height =
+      Math.max(
+        0,
+        Math.min(parseFloat(m.style.maxHeight) || innerHeight, parseFloat(m.style.height) + (open ? dh : -dh))
+      ) + 'px';
   g.nextElementSibling?.classList.toggle('exp', open);
   /* rozwinięte kafelki całe w widoku panelu (dłuższa lista przewija się w nim) */
   if (open) setTimeout(() => g.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 260);

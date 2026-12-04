@@ -416,37 +416,30 @@ test.describe('panel „Wygląd mapy”', () => {
       expect(await page.evaluate(() => $('side').style.height)).toBe(''); // następne otwarcie znów do połowy
     });
 
-    test('nagłówek: w górę – cały ekran, w dół – połowa, dalej w dół – zamknięcie; stuknięcie przełącza', async ({
+    /* prośba użytkownika 2026-12-04: „rozciągało na zadaną odległość, trochę mniejsze od połowy i trochę większe” –
+       zamiast przeskoków połowa / cały ekran (2026-12-03) */
+    test('uchwyt: panel zostaje na wysokości puszczenia (od 30% ekranu do górnych wysp), niżej zamyka', async ({
       page,
     }) => {
+      const side = page.locator('#side');
       await openSide(page);
-      await dragHead(page, -300);
-      await expect(page.locator('#side')).toHaveClass(/full/);
+      await dragHead(page, -60);
+      expect((await sideBox(page)).height).toBeCloseTo(450, -1);
+      await expect(side).not.toHaveClass(/full/);
+      await dragHead(page, 150); // 300 px – mniej niż połowa, więcej niż 30% (234 px)
+      await expect(side).toHaveClass(/open/);
+      expect((await sideBox(page)).height).toBeCloseTo(300, -1);
+      await dragHead(page, -1000); // do górnych wysp
+      await expect(side).toHaveClass(/full/);
       const tl = await page.locator('#tl').boundingBox();
       expect((await sideBox(page)).y).toBeGreaterThanOrEqual(tl.y + tl.height);
-      await dragHead(page, 300);
-      await expect(page.locator('#side')).not.toHaveClass(/full/);
+      await page.locator('#side .hh b').click(); // stuknięcie: cały ekran ↔ połowa
+      await expect(side).not.toHaveClass(/full/);
       expect((await sideBox(page)).height).toBeCloseTo(390, -1);
-      await page.locator('#side .hh b').click();
-      await expect(page.locator('#side')).toHaveClass(/full/);
-      await page.locator('#side .hh b').click();
-      await expect(page.locator('#side')).not.toHaveClass(/full/);
-      await dragHead(page, 250);
-      await expect(page.locator('#side')).not.toHaveClass(/open/);
+      await dragHead(page, 200); // 190 px – poniżej 30% ekranu
+      await expect(side).not.toHaveClass(/open/);
       await openSide(page); // znowu do połowy
-      await expect(page.locator('#side')).not.toHaveClass(/full/);
-    });
-
-    /* uwaga użytkownika z telefonu 2026-12-03: „mniejszy próg pchnięcia” – krótki ruch przeskakuje o jeden stan */
-    test('krótkie pociągnięcie (35 px): połowa → cały ekran → połowa → zamknięcie', async ({ page }) => {
-      await openSide(page);
-      await dragHead(page, -35);
-      await expect(page.locator('#side')).toHaveClass(/full/);
-      await dragHead(page, 35);
-      await expect(page.locator('#side')).toHaveClass(/open/);
-      await expect(page.locator('#side')).not.toHaveClass(/full/);
-      await dragHead(page, 35);
-      await expect(page.locator('#side')).not.toHaveClass(/open/);
+      expect((await sideBox(page)).height).toBeCloseTo(390, -1);
     });
 
     /* „trochę niewygodnie złapać”: nagłówek (obszar chwytania) co najmniej 56 px wysokości, kreska widoczna */

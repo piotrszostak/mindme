@@ -26,6 +26,11 @@ const DEF = {
    bo plik zapisuje różnice od DEF – inna wartość DEF rozsunęłaby stare mapy (decyzja 2026-11-28) */
 /** czas wjazdu i zjazdu paneli „Więcej” i „Wygląd mapy” w ms – to samo co `--sheetT` w app.css (karta 2026-12-04) */
 const SHEET_MS = 250;
+/** najmniejsza wysokość „Wyglądu mapy” i rozciągniętego „Więcej” (część ekranu); puszczone niżej – zamykają się
+ * (prośba użytkownika 2026-12-04: wysokość tam, gdzie puszczono, „trochę mniejsze od połowy”) */
+const SHEET_MIN = 0.3;
+/** najmniejsza wysokość „Więcej” przy otwarciu nad szarymi pozycjami (nagłówek + 1–2 pozycje), px */
+const MENU_MIN = 100;
 /** @type {MapStyle} */
 const NEWDEF = { ...JSON.parse(JSON.stringify(DEF)), gapX: 100, gapY: 20, gapTree: 100 };
 /** @type {MapStyle} styl bieżącej mapy */

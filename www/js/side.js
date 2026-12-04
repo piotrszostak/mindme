@@ -342,18 +342,20 @@ function sideDrag() {
   hh.onclick = ev => {
     if (!sheet() || moved || asEl(ev.target)?.closest('button')) return;
     sideHeightTime(s.offsetHeight, !s.classList.contains('full'));
+    s.style.height = ''; /* z wysokości ustawionej palcem – też do połowy / całego ekranu */
     s.classList.toggle('full');
     ensureVisible();
     apply();
   };
+  /* bez rozpędu przewijania po szybko puszczonym uchwycie – inaczej następne stuknięcie tylko go zatrzymuje */
+  hh.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
   hh.onpointerdown = ev => {
     moved = false;
     if (!sheet() || asEl(ev.target)?.closest('button')) return;
     /* cały ekran: od dolnej krawędzi panelu do górnych wysp z odstępem; połowa: 50% okna (`height: 50%` przy `fixed`) */
     const y0 = ev.clientY,
       h0 = s.offsetHeight,
-      max = sideFullH(),
-      half = innerHeight * 0.5;
+      max = sideFullH();
     hh.setPointerCapture(ev.pointerId);
     s.classList.add('drag');
     let y = y0;
@@ -370,11 +372,9 @@ function sideDrag() {
       if (e.type === 'pointerup') y = e.clientY;
       const dy = y - y0,
         h = h0 - dy,
-        full = s.classList.contains('full'),
-        /* krótki ruch (od 30 px) przeskakuje o jeden stan (uwaga użytkownika 2026-12-03: „mniejszy próg pchnięcia”):
-           połowa ↑ cały ekran, cały ekran ↓ połowa, połowa ↓ zamknięcie; z całego ekranu daleko w dół – też zamknięcie */
-        STEP = 30,
-        close = moved && (full ? h < half * 0.6 : dy > STEP);
+        /* wysokość tam, gdzie puszczono (prośba użytkownika 2026-12-04; wcześniej przeskoki połowa / cały ekran);
+           poniżej `SHEET_MIN` ekranu – zamknięcie */
+        close = moved && h < innerHeight * SHEET_MIN;
       /* zamknięcie: zjeżdża z wysokością, do której go ściągnięto; wysokość z CSS wraca po animacji */
       if (close) {
         toggleSide();
@@ -384,10 +384,9 @@ function sideDrag() {
         ); /* po zjeździe (`--sheetT`, app.css) */
       }
       if (!moved) return void (s.style.height = ''); /* stuknięcie – obsłuży `click` */
-      /* z wysokości, do której go pociągnięto, do docelowej – z prędkością wysuwania */
-      const toFull = dy < -STEP || (full && dy <= STEP);
-      sideHeightTime(s.offsetHeight, toFull);
-      s.style.height = '';
+      /* do górnych wysp – „cały ekran” (wysokość z CSS, też po obróceniu telefonu); inaczej zostaje wysokość palca */
+      const toFull = h >= max - 2;
+      s.style.height = toFull ? '' : Math.max(80, Math.min(max, h)) + 'px';
       s.classList.toggle('full', toFull);
       ensureVisible();
       apply();
