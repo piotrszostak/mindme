@@ -97,7 +97,7 @@ function closeMenu(instant) {
   menuBy = null;
   menuOpen = false;
   const m = $('menu');
-  /* panel „Więcej” zjeżdża w dół jak „Wygląd mapy” (0,5 s, także z miejsca, do którego go ściągnięto) i znika
+  /* panel „Więcej” zjeżdża w dół jak „Wygląd mapy” (`SHEET_MS`, także z miejsca, do którego go ściągnięto) i znika
      po zjeździe; `instant` – zaraz otworzy się następne menu (openMenu) */
   if (!instant && m.classList.contains('sheet') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     m.classList.remove('drag');
@@ -109,7 +109,7 @@ function closeMenu(instant) {
       m.style.display = 'none';
       m.classList.remove('sheet', 'out');
       m.style.pointerEvents = '';
-    }, 500);
+    }, SHEET_MS);
   }
   m.style.display = 'none';
   m.classList.remove('sheet', 'drag', 'out');

@@ -98,6 +98,7 @@ button:disabled {
 /* górny pasek (3.2, wariant C): wyspy nad mapą – z lewej menu i historia, z prawej widoki i „Aa” */
 :root {
   --topH: calc(var(--barGap) + var(--barH)); /* dolna krawędź wysp – stąd zaczynają się panele i tekst .md */
+  --sheetT: 0.25s; /* wjazd i zjazd „Więcej” i „Wygląd mapy” (karta 2026-12-04, było 0,5 s); w JS `SHEET_MS` */
   /* wyspa – wspólny wygląd górnego i dolnego paska (2026-12-02) */
   --islBg: var(--card);
   --islBd: 1px solid var(--line);
@@ -742,16 +743,16 @@ svg {
 #menu [data-act='pb-lay'].exp::after {
   transform: translateY(-2px) rotate(135deg);
 }
-/* wjazd od dołu i zjazd przy zamknięciu jak „Wygląd mapy” (0,5 s, ease; spod dolnej krawędzi ekranu – `--sb` to
-   odstęp panelu od dołu); krótko ściągnięty uchwytem wraca szybciej */
+/* wjazd od dołu i zjazd przy zamknięciu jak „Wygląd mapy” (`--sheetT`, ease; spod dolnej krawędzi ekranu – `--sb`
+   to odstęp panelu od dołu); krótko ściągnięty uchwytem wraca szybciej */
 @media (prefers-reduced-motion: no-preference) {
   #menu.sheet {
-    animation: sheetIn 0.5s ease;
+    animation: sheetIn var(--sheetT) ease;
     transition: transform 0.2s ease;
   }
   #menu.sheet.out {
     transform: translateY(calc(100% + var(--sb, 0px) + 24px));
-    transition: transform 0.5s ease;
+    transition: transform var(--sheetT) ease;
   }
   #menu.sheet.drag {
     transition: none;
@@ -1471,19 +1472,19 @@ svg.dnd {
   #side.full {
     height: calc(100% - env(safe-area-inset-top, 0px) - var(--topH) - var(--barGap) - var(--sideB));
   }
-  /* wysuwa się i zjeżdża przy zamknięciu: widoczność gaśnie dopiero po animacji; 0,5 s (wybór użytkownika
-     2026-12-03 – 0,22 s było „trochę za szybko”) */
+  /* wysuwa się i zjeżdża przy zamknięciu: widoczność gaśnie dopiero po animacji; `--sheetT` (2026-12-03: 0,22 s
+     „trochę za szybko” → 0,5 s; karta 2026-12-04: 0,25 s) */
   @media (prefers-reduced-motion: no-preference) {
     /* połowa ↔ cały ekran: wysokość z tą samą prędkością co wysuwanie, czas liczy `sideHeightTime` (side.js) */
     #side {
       transition:
-        transform 0.5s ease,
+        transform var(--sheetT) ease,
         height var(--sideHt, 0s) ease,
-        visibility 0s linear 0.5s;
+        visibility 0s linear var(--sheetT);
     }
     #side.open {
       transition:
-        transform 0.5s ease,
+        transform var(--sheetT) ease,
         height var(--sideHt, 0s) ease;
     }
   }

@@ -323,7 +323,7 @@ function sideFullH() {
   return s.getBoundingClientRect().bottom - $('tl').getBoundingClientRect().bottom - gap;
 }
 /** czas zmiany wysokości z `from` do stanu `full` – ta sama prędkość co wysuwanie od dołu (połowa ekranu + odstęp
- * + 24 px w 0,5 s, app.css); uwaga użytkownika 2026-12-03: „tak samo szybko od dołu do połowy jak od połowy do góry”
+ * + 24 px w `SHEET_MS`, app.css); uwaga użytkownika 2026-12-03: „tak samo szybko od dołu do połowy jak od połowy do góry”
  * @param {number} from @param {boolean} full */
 function sideHeightTime(from, full) {
   const s = $('side'),
@@ -331,7 +331,7 @@ function sideHeightTime(from, full) {
     gap = innerHeight - (s.offsetTop + s.offsetHeight),
     half = innerHeight * 0.5,
     to = full ? sideFullH() : half;
-  s.style.setProperty('--sideHt', ((0.5 * Math.abs(to - from)) / (half + gap + 24)).toFixed(3) + 's');
+  s.style.setProperty('--sideHt', (((SHEET_MS / 1000) * Math.abs(to - from)) / (half + gap + 24)).toFixed(3) + 's');
 }
 function sideDrag() {
   const s = $('side'),
@@ -380,8 +380,8 @@ function sideDrag() {
         toggleSide();
         return void setTimeout(
           () => s.classList.contains('open') || (s.style.height = ''),
-          560
-        ); /* po zjeździe (0,5 s, app.css) */
+          SHEET_MS + 60
+        ); /* po zjeździe (`--sheetT`, app.css) */
       }
       if (!moved) return void (s.style.height = ''); /* stuknięcie – obsłuży `click` */
       /* z wysokości, do której go pociągnięto, do docelowej – z prędkością wysuwania */

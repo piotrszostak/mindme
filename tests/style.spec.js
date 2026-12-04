@@ -307,6 +307,17 @@ test.describe('panel „Wygląd mapy”', () => {
 
     /* uwaga użytkownika 2026-12-03: „ma się wsuwać / wysuwać tak samo szybko od dołu do połowy jak od połowy do góry” –
        połowa ↔ cały ekran z tą samą prędkością (px/s) co wysuwanie od dołu (wcześniej skok bez animacji) */
+    test('wjazd i zjazd „Wyglądu mapy” i „Więcej” trwa 0,25 s (karta 2026-12-04)', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.evaluate(() => toggleSide());
+      expect(await page.evaluate(() => getComputedStyle($('side')).transitionDuration)).toMatch(/^0\.25s/);
+      expect(await page.evaluate(() => SHEET_MS)).toBe(250);
+      await page.evaluate(() => toggleSide());
+      await page.locator('#pbar [data-pb="menu"]').click();
+      await expect(page.locator('#menu')).toHaveClass(/sheet/);
+      expect(await page.evaluate(() => getComputedStyle($('menu')).animationDuration)).toBe('0.25s');
+    });
+
     test('połowa ↔ cały ekran: animacja z prędkością wysuwania (nie skok)', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.evaluate(() => toggleSide());
@@ -314,8 +325,8 @@ test.describe('panel „Wygląd mapy”', () => {
       const bot = await sideB(page);
       await expect.poll(top).toBeCloseTo(bot - 390, -1);
       const half = await top();
-      /* prędkość wysuwania: droga od dołu (połowa + odstęp od dołu ekranu + 24 px) w 0,5 s */
-      const v = (390 + (780 - bot) + 24) / 500;
+      /* prędkość wysuwania: droga od dołu (połowa + odstęp od dołu ekranu + 24 px) w 0,25 s (karta 2026-12-04) */
+      const v = (390 + (780 - bot) + 24) / 250;
       const run = async () => {
         const from = await top();
         await page.locator('#side .hh b').click();

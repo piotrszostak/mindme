@@ -24,6 +24,8 @@ const DEF = {
 };
 /* wygląd nowej mapy, gdy nie ustawiono własnego (`mm.def`, zob. newLook w side.js); DEF zostaje bez zmian,
    bo plik zapisuje różnice od DEF – inna wartość DEF rozsunęłaby stare mapy (decyzja 2026-11-28) */
+/** czas wjazdu i zjazdu paneli „Więcej” i „Wygląd mapy” w ms – to samo co `--sheetT` w app.css (karta 2026-12-04) */
+const SHEET_MS = 250;
 /** @type {MapStyle} */
 const NEWDEF = { ...JSON.parse(JSON.stringify(DEF)), gapX: 100, gapY: 20, gapTree: 100 };
 /** @type {MapStyle} styl bieżącej mapy */
