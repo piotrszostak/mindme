@@ -401,6 +401,49 @@ test('„Wygląd mapy”: nad dolnym paskiem jak „Więcej”, ✕ zamyka, „W
   await expect(s).not.toHaveClass(/open/);
 });
 
+/* 2026-12-05 (znane problemy, punkt 6; karta): stuknięcie w tło nad panelem zamyka go jak „Więcej” i niczego nie odznacza;
+   stuknięcie węzła zaznacza, panel zostaje */
+test('„Wygląd mapy”: stuknięcie w tło zamyka panel, zaznaczenie zostaje; węzeł – panel zostaje', async ({ page }) => {
+  await page.evaluate(() => go(vis().find(n => n.text === 'Dwa').id));
+  await page.evaluate(() => toggleSide());
+  const s = page.locator('#side');
+  await expect(s).toHaveClass(/open/);
+  await expect.poll(() => s.evaluate(e => getComputedStyle(e).transform)).toBe('none');
+  await press(page, page.locator('#g .n', { hasText: 'Jeden' }).first());
+  await expect(s).toHaveClass(/open/);
+  expect(await page.evaluate(() => find(sel).n.text)).toBe('Jeden');
+  const r = await s.boundingBox(),
+    sv = await page.locator('#sv').boundingBox();
+  /* puste miejsce mapy nad panelem: pierwszy punkt od lewej, pod którym nie ma węzła */
+  const pt = await page.evaluate(
+    ([x0, y]) => {
+      for (let x = x0 + 8; x < x0 + 300; x += 8)
+        if (document.elementFromPoint(x, y)?.closest('#sv') && !document.elementFromPoint(x, y)?.closest('.n'))
+          return [x, y];
+      return null;
+    },
+    [sv.x, r.y - 12]
+  );
+  expect(pt).not.toBeNull();
+  await pressAt(page, ...pt);
+  await expect(s).not.toHaveClass(/open/);
+  expect(await page.evaluate(() => find(sel).n.text)).toBe('Jeden');
+});
+
+test('dymek „Usunięto” nad otwartym panelem „Wygląd mapy”, nie na nim', async ({ page }) => {
+  await page.evaluate(() => go(vis().find(n => n.text === 'Dwa').id));
+  await page.evaluate(() => toggleSide());
+  const s = page.locator('#side');
+  await expect.poll(() => s.evaluate(e => getComputedStyle(e).transform)).toBe('none');
+  await page.evaluate(() => del());
+  const t = page.locator('#toast');
+  await expect(t).toHaveClass(/on/);
+  await expect(s).toHaveClass(/open/);
+  await expect
+    .poll(async () => (await t.boundingBox()).y + (await t.boundingBox()).height)
+    .toBeLessThanOrEqual((await s.boundingBox()).y);
+});
+
 test('przytrzymanie węzła otwiera ten sam panel co „Więcej”', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'prawdziwy dotyk (CDP) tylko w Chromium');
   const cdp = await page.context().newCDPSession(page);
