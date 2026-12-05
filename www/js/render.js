@@ -404,6 +404,8 @@ function bottomIn(r) {
   const gap = parseFloat(getComputedStyle(b).getPropertyValue('--barGap')) || 0;
   return Math.max(0, Math.min(r.height / 2, r.bottom - b.getBoundingClientRect().top + gap));
 }
+/** odstęp węzła od bocznego brzegu widoku: na telefonie obok węzła jest „+” (do 44 px) – margines z miejscem na niego */
+const sideM = () => (sheet() ? 56 : 30);
 function ensureVisible() {
   const f = S();
   if (!f) return;
@@ -415,8 +417,7 @@ function ensureVisible() {
     sx = n.x * k + tx,
     sy = n.y * k + ty,
     w = n.w * k,
-    /* na telefonie obok węzła jest „+” (do 44 px) – margines z miejscem na niego */
-    M = sheet() ? 56 : 30;
+    M = sideM();
   /* najmniejsze przesunięcie zamiast środka ekranu: środek wyrzucał resztę mapy za brzeg wąskiego ekranu
      (persony 2026-12-03); węzeł szerszy niż widok – od lewej */
   if (w > W - 2 * M) tx = M - n.x * k;
@@ -448,8 +449,9 @@ function fitView(min = 0.2, max = 1.5) {
     T = topIn(r),
     W = r.width - rightIn(),
     H = r.height - bottomIn(r),
-    P = 30;
-  k = Math.max(min, Math.min(max, (W - 2 * P) / (b.x1 - b.x0), (H - T - 2 * P) / (b.y1 - b.y0)));
+    P = 30,
+    PX = sideM(); /* „+” przy skrajnym węźle nie wystaje za ekran (persony 2026-12-03) */
+  k = Math.max(min, Math.min(max, (W - 2 * PX) / (b.x1 - b.x0), (H - T - 2 * P) / (b.y1 - b.y0)));
   tx = W / 2 - ((b.x0 + b.x1) / 2) * k;
   ty = (T + H) / 2 - ((b.y0 + b.y1) / 2) * k;
   let f = S();
