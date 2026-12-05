@@ -108,6 +108,7 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Udawane `mousedown` po stuknięciu zabiera fokus polu otwartemu w `pointerup` (dwukrotne stuknięcie → edycja) → `pointer.js` blokuje je przez 600 ms po dotyku; test dwukrotnego stuknięcia w `telefon.spec.js` (`page.touchscreen.tap`) to pilnuje.
 - Test, który otwiera okienko `ask` przez `void page.evaluate(…)` i kończy się przy otwartym okienku, pada z „page.evaluate: Test ended” mimo zielonych asercji → na końcu zamknij okienko przyciskiem.
 - Nowy plik w `.githooks/` agent zapisze, ale `chmod +x` sandbox odrzuca („Read-only file system”) – git po cichu pominie hak; bit w gicie `git update-index --chmod=+x`, na dysku `chmod +x` robi użytkownik.
+- Test przeciągania myszą: po podniesieniu węzła sąsiedzi się przesuwają, a tor przez brzeg celu (górny / dolny pasek = brat) otwiera miejsce pod kursorem i cel ucieka → cel mierz po starcie przeciągania (`box` po pierwszym ruchu) i jedź prosto w punkt (bez `steps`).
 - Przeglądarka testowa (headless) chowa paski przewijania – zrzut ich nie pokaże; wygląd paska sprawdza użytkownik na telefonie, układ (co się przewija) – test.
 
 # Granice pracy
