@@ -376,6 +376,29 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await expect(toast).toBeHidden();
   });
 
+  /* „Cofnij” w dymku cofało ostatnią zmianę, nie usunięcie (persony 2026-12-03, znane problemy 1):
+     dymek z „Cofnij” znika, gdy historia cofania się zmieni (nowa zmiana, cofnięcie) */
+  test('dymek „Usunięto” znika po następnej zmianie i po cofnięciu', async ({ page }) => {
+    const toast = page.locator('#toast');
+    await select(page, 'Dwa');
+    await pbBtn(page, 'del').click();
+    await expect(toast.getByRole('button', { name: 'Cofnij' })).toBeVisible();
+    await page.evaluate(() => {
+      snap();
+      vis().find(n => n.text === 'Trzy').text = 'Inny';
+      changed();
+    });
+    await expect(toast).toBeHidden();
+    expect(await texts(page)).toContain('- Inny');
+    // cofnięcie paskiem: dymek znika, inaczej jego „Cofnij” cofnęłoby o krok za dużo
+    await select(page, 'Inny');
+    await pbBtn(page, 'del').click();
+    await expect(toast.getByRole('button', { name: 'Cofnij' })).toBeVisible();
+    await page.evaluate(() => undo());
+    await expect(toast).toBeHidden();
+    expect(await texts(page)).toContain('- Inny');
+  });
+
   test('6 przycisków mieści się na 360 px', async ({ page }) => {
     const bar = await pb(page).boundingBox();
     for (const b of await page.locator('#pbar button').all()) {

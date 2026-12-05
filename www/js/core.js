@@ -280,6 +280,8 @@ let mode = 'NORMAL';
 let undoS = [];
 /** @type {string[]} */
 let redoS = [];
+/** licznik zmian historii cofania (snap / undo / redo) – dymek z „Cofnij” znika, gdy się zmieni */
+let histN = 0;
 /** @type {MapNode | null} skopiowana / wycięta gałąź */
 let yank = null;
 /** tekst, który aplikacja ostatnio zapisała do schowka systemowego (Ctrl+V z nim = wklej `yank`) */
@@ -375,6 +377,7 @@ function snap() {
   undoS.push(snapStr());
   if (undoS.length > 300) undoS.shift();
   redoS = [];
+  histN++;
 }
 /** @param {string} s */
 function restore(s) {
@@ -396,6 +399,7 @@ function undo() {
   const s = undoS.pop();
   if (s === undefined) return info('nic do cofnięcia');
   redoS.push(snapStr());
+  histN++;
   restore(s);
   changed();
 }
@@ -404,6 +408,7 @@ function redo() {
   const s = redoS.pop();
   if (s === undefined) return info('nic do ponowienia');
   undoS.push(snapStr());
+  histN++;
   restore(s);
   changed();
 }
