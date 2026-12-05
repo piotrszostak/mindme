@@ -413,9 +413,18 @@ function ensureVisible() {
     W = r.width - rightIn(),
     H = r.height - bottomIn(r),
     sx = n.x * k + tx,
-    sy = n.y * k + ty;
-  if (sx < 30 || sx + n.w * k > W - 30) tx = W / 2 - (n.x + n.w / 2) * k;
-  if (sy < T + 30 || sy > H - 30 || ty === 0) ty = (T + H) / 2 - n.y * k;
+    sy = n.y * k + ty,
+    w = n.w * k,
+    /* na telefonie obok węzła jest „+” (do 44 px) – margines z miejscem na niego */
+    M = sheet() ? 56 : 30;
+  /* najmniejsze przesunięcie zamiast środka ekranu: środek wyrzucał resztę mapy za brzeg wąskiego ekranu
+     (persony 2026-12-03); węzeł szerszy niż widok – od lewej */
+  if (w > W - 2 * M) tx = M - n.x * k;
+  else if (sx < M) tx += M - sx;
+  else if (sx + w > W - M) tx -= sx + w - (W - M);
+  if (ty === 0) ty = (T + H) / 2 - n.y * k;
+  else if (sy < T + 30) ty += T + 30 - sy;
+  else if (sy > H - 30) ty -= sy - (H - 30);
 }
 function bounds(v = vis()) {
   return v.reduce(
