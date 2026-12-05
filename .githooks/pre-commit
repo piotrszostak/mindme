@@ -19,7 +19,7 @@ fi
 specs=$(node scripts/obszary.js $staged)
 log=$(mktemp)
 run() {
-  npm run check && npx prettier --check www types tests playwright.config.js || return 1
+  npm run check && npm run format:check || return 1
   case "$specs" in
     '') echo 'Bramka: zmiany bez testów w przeglądarce.' ;;
     WSZYSTKIE) npx playwright test ;;
