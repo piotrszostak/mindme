@@ -106,6 +106,8 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Zmiana wysokości / układu przy `pointerup` przesuwa element pod palec, a kliknięcie dosyłane po stuknięciu trafia już w niego (suwak zmieniał się sam) → przełączanie po stuknięciu w `click`, nie w `pointerup`.
 - Szybko puszczony uchwyt zostawia rozpęd przewijania – następne stuknięcie tylko go zatrzymuje, `click` nie przychodzi → każdy nowy uchwyt do przeciągania: `touchmove` z `preventDefault()` (`passive: false`), jak `.msh` i `#side .hh`.
 - Udawane `mousedown` po stuknięciu zabiera fokus polu otwartemu w `pointerup` (dwukrotne stuknięcie → edycja) → `pointer.js` blokuje je przez 600 ms po dotyku; test dwukrotnego stuknięcia w `telefon.spec.js` (`page.touchscreen.tap`) to pilnuje.
+- Test, który otwiera okienko `ask` przez `void page.evaluate(…)` i kończy się przy otwartym okienku, pada z „page.evaluate: Test ended” mimo zielonych asercji → na końcu zamknij okienko przyciskiem.
+- Nowy plik w `.githooks/` agent zapisze, ale `chmod +x` sandbox odrzuca („Read-only file system”) – git po cichu pominie hak; bit w gicie `git update-index --chmod=+x`, na dysku `chmod +x` robi użytkownik.
 - Przeglądarka testowa (headless) chowa paski przewijania – zrzut ich nie pokaże; wygląd paska sprawdza użytkownik na telefonie, układ (co się przewija) – test.
 
 # Granice pracy
