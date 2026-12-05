@@ -187,6 +187,22 @@ test.describe('zaznaczony węzeł przy brzegu: najmniejsze przesunięcie widoku'
     expect(r.right).toBeCloseTo(r.W - 120, 0);
   });
 
+  /* po „Dopasuj całą mapę” „+” przy skrajnym węźle wystawał za ekran (persony 2026-12-03, znane problemy 4) */
+  test('„Dopasuj całą mapę”: „+” przy skrajnym węźle cały na ekranie', async ({ page }) => {
+    await loadMap(page, '# Korzeń\n\n- Gałąź pierwsza\n  - Liść daleko po prawej stronie\n- Druga\n');
+    await page.evaluate(() => {
+      go(vis().find(n => n.text.startsWith('Liść')).id);
+      fitView();
+    });
+    const vw = page.viewportSize().width;
+    await expect
+      .poll(async () => {
+        const b = await page.locator('#plus').boundingBox();
+        return b && b.x >= 0 && b.x + b.width <= vw;
+      })
+      .toBe(true);
+  });
+
   test('węzeł przy lewym brzegu: przesunięcie tylko do marginesu', async ({ page }) => {
     await loadMap(page, '# Korzeń\n\n- Gałąź\n  - Liść\n');
     const r = await page.evaluate(() => {
