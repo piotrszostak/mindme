@@ -6,7 +6,7 @@ Bieżąca praca – notatka z `/przekazanie` (lokalna, poza gitem) wczytuje się
 
 ## Polecenia
 
-- `npm run serve` – podgląd (http://localhost:3000); w aplikacji desktopowej panel podglądu, serwer `mindme` z `.claude/launch.json`
+- `npm run serve` – podgląd (http://localhost:3000, port ze zmiennej `PORT`); w aplikacji desktopowej panel podglądu, serwer `mindme` z `.claude/launch.json` – każda rozmowa dostaje własny wolny port (`autoPort`), więc adres bierz z `preview_start`, nie zakładaj :3000
 - `npx playwright test tests/menu.spec.js` – jeden obszar w trakcie pracy; `-g "nazwa"` – jeden test
 - `npm run check` – TypeScript (JSDoc, tryb strict) – szybki, uruchamiaj po każdej zmianie
 - `npm run format` – Oxfmt (zamiast Prettiera od 2026-12-05, wersja przypięta – aktualizacja tylko świadomie, z przejrzeniem różnic; uruchamiasz na końcu kroku, przed commitem); `npm run format:check` – samo sprawdzenie; bramka `.githooks/pre-commit` – typy + format + testy tylko obszaru zmienionych plików (wybór: `scripts/obszary.js`, mapa plik → testy; nowy plik w `www/js/` dopisz tam); `npm run verify` – typy + format + wszystkie testy + pomiar wydajności, tylko przy kamieniu milowym (tag `v*`; `.githooks/pre-push` uruchamia je sam przed wysłaniem tagu). To zastępuje globalne „całość przed commitem” (decyzja 2026-12-05)
@@ -82,9 +82,8 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Formatowanie nie dzieje się samo → przed commitem `npx oxfmt` na zmienionych plikach z `www/`, `tests/`, `types/`, `scripts/` (dokumentacji nie – zob. niżej), inaczej bramka zatrzyma commit.
 - Serwer podglądu (`npm run serve`) przekierowuje `…/x.html` na `…/x` i `…/index.html` na katalog bez ukośnika – gubi przy tym `?parametry`, a ścieżki względne trafiają piętro wyżej → w prototypach pełna ścieżka i adres bez `.html`.
 - Serwer podglądu uruchomiony przez agenta działa w sandboxie – telefon go nie widzi („unable to connect”, choć ufw wyłączone) → sprawdzanie na telefonie przez serwer w terminalu użytkownika: `npx serve www -l tcp://0.0.0.0:3001`, adres `http://10.0.0.222:3001`.
-- Serwer podglądu z poprzedniej sesji może dalej działać na :3000: `preview_start` z `name` się wtedy nie uruchomi – użyj `preview_start` z `url`; dziennik (`preview_logs`) ma tylko serwer uruchomiony w tej sesji. Gdy ten serwer padnie (port dalej „zajęty przez inną rozmowę”), zrzuty telefonu rób chwilowym `tests/_shots.spec.js` (`page.screenshot` do scratchpada, `PW_PORT=31xx`, `--project=chromium`) i usuń plik po przebiegu.
 - Przy zmianie wyglądu („dopasuj styl do aplikacji”) elementy już ustalone w `docs/decyzje.md` (np. pełny akcent wybranej pozycji palety) zostają – zmieniasz je tylko kartą; raz zmienione po cichu musiały wracać.
-- Panel podglądu na :3000 pokazuje stary CSS / JS z pamięci Service Workera (np. odstępy sprzed zmiany) → przed oglądaniem zmiany wyrejestruj SW i wyczyść `caches` (`javascript_tool`), potem przeładuj.
+- Panel podglądu pokazuje stary CSS / JS z pamięci Service Workera (np. odstępy sprzed zmiany) → przed oglądaniem zmiany wyrejestruj SW i wyczyść `caches` (`javascript_tool`), potem przeładuj.
 - Podgląd bez `reducedMotion`: tuż po `load()` węzły jeszcze jadą – symulowany dotyk trafia w zły węzeł; odczekaj ok. 1 s.
 - Na telefonie start oddala mapę (`openView`, zoom 75–100%), a `load()` w teście zostawia ten zoom → test liczący piksele pod 100% (np. ruch z „+”) ustawia najpierw `k = 1`.
 - `#menu` jako panel od dołu znika dopiero po zjeździe (0,5 s) → kod, który zaraz otwiera następne menu, woła `closeMenu(true)` (robi to `openMenu`); w testach z animacją `toBeHidden()`, nie natychmiastowe sprawdzenie.
@@ -95,7 +94,7 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Komenda w tle: postęp czytasz z jej pliku wyjścia, więc bez `| grep` / `| tail` na końcu (potok oddaje tekst dopiero po zakończeniu) – skrypt sam wypisuje krótkie linie postępu; `ps` nic nie powie, bo w sandboxie nie widzi procesów innych komend.
 - `git commit -F` / `--template` blokuje blokada gita → dłuższy opis przez kilka `-m`.
 - `innerHTML` zapisuje elementy SVG jako `<rect …></rect>`, nie `<rect …/>` → wzorce wycinające coś z eksportu (`exportSvg`) muszą łapać obie formy.
-- Pomocnicy w osobnych kopiach repozytorium (worktree) startują z `origin/main`, nie z lokalnego `main` → najpierw `git merge --ff-only main`; testy z `PW_PORT=31xx` (inaczej trafią na serwer podglądu na :3000 z innym kodem); bez commitów – zmiany łączy i przepuszcza przez bramkę po kolei sesja główna.
+- Pomocnicy w osobnych kopiach repozytorium (worktree) startują z `origin/main`, nie z lokalnego `main` → najpierw `git merge --ff-only main`; testy z `PW_PORT=31xx` (inaczej trafią na serwer na :3000 z innym kodem); bez commitów – zmiany łączy i przepuszcza przez bramkę po kolei sesja główna.
 - Subagenci równolegle w tym samym katalogu: każdy dostaje swoje pliki (w `app.css` tylko swoje reguły), własny `PW_PORT=31xx` i zakaz commitów; ich testy potrafią paść na cudzej, niedokończonej pracy (np. `ReferenceError` funkcji z drugiego pliku) – powtórz po zakończeniu wszystkich; commituje sesja główna po przejrzeniu całości.
 - `#top` ma `pointer-events: none` (mapa między wyspami dostaje dotyk) → element poza wyspą (np. nazwa pliku `#fn`) potrzebuje `pointer-events: auto`, inaczej stuknięcie trafia w mapę.
 - Panel podglądu bywa wąski (ok. 520 px) – bez emulacji pokazuje już układ telefonu (≤ 600 px); wygląd komputera sprawdzają testy, nie zrzut z wąskiego panelu.
