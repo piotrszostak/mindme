@@ -309,7 +309,7 @@ function cmdFind(c) {
     full = [a, ...r].join(' ');
   if (a === 'test')
     return { id: '', t: 'Test zapisu', f: () => info(selfTest() ? 'round-trip OK' : 'round-trip BŁĄD') };
-  if (a === 'new' && arg) return { id: 'new', t: `Nowa mapa „${arg}”`, f: () => newMap(arg) };
+  if (a === 'new' && arg) return { id: 'new', t: `Nowa mapa „${arg}”`, f: () => newMapAsk(arg) };
   if (a === 'theme' && (arg === 'dark' || arg === 'light'))
     return { id: 'theme', t: arg === 'dark' ? 'Tryb ciemny' : 'Tryb jasny', f: () => toggleTheme(arg) };
   /** @param {(n: string) => boolean} ok */

@@ -116,7 +116,7 @@ async function diskAsk(c) {
   if (askRes) return; /* inne pytanie otwarte – zapytamy przy Ctrl+S */
   const k = await ask(DISK_Q, ['Zapisz jako nowy plik', 'Wczytaj z dysku', 'Nadpisz plik']);
   if (k < 0 || !fh) return;
-  if (k === 0) return saveNew();
+  if (k === 0) return void (await saveNew());
   const f = await fh.getFile();
   lastMod = f.lastModified;
   fhConflict = false;
@@ -155,7 +155,8 @@ async function save() {
   }
   return fh ? autosave() : saveNew();
 }
-/** zapis do nowego pliku: okno zapisu (Chrome/Edge), a bez niego pobranie `mapa.md` @returns {Promise<void>} */
+/** zapis do nowego pliku: okno zapisu (Chrome/Edge), a bez niego pobranie `mapa.md`
+ * @returns {Promise<boolean>} false – wybór pliku przerwany */
 async function saveNew() {
   if (window.showSaveFilePicker) {
     try {
@@ -166,16 +167,21 @@ async function saveNew() {
       fhName = '';
       fhSkip = 0;
       fhConflict = false;
+      /* plik wybrany do zapisu to nie „zmiana na dysku” – bez tego świeżo utworzony (pusty, nowszy od `lastMod`)
+         wywoływał pytanie o plik zmieniony na dysku (2026-12-05) */
+      lastMod = (await fh.getFile()).lastModified;
       bvtSync(); /* nazwa nowego pliku na przełączniku widoku (telefon) */
-      return autosave();
+      await autosave();
+      return true;
     } catch (e) {
-      if (isAbort(e)) return;
+      if (isAbort(e)) return false;
     }
   }
   fhName ||= 'mapa.md'; /* pobranie pod nazwą otwartego pliku */
   dl(new Blob([serialize(root)], { type: 'text/markdown' }), fhName);
   saveMsg('local', '✓ pobrano ' + fhName);
   bvtSync();
+  return true;
 }
 /** forma słowa „linia” po liczbie @param {number} n @param {'linia' | 'linię'} one forma dla 1 */
 const lin = (n, one) => pl(n, one, 'linie', 'linii');
@@ -290,6 +296,39 @@ function newMap(t) {
   fhConflict = false;
   useNewLook(); /* wygląd nowych map, nie otwartej (decyzja 2026-11-28) */
   changed();
+  centerSel(); /* na środku widoku, nie w rogu (persony 2026-12-03) */
+}
+/** mapa, której utrata nic nie kosztuje: startowa (bez zmian) albo sam korzeń bez dzieci */
+function mapTrivial() {
+  const plain = (/** @type {string} */ s) =>
+    s
+      .replace(/<!--.*?-->/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const m = root.children;
+  if (m.length === 1 && !m[0].children.length) return true;
+  const cur = plain(serialize(root));
+  return cur === plain(START_TOUCH) || cur === plain(START_DESK);
+}
+/** „Nowa mapa” z menu i palety (decyzja 2026-12-05): pyta tylko, gdy bieżąca mapa zginęłaby –
+ * nie ma jej w pliku (i nie jest startowa ani pusta) albo zmian nie udało się zapisać do pliku
+ * @param {string} t tytuł (pusty – „Nowa mapa”) */
+async function newMapAsk(t) {
+  if (editing) endEdit();
+  if (fh && dirty) await autosave(); /* zmiany czekające na autozapis idą do pliku od razu */
+  const q = fh
+    ? dirty && `Mapa ma niezapisane zmiany w pliku „${fh.name}”.`
+    : !mapTrivial() && 'Bieżąca mapa nie jest zapisana w pliku. Nowa mapa ją zastąpi.';
+  if (q) {
+    const c = await ask(q, ['Zapisz jako plik…', 'Zastąp', 'Anuluj']);
+    if (c === 0) {
+      if (fh) {
+        await save();
+        if (dirty) return;
+      } else if (!(await saveNew())) return;
+    } else if (c !== 1) return;
+  }
+  newMap(t);
 }
 /** otwarty plik: linie spoza mapy wstrzymują zapis do niego (zob. save) @param {string} txt */
 function loadFile(txt) {

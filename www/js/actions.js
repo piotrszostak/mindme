@@ -246,7 +246,7 @@ const ACT = [
   /* plik */
   { id: 'open', ic: 'open', t: 'Otwórz plik…', k: ['Ctrl+O'], c: 'e', ca: ['o'], f: () => openFile() },
   { id: 'save', ic: 'save', t: 'Zapisz', k: ['Ctrl+S'], c: 'w', ca: ['write'], f: () => save() },
-  { id: 'new', ic: 'newmap', t: 'Nowa mapa', c: 'new', f: () => newMap('') },
+  { id: 'new', ic: 'newmap', t: 'Nowa mapa', c: 'new', f: () => newMapAsk('') },
   { id: 'svg', ic: 'image', t: 'Eksportuj SVG', c: 'export svg', ca: ['export'], f: () => exportImg('svg') },
   { id: 'png', ic: 'image', t: 'Eksportuj PNG', c: 'export png', f: () => exportImg('png') },
   { id: 'mdx', ic: 'text', t: 'Eksportuj .md bez znaczników', c: 'export md', f: () => exportMd() },
