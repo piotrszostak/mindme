@@ -1,12 +1,32 @@
-# Typy, formatowanie i testy (Chromium + Firefox) przy każdym pushu i pull requeście;
-# po zielonych testach na `main` – publikacja `www/` na GitHub Pages (decyzja T.1).
+# Dwa poziomy (decyzja 2026-12-05 – CI nie może ruszać co chwilę na pełno):
+# - push na main i pull request: lekko – typy i formatowanie (bez przeglądarek), po nich publikacja `www/` na GitHub Pages (decyzja T.1);
+# - kamień milowy (push tagu `v*`) albo ręcznie („Run workflow”): pełne `npm run verify` – wszystkie testy (Chromium + Firefox).
 # Pomiar wydajności (`npm run perf`) sam się tu pomija – progi są dla komputera użytkownika (zmienna CI).
 name: CI
 on:
   push:
+    branches: [main]
+    tags: ['v*']
   pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
+  szybko:
+    if: github.ref_type != 'tag' && github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npx prettier --check www types tests playwright.config.js
   verify:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +45,7 @@ jobs:
           retention-days: 7
   pages:
     # wzór: actions/starter-workflows, pages/static.yml (wersje akcji jak tam)
-    needs: verify
+    needs: szybko
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
