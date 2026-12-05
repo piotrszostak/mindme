@@ -14,7 +14,7 @@ const HELP = {
     ['klik', 'zaznacz'],
     ['dwuklik węzła', 'edytuj w węźle'],
     ['PPM', 'menu podręczne (na węźle najpierw go zaznacza)'],
-    ['przeciągnij węzeł', 'przenieś: prawa część celu = dziecko, lewa góra/dół = brat przed/za; Esc anuluje'],
+    ['przeciągnij węzeł', 'przenieś: środek celu = dziecko, jego górny/dolny brzeg = brat przed/za; Esc anuluje'],
     ['przeciągnij tło', 'przesuń widok'],
     ['kółko', 'zoom'],
     ['dwuklik tła', 'odznacz węzeł'],

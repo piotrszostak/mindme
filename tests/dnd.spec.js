@@ -26,7 +26,7 @@ test.describe('mysz: przeciąganie (drag and drop)', () => {
     if (drop) await page.mouse.up();
   }
 
-  test('upuszczenie na prawej części węzła → dziecko; Ctrl+Z cofa', async ({ page }) => {
+  test('upuszczenie na środku węzła → dziecko; Ctrl+Z cofa', async ({ page }) => {
     await loadMap(page, MD);
     await dragTo(page, await box(page, 'Trzy'), at(await box(page, '1a'), 0.85, 0.5), { drop: false });
     expect(await phParent(page)).toBe('1a'); // podgląd: miejsce otwarte pod 1a
@@ -38,22 +38,57 @@ test.describe('mysz: przeciąganie (drag and drop)', () => {
     expect(await texts(page)).toBe('# Środek\n\n- Jeden\n  - 1a\n  - 1b\n- Dwa\n- Trzy\n');
   });
 
-  /* 2026-12-03: do zwiniętej gałęzi nie da się dodać dziecka – prawa część zwiniętego węzła działa jak lewa (brat) */
-  test('upuszczenie na prawej części zwiniętego węzła → brat, gałąź zostaje zwinięta', async ({ page }) => {
+  /* 2026-12-03: do zwiniętej gałęzi nie da się dodać dziecka – środek zwiniętego węzła wstawia brata */
+  test('upuszczenie na środku zwiniętego węzła → brat, gałąź zostaje zwinięta', async ({ page }) => {
     await loadMap(page, '# R\n- a <!--c-->\n  - a1\n- b\n- c\n');
-    await dragTo(page, await box(page, 'c'), at(await box(page, 'a'), 0.85, 0.8), { drop: false });
+    await dragTo(page, await box(page, 'c'), at(await box(page, 'a'), 0.5, 0.6), { drop: false });
     expect(await phParent(page)).toBe('R');
     expect(await page.evaluate(() => vis().find(n => n.text === 'a').collapsed)).toBe(true);
     await page.mouse.up();
     expect(await texts(page)).toBe('# R\n\n- a <!--c-->\n  - a1\n- c\n- b\n');
   });
 
-  test('upuszczenie na lewej górnej / dolnej części → brat przed / za', async ({ page }) => {
+  test('upuszczenie na górnym / dolnym pasku węzła → brat przed / za', async ({ page }) => {
     await loadMap(page, MD);
-    await dragTo(page, await box(page, 'Trzy'), at(await box(page, 'Jeden'), 0.15, 0.2));
+    await dragTo(page, await box(page, 'Trzy'), at(await box(page, 'Jeden'), 0.85, 0.15));
     expect(await texts(page)).toContain('# Środek\n\n- Trzy\n- Jeden\n');
-    await dragTo(page, await box(page, 'Trzy'), at(await box(page, '1a'), 0.15, 0.8));
+    await dragTo(page, await box(page, 'Trzy'), at(await box(page, '1a'), 0.15, 0.85));
     expect(await texts(page)).toContain('  - 1a\n  - Trzy\n  - 1b\n');
+  });
+
+  /* 2026-12-05 (znane problemy, punkt 5): środek = dziecko także po lewej stronie węzła */
+  test('upuszczenie na lewej części środka węzła → dziecko', async ({ page }) => {
+    await loadMap(page, MD);
+    await dragTo(page, await box(page, 'Trzy'), at(await box(page, 'Dwa'), 0.2, 0.5));
+    expect(await texts(page)).toContain('- Dwa\n  - Trzy\n');
+  });
+
+  test('przed węzłem od strony rodzica → brat, nie dziecko', async ({ page }) => {
+    await loadMap(page, MD);
+    await dragTo(page, await box(page, 'Trzy'), at(await box(page, 'Dwa'), -0.1, 0.4));
+    expect(await texts(page)).toContain('- Trzy\n- Dwa\n');
+  });
+
+  test('układ „dół”: środek → dziecko, lewy / prawy pasek → brat przed / za', async ({ page }) => {
+    /* cel mierzony po podniesieniu węzła (sąsiedzi się przesuwają), skok prosto w punkt */
+    async function drop(from, to, fx) {
+      const f = await box(page, from);
+      await page.mouse.move(f.cx, f.cy);
+      await page.mouse.down();
+      await page.mouse.move(f.cx, f.cy + 40, { steps: 3 });
+      await page.mouse.move(...at(await box(page, to), fx, 0.5));
+      await page.mouse.up();
+    }
+    await loadMap(page, '<!--layout:down-->\n# R\n- a\n- b\n- c\n');
+    await page.evaluate(() => deselect());
+    await drop('c', 'a', 0.5);
+    expect(await texts(page)).toContain('- a\n  - c\n- b\n');
+    await page.keyboard.press('Control+z');
+    await drop('c', 'b', 0.1);
+    expect(await texts(page)).toContain('- a\n- c\n- b\n');
+    await page.keyboard.press('Control+z');
+    await drop('a', 'b', 0.9);
+    expect(await texts(page)).toContain('- b\n- a\n- c\n');
   });
 
   test('cała gałąź jedzie razem z węzłem', async ({ page }) => {
@@ -67,7 +102,8 @@ test.describe('mysz: przeciąganie (drag and drop)', () => {
       j1 = await box(page, 'Jeden');
     expect(a1.x - j1.x).toBeCloseTo(a0.x - j.x, 0); // potomek zachowuje położenie względem rodzica
     expect(a1.y - j1.y).toBeCloseTo(a0.y - j.y, 0);
-    await page.mouse.move(...at(await box(page, 'Trzy'), 0.85, 0.5), { steps: 4 });
+    /* prosto w środek: tor od dołu przez dolny pasek „Trzy” otworzyłby miejsce za nim i „Trzy” uciekłoby spod kursora */
+    await page.mouse.move(...at(await box(page, 'Trzy'), 0.85, 0.5));
     await page.mouse.up();
     expect(await texts(page)).toContain('- Trzy\n  - Jeden\n    - 1a\n    - 1b\n');
   });

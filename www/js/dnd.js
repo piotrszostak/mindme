@@ -71,10 +71,12 @@ function dndStart(id, cx, cy, touch = false) {
   };
   sel = id;
   sv.classList.add('dnd');
-  hint('upuść: na prawej części węzła – jako dziecko, obok – jako brat · Esc – anuluj');
+  hint('upuść: na środku węzła – jako dziecko, przy jego brzegu albo obok – jako brat · Esc – anuluj');
   render(true);
   return true;
 }
+/** szerokość skrajnego paska węzła (część wymiaru wzdłuż rzędu braci), który wstawia brata zamiast dziecka */
+const DROP_EDGE = 0.3;
 /** gdzie trafi węzeł puszczony w punkcie (x, y) mapy; null = bez zmian
  * @param {DragState} d @param {number} x @param {number} y @returns {DropTarget | null} */
 function dropAt(d, x, y) {
@@ -95,13 +97,16 @@ function dropAt(d, x, y) {
   const b = best,
     f = find(b.id);
   if (!f || !f.p) return null;
-  const child =
-    dir === 'down' ? y > b.y + b.h * 0.15 : ((b.s || 1) > 0 ? (x - b.x) / b.w : (b.x + b.w - x) / b.w) > 0.6;
-  /* do zwiniętej gałęzi nie dodajemy (`shutWhy`) – tam ta część węzła wstawia brata */
+  /* położenie wzdłuż rzędu braci (0–1): skrajne paski węzła = brat przed / za, środek = dziecko;
+   * punkt przed węzłem od strony rodzica też daje brata */
+  const along = dir === 'down' ? (x - b.x) / b.w : (y - b.y + b.h / 2) / b.h,
+    back = dir === 'down' ? y < b.y - b.h / 2 : (b.s || 1) > 0 ? x < b.x : x > b.x + b.w,
+    child = !back && along > DROP_EDGE && along < 1 - DROP_EDGE;
+  /* do zwiniętej gałęzi nie dodajemy (`shutWhy`) – tam środek węzła wstawia brata */
   if (child && !shutWhy(b)) return { p: b, before: null };
   const a = f.p.children.filter(c => !c.ph),
     i = a.indexOf(b),
-    after = dir === 'down' ? x > b.x + b.w / 2 : y > b.y;
+    after = along >= 0.5;
   return { p: f.p, before: after ? a[i + 1] || null : b };
 }
 /** miejsce upuszczenia już jest tam @param {DragState} d @param {DropTarget} c */
