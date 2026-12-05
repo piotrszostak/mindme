@@ -1,0 +1,22 @@
+#!/bin/sh
+# Kamień milowy (decyzja 2026-12-05): push tagu wersji `v*` najpierw przechodzi pełne `npm run verify`
+# (typy, formatowanie, wszystkie testy, wydajność) na kodzie z tagu. Zwykły push na main – bez sprawdzeń (zrobiła je bramka commita).
+tags=''
+while read -r lref lsha rref rsha; do
+  case "$rref" in refs/tags/v*) [ "$lsha" != 0000000000000000000000000000000000000000 ] && tags="$tags ${rref#refs/tags/}" ;; esac
+done
+[ -z "$tags" ] && exit 0
+if [ -n "$(git status --porcelain -- www tests types package.json playwright.config.js tsconfig.json tsconfig.sw.json)" ]; then
+  echo "Kamień milowy:$tags – w www/ / tests/ są niezapisane zmiany; pełne sprawdzenie musi sprawdzać kod z tagu. Zrób commit albo git stash." >&2
+  exit 1
+fi
+echo "Kamień milowy:$tags – pełne sprawdzenie (npm run verify, kilka minut)…"
+log=$(mktemp)
+if npm run verify >"$log" 2>&1; then
+  echo 'Kamień milowy: OK (typy, formatowanie, wszystkie testy, wydajność).'
+  rm -f "$log"
+else
+  tail -n 40 "$log" >&2
+  echo "Kamień milowy: pełne sprawdzenie nie przeszło – tag nie poszedł na serwer. Pełny wynik: $log" >&2
+  exit 1
+fi

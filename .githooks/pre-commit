@@ -1,5 +1,5 @@
 #!/bin/sh
-# Bramka przed commitem: sekrety, komplet sprawdzanych plików w commicie, potem `npm run verify` (typy, formatowanie, testy, wydajność).
+# Bramka przed commitem: sekrety, komplet sprawdzanych plików w commicie, potem typy, formatowanie i testy obszaru zmian (decyzja 2026-12-05).
 staged=$(git diff --cached --name-only --diff-filter=ACMR)
 bad=$(printf '%s\n' "$staged" | grep -E '(^|/)(\.env(\..+)?|key\.properties)$|\.(jks|keystore|p12|pem)$')
 if [ -n "$bad" ]; then
@@ -15,9 +15,19 @@ if [ -n "$left" ]; then
   printf 'Bramka: testy sprawdzają pliki na dysku, a te zmiany nie są w commicie:\n%s\nDodaj je (git add) albo odłóż (git stash).\n' "$left" >&2
   exit 1
 fi
+# testy tylko obszaru zmienionych plików (scripts/obszary.js); pełne `npm run verify` – przy kamieniu milowym (.githooks/pre-push, tag v*)
+specs=$(node scripts/obszary.js $staged)
 log=$(mktemp)
-if npm run verify >"$log" 2>&1; then
-  echo 'Bramka: OK (sekrety, typy, formatowanie, testy, wydajność).'
+run() {
+  npm run check && npx prettier --check www types tests playwright.config.js || return 1
+  case "$specs" in
+    '') echo 'Bramka: zmiany bez testów w przeglądarce.' ;;
+    WSZYSTKIE) npx playwright test ;;
+    *) npx playwright test $specs ;;
+  esac
+}
+if run >"$log" 2>&1; then
+  printf 'Bramka: OK (sekrety, typy, formatowanie, testy: %s).\n' "$(echo $specs | sed 's#tests/##g; s#\.spec\.js##g')"
   rm -f "$log"
 else
   tail -n 40 "$log" >&2
