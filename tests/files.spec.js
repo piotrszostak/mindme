@@ -505,3 +505,86 @@ test.describe('okienko znikających linii na telefonie', () => {
     await expect(lostItems(page)).toHaveCount(6);
   });
 });
+
+/* „Nowa mapa” zastępowała bieżącą bez pytania (persony 2026-12-03, znane problemy 2; decyzja 2026-12-05):
+   pytanie tylko, gdy coś zginie – mapa bez pliku (nie startowa, nie pusta) albo niezapisane zmiany w pliku */
+test.describe('„Nowa mapa”: pytanie, gdy coś zginie', () => {
+  const MAP = '# Moja\n\n- a\n- b\n';
+  const rootText = page => page.evaluate(() => root.children[0].text);
+
+  test('mapa startowa i pusta nowa mapa: bez pytania', async ({ page }) => {
+    await page.evaluate(() => newMapAsk(''));
+    await expect(ask(page)).toBeHidden();
+    expect(await rootText(page)).toBe('Nowa mapa');
+    await page.evaluate(() => newMapAsk('Druga'));
+    await expect(ask(page)).toBeHidden();
+    expect(await rootText(page)).toBe('Druga');
+  });
+
+  test('mapa bez pliku: „Anuluj” zostawia, „Zastąp” zastępuje, Ctrl+Z przywraca', async ({ page }) => {
+    await page.evaluate(m => load(m), MAP);
+    void page.evaluate(() => newMapAsk(''));
+    await expect(ask(page)).toBeVisible();
+    await expect(ask(page)).toContainText('nie jest zapisana w pliku');
+    await expect(ask(page).locator('button')).toHaveText(['Zapisz jako plik…', 'Zastąp', 'Anuluj']);
+    await ask(page).getByRole('button', { name: 'Anuluj' }).click();
+    await expect(ask(page)).toBeHidden();
+    expect(await rootText(page)).toBe('Moja');
+    void page.evaluate(() => newMapAsk(''));
+    await ask(page).getByRole('button', { name: 'Zastąp' }).click();
+    await expect.poll(() => rootText(page)).toBe('Nowa mapa');
+    await page.evaluate(() => undo());
+    expect(await rootText(page)).toBe('Moja');
+  });
+
+  test('„Zapisz jako plik…”: zapis do nowego pliku, potem nowa mapa; przerwany wybór pliku – mapa zostaje', async ({
+    page,
+  }) => {
+    await stubFiles(page, '');
+    await page.evaluate(m => load(m), MAP);
+    await page.evaluate(
+      () => (window.showSaveFilePicker = async () => Promise.reject(new DOMException('', 'AbortError')))
+    );
+    void page.evaluate(() => newMapAsk(''));
+    await ask(page).getByRole('button', { name: 'Zapisz jako plik…' }).click();
+    await expect(ask(page)).toBeHidden();
+    expect(await rootText(page)).toBe('Moja');
+    await stubFiles(page, '');
+    void page.evaluate(() => newMapAsk(''));
+    await ask(page).getByRole('button', { name: 'Zapisz jako plik…' }).click();
+    await expect.poll(() => rootText(page)).toBe('Nowa mapa');
+    expect((await writes(page)).nowy.at(-1)).toContain('# Moja');
+  });
+
+  test('plik zapisany: bez pytania; niezapisane zmiany w pliku: pytanie', async ({ page }) => {
+    await stubFiles(page, MAP);
+    await openAndAutosave(page);
+    await page.evaluate(() => newMapAsk('X'));
+    await expect(ask(page)).toBeHidden();
+    expect(await rootText(page)).toBe('X');
+    await openAndAutosave(page);
+    await page.evaluate(() => {
+      fhConflict = true; /* zapis czeka na decyzję – zmiany nie są w pliku */
+      snap();
+      root.children[0].text = 'Zmiana';
+      changed();
+    });
+    void page.evaluate(() => newMapAsk(''));
+    await expect(ask(page)).toBeVisible();
+    await expect(ask(page)).toContainText('niezapisane zmiany');
+    await ask(page).getByRole('button', { name: 'Anuluj' }).click();
+    await expect(ask(page)).toBeHidden();
+    expect(await rootText(page)).toBe('Zmiana');
+  });
+
+  test('nowa mapa na środku widoku, nie w rogu', async ({ page }) => {
+    await page.evaluate(() => newMapAsk(''));
+    const r = await page.evaluate(() => {
+      const b = document.querySelector('#sv .node rect, #sv g[data-id] rect').getBoundingClientRect(),
+        v = $('sv').getBoundingClientRect();
+      return { dx: b.x + b.width / 2 - (v.x + v.width / 2), dy: b.y + b.height / 2 - (v.y + v.height / 2) };
+    });
+    expect(Math.abs(r.dx)).toBeLessThan(80);
+    expect(Math.abs(r.dy)).toBeLessThan(80);
+  });
+});

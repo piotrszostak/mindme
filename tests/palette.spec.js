@@ -376,6 +376,9 @@ test.describe('paleta: komendy „:”', () => {
     await expect(hi(page).locator('.pt')).toHaveText('Nowa mapa „Projekt”');
     await expect(hi(page).locator('kbd')).toHaveText([':new Projekt']);
     await page.keyboard.press('Enter');
+    /* mapa bez pliku – pytanie; Enter, który wybrał komendę, nie wybiera przycisku */
+    await expect(page.locator('#ask')).toBeVisible();
+    await page.locator('#ask').getByRole('button', { name: 'Zastąp' }).click();
     expect(await texts(page)).toMatch(/^# Projekt\n/);
     expect(await page.evaluate(() => root.children.length)).toBe(1);
   });
@@ -409,6 +412,7 @@ test.describe('paleta: komendy „:”', () => {
     await command(page, 'theme');
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
     await command(page, 'new');
+    await page.locator('#ask').getByRole('button', { name: 'Zastąp' }).click(); /* mapa bez pliku – pytanie */
     expect(await texts(page)).toMatch(/^# Nowa mapa\n/);
     await command(page, 'test');
     await expect(page.locator('#info')).toHaveText('round-trip OK');
