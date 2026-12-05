@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "private": true,
   "scripts": {
-    "serve": "serve www -l 3000",
+    "serve": "serve www",
     "android": "cap sync android && cap open android",
     "test": "playwright test",
     "format": "oxfmt www types tests scripts playwright.config.js tsconfig.json tsconfig.sw.json",
