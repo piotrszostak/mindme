@@ -32,7 +32,7 @@ Mapa zapisuje się automatycznie w pamięci przeglądarki. _Zapisz_ (Ctrl+S) zap
 | przenieś gałąź       | przeciągnij węzeł       | przeciągnij węzeł              |
 | przesuń widok / zoom | przeciągnij tło / kółko | przeciągnij tło / dwa palce    |
 
-**Przenoszenie:** węzeł upuszczony na prawej części innego węzła zostaje jego dzieckiem, a upuszczony na lewej górnej lub dolnej części staje się bratem przed nim lub za nim. Esc anuluje przeciąganie, Ctrl+Z cofa przeniesienie.
+**Przenoszenie:** węzeł upuszczony na środku innego węzła zostaje jego dzieckiem, a upuszczony przy jego górnym lub dolnym brzegu (w układzie „dół” – lewym lub prawym) staje się bratem przed nim lub za nim. Esc anuluje przeciąganie, Ctrl+Z cofa przeniesienie.
 
 **Edycja w węźle:** Enter lub Esc zatwierdza, a kolejny Enter dodaje brata. Tab zatwierdza i dodaje dziecko. Ctrl+Enter wstawia nową linię w tekście węzła. Ctrl+. albo przycisk 😊 wstawia emoji.
 
