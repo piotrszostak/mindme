@@ -150,3 +150,56 @@ test('pasek przewijania: cienki w każdym przewijanym miejscu, kolor zgodny z tr
     expect(b.c, b.id).not.toBe(light[i].c); // ciemny tryb = inny kolor paska
   }
 });
+
+/* Widok skakał na wąskim ekranie (persony 2026-12-03, znane problemy 3): węzeł przy brzegu trafiał na środek ekranu
+   i reszta mapy wyjeżdżała za brzeg – teraz widok przesuwa się tylko o tyle, ile trzeba (z miejscem na „+”) */
+test.describe('zaznaczony węzeł przy brzegu: najmniejsze przesunięcie widoku', () => {
+  test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+  /** zaznacza `t`, ustawia widok tak, by prawy brzeg węzła był `gap` px od prawej krawędzi, i odświeża widok */
+  const nearRight = (page, t, gap) =>
+    page.evaluate(
+      ([t, gap]) => {
+        k = 1;
+        const n = vis().find(n => n.text === t);
+        sel = n.id;
+        const W = $('sv').getBoundingClientRect().width - rightIn();
+        tx = W - gap - (n.x + n.w);
+        ty = 300;
+        render();
+        lay();
+        const r = vis().find(n => n.text === 'Korzeń');
+        return { W, right: n.x + n.w + tx, left: n.x + tx, rootLeft: r.x + tx };
+      },
+      [t, gap]
+    );
+
+  test('węzeł przy prawym brzegu: obok zostaje miejsce na „+”, reszta mapy nie znika', async ({ page }) => {
+    await loadMap(page, '# Korzeń\n\n- Gałąź\n  - Liść\n');
+    const r = await nearRight(page, 'Liść', 5);
+    expect(r.right).toBeLessThanOrEqual(r.W - 50); // miejsce na „+” (44 px) przy brzegu
+    expect(r.right).toBeGreaterThan(r.W - 80); // tylko tyle, ile trzeba – nie na środek
+    expect(r.rootLeft).toBeGreaterThanOrEqual(0); // korzeń dalej na ekranie
+  });
+
+  test('węzeł daleko od brzegu: widok stoi', async ({ page }) => {
+    await loadMap(page, '# Korzeń\n\n- Gałąź\n  - Liść\n');
+    const r = await nearRight(page, 'Liść', 120);
+    expect(r.right).toBeCloseTo(r.W - 120, 0);
+  });
+
+  test('węzeł przy lewym brzegu: przesunięcie tylko do marginesu', async ({ page }) => {
+    await loadMap(page, '# Korzeń\n\n- Gałąź\n  - Liść\n');
+    const r = await page.evaluate(() => {
+      k = 1;
+      const n = vis().find(n => n.text === 'Gałąź');
+      sel = n.id;
+      tx = -n.x - 20; /* lewy brzeg węzła 20 px za ekranem */
+      ty = 300;
+      render();
+      lay();
+      return n.x + tx;
+    });
+    expect(r).toBeGreaterThanOrEqual(30);
+    expect(r).toBeLessThan(70);
+  });
+});
