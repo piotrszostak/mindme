@@ -474,6 +474,7 @@ function centerSel(zoom) {
 }
 /** po zmianie modelu: render + autozapis @param {boolean} [keepView] */
 function changed(keepView) {
+  if (toastHist >= 0 && toastHist !== histN) toast('');
   render(keepView);
   dirty = true;
   saveMsg('dirty', '● zmiany…');

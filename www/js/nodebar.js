@@ -296,6 +296,9 @@ function dotSync() {
 /** komunikat na telefonie (2026-11-30, bez paska stanu): dymek nad dolnym paskiem na 3 s (z przyciskiem – 5 s),
  * podczas łączenia do końca wybierania */
 let toastT = 0;
+/** `histN` z chwili pokazania dymka z przyciskiem (−1 = bez przycisku); inna wartość w `changed()` chowa dymek,
+ * bo jego „Cofnij” cofnąłby już inną zmianę (2026-12-05) */
+let toastHist = -1;
 /** tekst dymka: bez podpowiedzi skrótów klawiszowych (na telefonie ich nie ma), od wielkiej litery
  * @param {string} t np. „usunięto (Ctrl+Z – cofnij)” → „Usunięto” */
 function toastText(t) {
@@ -315,6 +318,7 @@ function toast(t, act) {
   const e = $('toast');
   clearTimeout(toastT);
   e.textContent = toastText(t);
+  toastHist = t && act ? histN : -1;
   if (t && act) {
     const b = document.createElement('button');
     b.type = 'button';
