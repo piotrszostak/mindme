@@ -14,6 +14,7 @@ A lightweight mind-map app that stores maps as plain **Markdown** files. Runs in
 - **4 layouts**, several maps in one file, per-map style (palettes, fonts, lines, spacing) stored in the file.
 - **Keyboard first** – every action has a regular and a vim shortcut, command palette (Ctrl+K), diacritics-insensitive search.
 - **Export** to SVG, PNG and Markdown.
+- **Browsers** – Firefox, Chrome and Edge, on desktop and Android (tested in Firefox and Chromium). Saving straight to the opened file needs Chrome or Edge; Firefox downloads the file instead.
 
 All shortcuts are listed in the app: **Ctrl+/** or `?`. Full user guide (in Polish): [`docs/obsluga.md`](docs/obsluga.md).
 
