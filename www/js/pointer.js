@@ -86,9 +86,11 @@ sv.addEventListener('pointerup', e => {
   lastTap = dbl ? { t: 0, id: 0 } : { t: now, id: key };
   if (!d.id) {
     if (editing) endEdit();
+    else if (sheet() && $('side').classList.contains('open')) toggleSide();
     else if (d.touch ? !tapShut : dbl) deselect();
     return;
-  } /* tło: dotyk – stuknięcie odznacza (chyba że zamknęło menu), mysz – dwuklik odznacza */
+  } /* tło: dotyk – stuknięcie odznacza (chyba że zamknęło menu), mysz – dwuklik odznacza;
+       telefon z otwartym „Wyglądem mapy” – zamyka panel, zaznaczenie zostaje (karta 2026-12-05) */
   if (editing && editing.id !== d.id) endEdit();
   if (dbl) {
     const f = d.touch ? find(d.id) : null; /* palec: słowo pod palcem (prośba użytkownika 2026-12-04); mysz bez zmian */

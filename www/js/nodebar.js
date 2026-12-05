@@ -346,8 +346,10 @@ function toastPlace() {
     v = window.visualViewport,
     low = v ? v.offsetTop + v.height : innerHeight,
     /* #pbar pod klawiaturą (pbDropSync) – dymek nad klawiaturą */
-    y = bar ? Math.min(bar.getBoundingClientRect().top, low) : low;
-  e.style.setProperty('--toastAt', y + 'px');
+    y = bar ? Math.min(bar.getBoundingClientRect().top, low) : low,
+    /* telefon: nad otwartym „Wyglądem mapy” – inaczej zasłaniał jego suwaki (znane problemy, punkt 6) */
+    side = sheet() && $('side').classList.contains('open') ? $('side').getBoundingClientRect().top : Infinity;
+  e.style.setProperty('--toastAt', Math.min(y, side) + 'px');
   toastRaf = requestAnimationFrame(toastPlace);
 }
 
