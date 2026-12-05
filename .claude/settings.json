@@ -15,7 +15,7 @@
   },
   "permissions": {
     "blockReadsOutsideWorkingDirectories": true,
-    "blockWritesOutsideWorkingDirectories": false,
+    "blockWritesOutsideWorkingDirectories": true,
     "disableBypassPermissionsMode": "disable",
     "deny": [
       "mcp__terminal__*",
