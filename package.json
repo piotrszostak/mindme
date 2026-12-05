@@ -6,15 +6,16 @@
     "serve": "serve www -l 3000",
     "android": "cap sync android && cap open android",
     "test": "playwright test",
-    "format": "prettier --write www types tests playwright.config.js tsconfig.json tsconfig.sw.json",
+    "format": "oxfmt www types tests scripts playwright.config.js tsconfig.json tsconfig.sw.json",
+    "format:check": "oxfmt --check www types tests scripts playwright.config.js",
     "check": "tsc -p tsconfig.json && tsc -p tsconfig.sw.json",
-    "verify": "npm run check && prettier --check www types tests playwright.config.js && playwright test && npm run perf",
+    "verify": "npm run check && npm run format:check && playwright test && npm run perf",
     "perf": "PERF=1 playwright test tests/perf.spec.js --workers=1",
     "prepare": "git config --get core.hooksPath >/dev/null || git config core.hooksPath .githooks"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
-    "prettier": "^3.10.1",
+    "oxfmt": "0.81.0",
     "serve": "^14.2.8",
     "typescript": "^5.9.3"
   },
