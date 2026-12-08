@@ -103,7 +103,7 @@ function unlink() {
     }
   const used = new Set(ns.flatMap(m => m.rel || []));
   for (const m of touched) if (m.key && !m.rel && !used.has(m.key)) delete m.key;
-  info('usunięto połączenia (Ctrl+Z – cofnij)');
+  info('usunięto połączenia (Ctrl+Z – cofnij)', false, { t: 'Cofnij', f: undo }); /* jak przy usunięciu węzła */
   changed(true);
 }
 /** po usunięciu gałęzi: relacje do jej węzłów znikają (wycięcie je zostawia – wklejona gałąź łączy się z powrotem)
