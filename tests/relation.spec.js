@@ -25,6 +25,17 @@ const ends = page =>
 const near = (pt, b) => pt.x > b.x - 8 && pt.x < b.x + b.w + 8 && pt.y > b.y - 8 && pt.y < b.y + b.h + 8;
 
 test.describe('relacje: rysowanie', () => {
+  /* „cienka i blada” (persony 2026-12-03) → wyraźna szara (prototyp, karta 2026-12-08) */
+  test('wygląd: grubsza, prawie nieprzezroczysta przerywana linia w kolorze tekstu', async ({ page }) => {
+    await loadMap(page, MAP);
+    const rel = page.locator('#g path.rel');
+    await expect(rel).toHaveAttribute('stroke', 'var(--fg)');
+    await expect(rel).toHaveAttribute('stroke-width', '2.4');
+    await expect(rel).toHaveAttribute('stroke-opacity', '.9');
+    await expect(rel).toHaveAttribute('stroke-dasharray', '9 5');
+    await expect(page.locator('#relA path')).toHaveAttribute('fill-opacity', '.9');
+  });
+
   test('przerywana linia ze strzałką od brzegu źródła do brzegu celu', async ({ page }) => {
     await loadMap(page, MAP);
     const rel = page.locator('#g path.rel');
