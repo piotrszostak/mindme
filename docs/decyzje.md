@@ -8,6 +8,7 @@ Wpis: data, decyzja, powód, odrzucone opcje. Założenia agenta oznaczone jako 
 
 ## Podjęte
 
+- **2026-12-08 – „Usuń połączenia”: dymek z „Cofnij”** (założenie agenta – ten sam wzór co przy usunięciu węzła; persony 2026-12-03, znane problemy 7). Dymek znika przy następnej zmianie, jak „Usunięto”. Odrzucone: pytanie przed usunięciem (persony chwalą usuwanie bez pytania z „Cofnij”).
 - **2026-12-05 – README po angielsku, krótka wizytówka** (wybór użytkownika z 3 wersji). `README.md` po angielsku: opis, link do aplikacji, funkcje, przykład pliku, uruchomienie. Pełna instrukcja obsługi (skróty, vim, format pliku) po polsku w `docs/obsluga.md` (przeniesiona z dawnego README), rozwój w `CONTRIBUTING.md`. Powód: większy zasięg na GitHubie. Odrzucone: dawne README z poprawkami; krótka wizytówka po polsku. Założenie agenta: tabela skrótów utrzymywana w `docs/obsluga.md`.
 
 - **2026-12-05 – Podgląd: każda rozmowa na własnym porcie** (post-mortem, `port-podgladu-zajety`; zgoda użytkownika). `.claude/launch.json` ma `"autoPort": true`: gdy port 3000 jest zajęty przez inną rozmowę, panel podglądu bierze wolny i podaje go w zmiennej `PORT`; `npm run serve` nie ma już `-l 3000`, więc `serve` czyta `PORT` (bez niej dalej 3000). Powód: 6 razy w 5 sesjach „Port 3000 is in use by another chat's dev server”, a obejście przez `preview_start` z `url` pokazywało kod innej rozmowy bez dziennika. Odrzucone: zostawić pułapkę w `CLAUDE.md` (nie zapobiegała). Założenie agenta: testy dalej domyślnie na 3000 (`PW_PORT`), bez zmian.

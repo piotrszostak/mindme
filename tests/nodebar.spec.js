@@ -378,6 +378,23 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
 
   /* „Cofnij” w dymku cofało ostatnią zmianę, nie usunięcie (persony 2026-12-03, znane problemy 1):
      dymek z „Cofnij” znika, gdy historia cofania się zmieni (nowa zmiana, cofnięcie) */
+  /* usunięcie połączenia bez „Cofnij” w dymku (persony 2026-12-03, znane problemy 7) */
+  test('po usunięciu połączeń dymek ma „Cofnij”, które przywraca połączenie', async ({ page }) => {
+    const toast = page.locator('#toast');
+    await select(page, 'Dwa');
+    await page.evaluate(() => connect(vis().find(n => n.text === 'Trzy').id));
+    await page.evaluate(() => toast(''));
+    expect(await page.evaluate(() => relCount(S().n))).toBe(1);
+    await page.evaluate(() => unlink());
+    expect(await page.evaluate(() => relCount(S().n))).toBe(0);
+    await expect(toast).toHaveText(/^Usunięto połączenia/);
+    const undoB = toast.getByRole('button', { name: 'Cofnij' });
+    await expect(undoB).toBeVisible();
+    await undoB.click();
+    await expect(toast).toBeHidden();
+    expect(await page.evaluate(() => relCount(vis().find(n => n.text === 'Dwa')))).toBe(1);
+  });
+
   test('dymek „Usunięto” znika po następnej zmianie i po cofnięciu', async ({ page }) => {
     const toast = page.locator('#toast');
     await select(page, 'Dwa');
