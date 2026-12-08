@@ -88,7 +88,11 @@ function relD(a, b, bi = false) {
     let side = 0;
     for (const r of obs) side += Math.sign((r.x + r.w / 2 - ax) * -uy + (r.y + r.h / 2 - p.y) * ux);
     const s0 = side > 0 ? -1 : 1;
+    /* łuk odchodzi o ok. 3/4 przesunięcia – najwyżej ok. 0,6 długości połączenia (min. 45 px), inaczej krótkie
+       połączenie odlatywało za korzeń, poza ekran (prototyp 2026-12-08); wtedy lepiej przejść pod węzłem */
+    const maxOff = Math.max(60, L * 0.8);
     for (const off of REL_BENDS) {
+      if (off > maxOff) break;
       for (const s of [s0, -s0]) {
         const k = off * s,
           d1x = ax + (bx - ax) / 3 - uy * k,
