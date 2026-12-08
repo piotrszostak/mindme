@@ -241,6 +241,7 @@ function ctxItems(touch) {
     '-',
     mi('link'),
     ...(n && relCount(n) ? [mi('unlink')] : []),
+    '-' /* „Usuń połączenia” nie tuż nad „Usuń gałąź” (karta 2026-12-08) */,
     mi('del'),
   ];
 }
