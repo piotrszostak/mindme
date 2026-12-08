@@ -8,6 +8,13 @@ Wpis: data, decyzja, powód, odrzucone opcje. Założenia agenta oznaczone jako 
 
 ## Podjęte
 
+- **2026-12-08 – menu połączenia** (`/wypytaj`, karty; persony 2026-12-03, znane problemy 7; część 7.2). Do wdrożenia:
+  - Stuknięcie / klik w strzałkę: strzałka podświetlona, menu przy niej. Trafia też niewidoczny pas ok. 24 px; węzeł na linii wygrywa; mysz – kursor „rączka”. Odrzucone: zaznaczenie strzałki jak węzła (nowy rodzaj zaznaczenia), zaznaczenie węzła źródłowego (bez usuwania jednego z kilku).
+  - Pozycje: „Odwróć kierunek”, „W obie strony” (przy dwukierunkowej „W jedną stronę”, „Odwróć” wtedy nieaktywne), kreska, „Usuń połączenie” (dymek z „Cofnij”). Etykieta później. Odrzucone: samo „Usuń”.
+  - Klawiatura (wybór użytkownika): Ctrl+Shift+L / `R` otwiera to menu przy strzałce zaznaczonego węzła (zamiast usuwać wszystkie); Tab, j / k, ↓ / ↑ – pozycje; h / l – następna / poprzednia strzałka węzła; Enter, Esc. Odrzucone: osobny nowy skrót, Tab między strzałkami.
+  - Menu węzła: „Połączenia…” zamiast „Usuń połączenia”, otwiera to samo menu.
+  - Linia omija węzły na swojej drodze łukiem; układ mapy bez zmian (prośba użytkownika – strzałka schowana pod węzłem jest nie do dotknięcia; zmienia „Bézier bez omijania przeszkód” z 7.2). Odrzucone: węzły odsuwają się od linii (mapa zmienia kształt), linia nad węzłami (przekreśla tekst).
+  - Założenia agenta: przy 2+ połączeniach na dole „Usuń wszystkie połączenia węzła”; podświetlenie kolorem akcentu; format pliku bez zmian.
 - **2026-12-08 – kreska między „Usuń połączenia” a „Usuń gałąź”** (karta). W menu podręcznym pozycja zostaje przy „Połącz z…”, kreska oddziela usuwanie gałęzi. Odrzucone: bez zmian (wystarczy „Cofnij”), wybór w przycisku „Połącz” dolnego paska (traci działanie jednym stuknięciem).
 - **2026-12-08 – „Usuń połączenia”: dymek z „Cofnij”** (założenie agenta – ten sam wzór co przy usunięciu węzła; persony 2026-12-03, znane problemy 7). Dymek znika przy następnej zmianie, jak „Usunięto”. Odrzucone: pytanie przed usunięciem (persony chwalą usuwanie bez pytania z „Cofnij”).
 - **2026-12-05 – README po angielsku, krótka wizytówka** (wybór użytkownika z 3 wersji). `README.md` po angielsku: opis, link do aplikacji, funkcje, przykład pliku, uruchomienie. Pełna instrukcja obsługi (skróty, vim, format pliku) po polsku w `docs/obsluga.md` (przeniesiona z dawnego README), rozwój w `CONTRIBUTING.md`. Powód: większy zasięg na GitHubie. Odrzucone: dawne README z poprawkami; krótka wizytówka po polsku. Założenie agenta: tabela skrótów utrzymywana w `docs/obsluga.md`.
