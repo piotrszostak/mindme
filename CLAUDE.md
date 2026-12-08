@@ -109,6 +109,9 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Nowy plik w `.githooks/` agent zapisze, ale `chmod +x` sandbox odrzuca („Read-only file system”) – git po cichu pominie hak; bit w gicie `git update-index --chmod=+x`, na dysku `chmod +x` robi użytkownik.
 - Test przeciągania myszą: po podniesieniu węzła sąsiedzi się przesuwają, a tor przez brzeg celu (górny / dolny pasek = brat) otwiera miejsce pod kursorem i cel ucieka → cel mierz po starcie przeciągania (`box` po pierwszym ruchu) i jedź prosto w punkt (bez `steps`).
 - Przeglądarka testowa (headless) chowa paski przewijania – zrzut ich nie pokaże; wygląd paska sprawdza użytkownik na telefonie, układ (co się przewija) – test.
+- Prototyp na prawdziwej aplikacji (kopia `index.html` ze skryptami `/js/…`) autozapisuje do `mm.md` użytkownika (ten sam adres) → na początku prototypu `Storage.prototype.getItem/setItem/removeItem` dla `localStorage` podmienione na pamięć; własne nazwy w skrypcie prototypu nie mogą się powtarzać z globalnymi aplikacji (`pick` → „Identifier 'pick' has already been declared”).
+- Zrzut panelu podglądu bywa pomniejszony (okno 1024 px, zrzut 800 px) → współrzędne z `getBoundingClientRect` przelicz przez skalę zrzutu, zanim klikniesz `computer`; inaczej klik trafia obok (w sąsiedni węzeł).
+- `git stash drop` / `clear` blokuje blokada gita – po zgodzie użytkownika podaj mu komendę do wykonania.
 
 # Granice pracy
 
