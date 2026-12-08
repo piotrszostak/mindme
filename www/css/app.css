@@ -816,6 +816,15 @@ svg {
   stroke-width: 1.6;
   stroke-dasharray: 4 3;
 }
+/* strzałka połączenia z otwartym menu; mysz nad strzałką – „rączka” (decyzje 2026-12-08) */
+#g path.rel.hot {
+  stroke: var(--acc);
+  stroke-opacity: 1;
+  stroke-width: 2.6;
+}
+#sv.onrel {
+  cursor: pointer;
+}
 .n.pick rect:not(.si) {
   stroke-dasharray: 5 3; /* źródło „Połącz z…” podczas wybierania celu */
   stroke-width: calc(var(--nb, 2) + 1);

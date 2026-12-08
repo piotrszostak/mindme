@@ -103,6 +103,10 @@ function menuToggle(b, open) {
 }
 /** @param {boolean} [instant] bez zjazdu panelu */
 function closeMenu(instant) {
+  if (relHot) {
+    relHot = null;
+    relHotSync();
+  }
   if (!menuOpen) return;
   menuBy = null;
   menuOpen = false;
@@ -182,9 +186,21 @@ function sheetHead(title) {
 function menuKey(ev) {
   const bs = [...$('menu').querySelectorAll('button:not(:disabled)')].filter(b => b instanceof HTMLElement),
     i = bs.findIndex(b => b === document.activeElement);
+  /* menu połączenia: h / l – następna / poprzednia strzałka węzła; j / k jak ↓ / ↑ (decyzje 2026-12-08) */
+  const relSide = relHot && !ev.ctrlKey && !ev.altKey && !ev.metaKey ? { h: -1, l: 1 }[ev.key] : 0;
+  if (relSide) {
+    ev.preventDefault();
+    if (relList.length > 1) relMenu(relList, relI + relSide);
+    return void (/** @type {HTMLElement | undefined} */ ($('menu').querySelector('button:not(:disabled)'))?.focus());
+  }
+  const vim = !ev.ctrlKey && !ev.altKey && !ev.metaKey ? { j: 'ArrowDown', k: 'ArrowUp' }[ev.key] : undefined;
   if (ev.key === 'Escape') {
     ev.preventDefault();
     closeMenu();
+  } else if (vim) {
+    ev.preventDefault();
+    const d = vim === 'ArrowDown' ? 1 : -1;
+    bs[(i + d + bs.length) % bs.length].focus();
   } else if (['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'].includes(ev.key)) {
     ev.preventDefault();
     const d = /Down|Right/.test(ev.key) ? 1 : -1;
@@ -193,6 +209,64 @@ function menuKey(ev) {
     ev.preventDefault();
     bs[(i + (ev.shiftKey ? -1 : 1) + bs.length) % bs.length].focus();
   }
+}
+/* ---- menu połączenia (decyzje 2026-12-08): stuknięcie w strzałkę, Ctrl+Shift+L / R, „Połączenia…” ---- */
+/** podświetlona strzałka (menu otwarte) @type {{ p: MapNode, c: MapNode } | null} */
+let relHot = null;
+/** strzałki węzła, po których chodzą h / l (otwarte z klawiatury albo z menu węzła), i bieżąca */
+let relList = /** @type {Rel[]} */ ([]),
+  relI = 0;
+/** narysowana strzałka połączenia `p`–`c` (dowolny kierunek) @param {MapNode} p @param {MapNode} c */
+const relDrawn = (p, c) => drawR.find(r => (r.p === p && r.c === c) || (r.p === c && r.c === p));
+/** podświetlenie strzałki z otwartym menu (`render()` przebudowuje strzałki, więc woła to po sobie) */
+function relHotSync() {
+  for (const r of drawR) r.el.classList.toggle('hot', !!relHot && r === relDrawn(relHot.p, relHot.c));
+}
+/** środek strzałki na ekranie @param {SVGPathElement} el @returns {[number, number]} */
+function relMid(el) {
+  const q = el.getPointAtLength(el.getTotalLength() / 2),
+    m = el.getScreenCTM();
+  return m ? [q.x * m.a + m.e, q.y * m.d + m.f] : nodeScreen();
+}
+/** menu połączenia `list[i]` przy jego strzałce (albo w punkcie x, y)
+ * @param {Rel[]} list @param {number} i @param {boolean} [touch] @param {number} [x] @param {number} [y] */
+function relMenu(list, i, touch, x, y) {
+  if (!list.length) return;
+  relList = list;
+  relI = (i + list.length) % list.length;
+  const r = list[relI],
+    el = relDrawn(r.p, r.c)?.el;
+  const [mx, my] = x !== undefined && y !== undefined ? [x, y] : el ? relMid(el) : nodeScreen();
+  const name = (/** @type {MapNode} */ n) => n.text.split('\n')[0] || '…';
+  openMenu(
+    [
+      {
+        head:
+          `Połączenie: ${name(r.p)} ${r.bi ? '↔' : '→'} ${name(r.c)}` +
+          (list.length > 1 ? ` (${relI + 1}/${list.length})` : ''),
+      },
+      { id: 'rel-flip', ic: 'redo', t: 'Odwróć kierunek', off: r.bi, f: () => relFlip(r.p.id, r.c.id) },
+      { id: 'rel-both', ic: 'link', t: r.bi ? 'W jedną stronę' : 'W obie strony', f: () => relBoth(r.p.id, r.c.id) },
+      '-',
+      { id: 'rel-del', ic: 'del', t: 'Usuń połączenie', f: () => relDel(r.p.id, r.c.id) },
+      ...(list.length > 1
+        ? [{ id: 'rel-all', ic: 'unlink', t: 'Usuń wszystkie połączenia węzła', f: () => unlink() }]
+        : []),
+    ],
+    mx,
+    my,
+    touch
+  );
+  relHot = { p: r.p, c: r.c };
+  relHotSync();
+}
+/** menu połączeń zaznaczonego węzła (Ctrl+Shift+L / R, „Połączenia…”) @param {boolean} [touch] */
+function relMenuSel(touch) {
+  const f = need();
+  if (!f) return;
+  const list = relsOf(f.n);
+  if (!list.length) return info('węzeł nie ma połączeń');
+  relMenu(list, 0, touch);
 }
 /** pozycja menu z tabeli czynności; `o` – zmiany zależne od stanu (np. etykieta) @param {string} id @param {Partial<MenuItem>} [o] @returns {MenuItem} */
 function mi(id, o) {
@@ -240,8 +314,8 @@ function ctxItems(touch) {
     }),
     '-',
     mi('link'),
-    ...(n && relCount(n) ? [mi('unlink')] : []),
-    '-' /* „Usuń połączenia” nie tuż nad „Usuń gałąź” (karta 2026-12-08) */,
+    ...(n && relCount(n) ? [mi('rels', { f: () => relMenuSel(touch) })] : []),
+    '-' /* „Połączenia…” nie tuż nad „Usuń gałąź” (karta 2026-12-08) */,
     mi('del'),
   ];
 }

@@ -158,14 +158,16 @@ const ACT = [
     off: needSel,
   },
   {
-    id: 'unlink',
+    /* menu połączenia przy strzałce zaznaczonego węzła (decyzje 2026-12-08; wcześniej „Usuń połączenia” – wszystkie) */
+    id: 'rels',
     ic: 'unlink',
-    t: 'Usuń połączenia',
+    t: 'Połączenia…',
     k: ['Ctrl+Shift+L'],
     v: ['R'],
-    c: 'unlink',
-    tip: 'Usuwa strzałki do i z zaznaczonego węzła',
-    f: () => unlink(),
+    c: 'rels',
+    tip: 'Menu przy strzałce: odwróć kierunek, w obie strony, usuń; h / l – następna strzałka węzła',
+    d: 'menu przy strzałce; h / l – następna strzałka węzła',
+    f: () => relMenuSel(),
     off: () => needSel() || (relCount(/** @type {Found} */ (S()).n) ? '' : 'węzeł nie ma połączeń'),
   },
   {

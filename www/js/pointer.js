@@ -23,6 +23,32 @@ document.addEventListener(
   },
   true
 );
+/** pas wokół strzałki połączenia, który łapie stuknięcie / klik (px ekranu w każdą stronę; decyzje 2026-12-08) */
+const REL_HIT = 12;
+/** strzałka połączenia najbliżej punktu ekranu, w pasie `REL_HIT` (węzeł pod palcem sprawdza wołający – wygrywa)
+ * @param {number} cx @param {number} cy @returns {Rel | null} */
+function relAt(cx, cy) {
+  if (!drawR.length) return null;
+  const [mx, my] = mapPt(cx, cy),
+    lim = REL_HIT / k;
+  /** @type {Rel | null} */
+  let best = null,
+    bd = lim;
+  for (const r of drawR) {
+    const el = r.el,
+      L = el.getTotalLength(),
+      st = Math.max(1, Math.min(lim / 2, L / 40));
+    for (let s = 0; s <= L; s += st) {
+      const q = el.getPointAtLength(s),
+        d = Math.hypot(q.x - mx, q.y - my);
+      if (d < bd) {
+        bd = d;
+        best = { p: r.p, c: r.c, bi: !!r.bi };
+      }
+    }
+  }
+  return best;
+}
 sv.addEventListener('pointerdown', e => {
   lastPT = e.pointerType;
   if (e.button > 0 || pd || dnd) return;
@@ -52,6 +78,9 @@ function holdFire() {
   ctxMenu(d.x, d.y, true);
 } /* przytrzymanie: węzeł → jego menu; tło → na telefonie „Więcej” dolnego paska, bez paska – odznacz i menu całej mapy */
 sv.addEventListener('pointermove', e => {
+  /* mysz nad strzałką połączenia (poza węzłem) – kursor „rączka” */
+  if (!drag && e.pointerType === 'mouse')
+    sv.classList.toggle('onrel', !pick && !nodeAt(e.target) && !!relAt(e.clientX, e.clientY));
   if (!drag) return;
   if (dnd) return dndMove(e.clientX, e.clientY);
   const dx = e.clientX - drag.x,
@@ -85,6 +114,9 @@ sv.addEventListener('pointerup', e => {
     dbl = lastTap.id === key && now - lastTap.t < 400;
   lastTap = dbl ? { t: 0, id: 0 } : { t: now, id: key };
   if (!d.id) {
+    /* strzałka połączenia: jej menu (stuknięcie, które zamknęło inne menu, tylko je zamyka) */
+    const r = tapShut || editing ? null : relAt(d.x, d.y);
+    if (r) return relMenu([r], 0, d.touch, d.x, d.y);
     if (editing) endEdit();
     else if (sheet() && $('side').classList.contains('open')) toggleSide();
     else if (d.touch ? !tapShut : dbl) deselect();

@@ -48,7 +48,9 @@ function normal(ev) {
       f: () => openFind(true),
       k: () => openPal(),
       m: moveList /* Firefox: wyciszanie karty – oddaje je stronie (preventDefault) */,
-      l: sh ? unlink : linkPick /* przeglądarka: pasek adresu – w trybie mapy oddaje skrót stronie (preventDefault) */,
+      l: sh
+        ? () => relMenuSel()
+        : linkPick /* przeglądarka: pasek adresu – w trybie mapy oddaje skrót stronie (preventDefault) */,
       g: () => jump(sh ? -1 : 1),
       '/': toggleHelp,
       '.': () => {
@@ -226,7 +228,7 @@ function normal(ev) {
       linkPick();
       break;
     case 'R':
-      unlink();
+      relMenuSel();
       break;
     case 'u':
       for (let i = 0; i < n; i++) undo();
