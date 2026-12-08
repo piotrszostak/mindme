@@ -8,6 +8,7 @@ Wpis: data, decyzja, powód, odrzucone opcje. Założenia agenta oznaczone jako 
 
 ## Podjęte
 
+- **2026-12-08 – wygląd strzałki połączenia: wyraźna szara** (prototyp, karta; persony 2026-12-03 „cienka i blada”). Przerywana linia w kolorze tekstu, 2,4 px (było 1,6), krycie 0,9 (było 0,6), kreska 9 / 5 (było 7 / 5), grot krycie 0,9. Odrzucone: kolor akcentu (myli się z zaznaczeniem i niebieską gałęzią), grube kropki (zlewają się przy małym powiększeniu).
 - **2026-12-08 – menu połączenia** (`/wypytaj`, karty; persony 2026-12-03, znane problemy 7; część 7.2). Do wdrożenia:
   - Stuknięcie / klik w strzałkę: strzałka podświetlona, menu przy niej. Trafia też niewidoczny pas ok. 24 px; węzeł na linii wygrywa; mysz – kursor „rączka”. Odrzucone: zaznaczenie strzałki jak węzła (nowy rodzaj zaznaczenia), zaznaczenie węzła źródłowego (bez usuwania jednego z kilku).
   - Pozycje: „Odwróć kierunek”, „W obie strony” (przy dwukierunkowej „W jedną stronę”, „Odwróć” wtedy nieaktywne), kreska, „Usuń połączenie” (dymek z „Cofnij”). Etykieta później. Odrzucone: samo „Usuń”.

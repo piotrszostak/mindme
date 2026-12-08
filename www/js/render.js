@@ -218,7 +218,7 @@ function segRect(x0, y0, x1, y1, r) {
 const REL_HEAD = 11.2; /* długość grotu (px mapy) = markerWidth */
 const REL_DEFS =
   `<defs><marker id="relA" viewBox="0 0 10 10" refX="0" refY="5" markerUnits="userSpaceOnUse" markerWidth="${REL_HEAD}" markerHeight="${REL_HEAD}" orient="auto-start-reverse">` +
-  '<path d="M0 1L10 5L0 9z" fill="var(--fg)" fill-opacity=".6"/></marker></defs>';
+  '<path d="M0 1L10 5L0 9z" fill="var(--fg)" fill-opacity=".9"/></marker></defs>';
 /** @param {MapNode} n @param {string} col kolor gałęzi @param {string} [extra] dodatkowe klasy */
 function nodeHTML(n, col, extra = '') {
   const cl = col || 'var(--acc)';
@@ -350,7 +350,7 @@ function render(keepView) {
       ? REL_DEFS +
         R.map(
           ([, , bi]) =>
-            `<path class="rel" fill="none" stroke="var(--fg)" stroke-opacity=".6" stroke-width="1.6" stroke-dasharray="7 5"${bi ? ' marker-start="url(#relA)"' : ''} marker-end="url(#relA)" pointer-events="none"/>`
+            `<path class="rel" fill="none" stroke="var(--fg)" stroke-opacity=".9" stroke-width="2.4" stroke-dasharray="9 5"${bi ? ' marker-start="url(#relA)"' : ''} marker-end="url(#relA)" pointer-events="none"/>`
         ).join('')
       : '') +
     ghosts.map(g => nodeHTML(g.n, g.col, ' leave')).join('') +
