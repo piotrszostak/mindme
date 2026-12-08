@@ -25,6 +25,32 @@ const hits = page =>
     return out;
   });
 
+/* krótkie połączenie między braćmi odlatywało wielkim łukiem za korzeń, poza ekran (prototyp 2026-12-08):
+   wygięcie najwyżej ok. 0,6 długości połączenia (min. 45 px) – lepiej przejść pod węzłem niż zniknąć z ekranu */
+test('łuk nie odlatuje daleko: wybrzuszenie najwyżej ok. 0,6 długości połączenia', async ({ page }) => {
+  await loadMap(
+    page,
+    '# Projekt\n- Pomysły <!--id:k1--> <!--rel:k4-->\n  - Szkic\n  - Notatki\n- Plan <!--id:k2-->\n  - Etap 1\n  - Etap 2\n' +
+      '- Ludzie <!--id:k3-->\n- Budżet <!--id:k4-->\n- Termin <!--id:k5-->\n'
+  );
+  const r = await page.evaluate(() => {
+    const { p: a, c: b, el } = drawR[0],
+      p = P(a),
+      q = P(b),
+      ax = p.x + a.w / 2,
+      bx = q.x + b.w / 2,
+      L = Math.hypot(bx - ax, q.y - p.y),
+      T = el.getTotalLength();
+    let far = 0;
+    for (let s = 0; s <= T; s += 2) {
+      const pt = el.getPointAtLength(s);
+      far = Math.max(far, Math.abs((bx - ax) * (p.y - pt.y) - (ax - pt.x) * (q.y - p.y)) / L);
+    }
+    return { far, L };
+  });
+  expect(r.far).toBeLessThanOrEqual(Math.max(45, 0.6 * r.L));
+});
+
 /** ścieżka sprzed omijania (wzorzec: zwykła relacja bez przeszkód ma zostać taka sama) */
 const plain = page =>
   page.evaluate(() =>
