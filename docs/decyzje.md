@@ -8,6 +8,7 @@ Wpis: data, decyzja, powód, odrzucone opcje. Założenia agenta oznaczone jako 
 
 ## Podjęte
 
+- **2026-12-08 – kreska między „Usuń połączenia” a „Usuń gałąź”** (karta). W menu podręcznym pozycja zostaje przy „Połącz z…”, kreska oddziela usuwanie gałęzi. Odrzucone: bez zmian (wystarczy „Cofnij”), wybór w przycisku „Połącz” dolnego paska (traci działanie jednym stuknięciem).
 - **2026-12-08 – „Usuń połączenia”: dymek z „Cofnij”** (założenie agenta – ten sam wzór co przy usunięciu węzła; persony 2026-12-03, znane problemy 7). Dymek znika przy następnej zmianie, jak „Usunięto”. Odrzucone: pytanie przed usunięciem (persony chwalą usuwanie bez pytania z „Cofnij”).
 - **2026-12-05 – README po angielsku, krótka wizytówka** (wybór użytkownika z 3 wersji). `README.md` po angielsku: opis, link do aplikacji, funkcje, przykład pliku, uruchomienie. Pełna instrukcja obsługi (skróty, vim, format pliku) po polsku w `docs/obsluga.md` (przeniesiona z dawnego README), rozwój w `CONTRIBUTING.md`. Powód: większy zasięg na GitHubie. Odrzucone: dawne README z poprawkami; krótka wizytówka po polsku. Założenie agenta: tabela skrótów utrzymywana w `docs/obsluga.md`.
 

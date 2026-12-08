@@ -47,6 +47,21 @@ test.describe('menu podręczne węzła', () => {
     await expect(menu(page)).toBeHidden();
   });
 
+  /* „Usuń połączenia” tuż nad „Usuń gałąź” – łatwo stuknąć nie to (persony 2026-12-03; karta 2026-12-08) */
+  test('kreska między „Usuń połączenia” a „Usuń gałąź”', async ({ page }) => {
+    await loadMap(page, MD);
+    await page.evaluate(() => {
+      go(vis().find(n => n.text === 'Dwa').id);
+      connect(vis().find(n => n.text === 'Trzy').id);
+    });
+    const b = await box(page, 'Dwa');
+    await page.mouse.click(b.cx, b.cy, { button: 'right' });
+    const seq = await page.$$eval('#menu hr, #menu [data-act]', es =>
+      es.map(e => (e.tagName === 'HR' ? '-' : /** @type {HTMLElement} */ (e).dataset.act))
+    );
+    expect(seq.slice(-4)).toEqual(['link', 'unlink', '-', 'del']);
+  });
+
   test('PPM na tle otwiera to samo menu dla zaznaczonego węzła', async ({ page }) => {
     await loadMap(page, MD);
     const b = await box(page, 'Dwa');
