@@ -51,8 +51,8 @@ function edgeD(p, c) {
   return `M${x1} ${a.y}C${x1 + m * s} ${a.y} ${x2 - m * s} ${b.y} ${x2} ${b.y}`;
 }
 /**
- * Relacja (7.2): zakrzywiona przerywana linia od brzegu źródła do brzegu celu, wybrzuszona w bok (Bézier, bez omijania
- * przeszkód), z pozycji wyświetlanych – jedzie razem z animacją. Koniec z grotem cofnięty o długość grotu: kreska
+ * Relacja (7.2): zakrzywiona przerywana linia od brzegu źródła do brzegu celu, wybrzuszona w bok (Bézier; gdy przecina
+ * inny węzeł – wygina się mocniej obok niego, zob. `relHits`), z pozycji wyświetlanych – jedzie razem z animacją. Koniec z grotem cofnięty o długość grotu: kreska
  * kończy się u jego podstawy, czubek dochodzi do brzegu węzła (półprzezroczysty grot nie pokazuje linii pod sobą).
  * @param {MapNode} a źródło @param {MapNode} b cel @param {boolean} [bi] grot także na początku
  */
@@ -70,17 +70,45 @@ function relD(a, b, bi = false) {
     const t = Math.min(vx ? n.w / 2 / Math.abs(vx) : 1e9, vy ? n.h / 2 / Math.abs(vy) : 1e9) + 3;
     return [cx + vx * t, cy + vy * t];
   };
-  const [x1, y1] = edge(a, ax, p.y, ux, uy),
-    [x2, y2] = edge(b, bx, q.y, -ux, -uy),
-    o = Math.min(70, L * 0.22),
-    nx = -uy * o,
-    ny = ux * o,
+  let [x1, y1] = edge(a, ax, p.y, ux, uy),
+    [x2, y2] = edge(b, bx, q.y, -ux, -uy);
+  const o = Math.min(70, L * 0.22),
     dx = (x2 - x1) / 3,
-    dy = (y2 - y1) / 3,
-    c1x = x1 + dx + nx,
-    c1y = y1 + dy + ny,
-    c2x = x2 - dx + nx,
-    c2y = y2 - dy + ny;
+    dy = (y2 - y1) / 3;
+  let c1x = x1 + dx - uy * o,
+    c1y = y1 + dy + ux * o,
+    c2x = x2 - dx - uy * o,
+    c2y = y2 - dy + ux * o;
+  /* omijanie (decyzja 2026-12-08): gdy krzywa przecina inny węzeł, większe wygięcie w bok – najpierw w stronę,
+     po której jest mniej węzłów; układ mapy się nie zmienia */
+  const obs = relObstacles(a, b, ax, p.y, bx, q.y);
+  /* nic nie pomaga – zostaje wariant z najmniejszą liczbą przeciętych węzłów (przy remisie zwykły łuk) */
+  let best = obs.length ? relHits(obs, x1, y1, c1x, c1y, c2x, c2y, x2, y2) : 0;
+  if (best) {
+    let side = 0;
+    for (const r of obs) side += Math.sign((r.x + r.w / 2 - ax) * -uy + (r.y + r.h / 2 - p.y) * ux);
+    const s0 = side > 0 ? -1 : 1;
+    for (const off of REL_BENDS) {
+      for (const s of [s0, -s0]) {
+        const k = off * s,
+          d1x = ax + (bx - ax) / 3 - uy * k,
+          d1y = p.y + (q.y - p.y) / 3 + ux * k,
+          d2x = bx - (bx - ax) / 3 - uy * k,
+          d2y = q.y - (q.y - p.y) / 3 + ux * k,
+          e1 = relEdge(a, ax, p.y, d1x, d1y),
+          e2 = relEdge(b, bx, q.y, d2x, d2y),
+          h = relHits(obs, e1[0], e1[1], d1x, d1y, d2x, d2y, e2[0], e2[1], best);
+        if (h < best) {
+          best = h;
+          [x1, y1] = e1;
+          [x2, y2] = e2;
+          [c1x, c1y, c2x, c2y] = [d1x, d1y, d2x, d2y];
+        }
+        if (!h) break;
+      }
+      if (!best) break;
+    }
+  }
   /** punkt (x, y) cofnięty o długość grotu w stronę punktu kontrolnego (cx, cy) – wzdłuż stycznej końca
    * @type {(x: number, y: number, cx: number, cy: number) => [number, number]} */
   const back = (x, y, cx, cy) => {
@@ -91,6 +119,98 @@ function relD(a, b, bi = false) {
   const [ex, ey] = back(x2, y2, c2x, c2y),
     [sx, sy] = bi ? back(x1, y1, c1x, c1y) : [x1, y1];
   return `M${sx} ${sy}C${c1x} ${c1y} ${c2x} ${c2y} ${ex} ${ey}`;
+}
+/* omijanie węzłów przez relację: przesunięcia punktów kontrolnych w bok (px mapy), od najmniejszego; łuk odchodzi
+   od cięciwy o ok. 3/4 przesunięcia */
+const REL_BENDS = [30, 50, 75, 105, 140, 185, 240, 310];
+const REL_PAD = 4; /* odstęp linii od cudzego węzła */
+/**
+ * Prostokąty (z marginesem) widocznych węzłów poza końcami relacji, w zasięgu największego łuku – z pozycji wyświetlanych.
+ * @param {MapNode} a @param {MapNode} b @param {number} ax @param {number} ay @param {number} bx @param {number} by
+ * @returns {{x: number, y: number, w: number, h: number}[]}
+ */
+function relObstacles(a, b, ax, ay, bx, by) {
+  const m = REL_BENDS[REL_BENDS.length - 1] * 0.75 + REL_PAD,
+    lx = Math.min(ax, bx) - m,
+    rx = Math.max(ax, bx) + m,
+    ty = Math.min(ay, by) - m,
+    by2 = Math.max(ay, by) + m,
+    out = [];
+  for (const d of drawN) {
+    const n = d.n;
+    if (d.ghost || n === a || n === b) continue;
+    const p = P(n),
+      r = { x: p.x - REL_PAD, y: p.y - n.h / 2 - REL_PAD, w: n.w + 2 * REL_PAD, h: n.h + 2 * REL_PAD };
+    if (r.x < rx && r.x + r.w > lx && r.y < by2 && r.y + r.h > ty) out.push(r);
+  }
+  return out;
+}
+/** punkt tuż za brzegiem węzła (środek cx, cy) w stronę punktu (tx, ty)
+ * @param {MapNode} n @param {number} cx @param {number} cy @param {number} tx @param {number} ty @returns {[number, number]} */
+function relEdge(n, cx, cy, tx, ty) {
+  const L = Math.hypot(tx - cx, ty - cy) || 1,
+    vx = (tx - cx) / L,
+    vy = (ty - cy) / L,
+    t = Math.min(vx ? n.w / 2 / Math.abs(vx) : 1e9, vy ? n.h / 2 / Math.abs(vy) : 1e9) + 3;
+  return [cx + vx * t, cy + vy * t];
+}
+/**
+ * Ile prostokątów przecina krzywa Béziera (x0,y0)–(x3,y3) z punktami kontrolnymi (x1,y1), (x2,y2) – łamana z 20 odcinków.
+ * @param {{x: number, y: number, w: number, h: number}[]} rs
+ * @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1
+ * @param {number} x2 @param {number} y2 @param {number} x3 @param {number} y3
+ * @param {number} [limit] wystarczy wiedzieć, czy przecina co najmniej tyle (szybciej)
+ */
+function relHits(rs, x0, y0, x1, y1, x2, y2, x3, y3, limit = Infinity) {
+  const N = REL_SEG,
+    pt = REL_PT;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N,
+      u = 1 - t;
+    pt[2 * i] = u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3;
+    pt[2 * i + 1] = u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3;
+  }
+  /* krzywa leży w otoczce punktów kontrolnych – prostokąt poza nią odpada od razu */
+  const lx = Math.min(x0, x1, x2, x3),
+    rx = Math.max(x0, x1, x2, x3),
+    ty = Math.min(y0, y1, y2, y3),
+    by = Math.max(y0, y1, y2, y3);
+  let hits = 0;
+  for (const r of rs) {
+    if (r.x > rx || r.x + r.w < lx || r.y > by || r.y + r.h < ty) continue;
+    for (let i = 0; i < N; i++) {
+      const ax = pt[2 * i],
+        ay = pt[2 * i + 1],
+        bx = pt[2 * i + 2],
+        by2 = pt[2 * i + 3];
+      if (Math.max(ax, bx) < r.x || Math.min(ax, bx) > r.x + r.w) continue;
+      if (Math.max(ay, by2) < r.y || Math.min(ay, by2) > r.y + r.h) continue;
+      if (segRect(ax, ay, bx, by2, r)) {
+        if (++hits >= limit) return hits;
+        break;
+      }
+    }
+  }
+  return hits;
+}
+const REL_SEG = 20; /* odcinki łamanej przybliżającej krzywą */
+const REL_PT = new Float64Array(2 * REL_SEG + 2);
+/** czy odcinek (x0,y0)–(x1,y1) przecina prostokąt (przycinanie Lianga–Barsky’ego)
+ * @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 @param {{x: number, y: number, w: number, h: number}} r */
+function segRect(x0, y0, x1, y1, r) {
+  const dx = x1 - x0,
+    dy = y1 - y0;
+  let t0 = 0,
+    t1 = 1;
+  /** @param {number} pp @param {number} qq */
+  const clip = (pp, qq) => {
+    if (!pp) return qq >= 0;
+    const t = qq / pp;
+    if (pp < 0) t0 = Math.max(t0, t);
+    else t1 = Math.min(t1, t);
+    return t0 <= t1;
+  };
+  return clip(-dx, x0 - r.x) && clip(dx, r.x + r.w - x0) && clip(-dy, y0 - r.y) && clip(dy, r.y + r.h - y0);
 }
 /* relacje pod węzłami (2026-12-01: węzeł przykrywa linię), w neutralnym kolorze tekstu (eksport podmienia `var(--fg)`);
    grot – znacznik SVG, `auto-start-reverse` – ten sam grot na początku relacji w dwie strony; zaczepiony podstawą
@@ -240,6 +360,7 @@ function render(keepView) {
   drawE = AE.map((e, i) => ({ p: e[0], c: e[1], el: ps[i], ghost: i < GE.length ? ghosts[i] : null }));
   const rs = /** @type {NodeListOf<SVGPathElement>} */ ($('g').querySelectorAll('path.rel'));
   drawR = R.map(([p, c, bi], i) => ({ p, c, bi, el: rs[i], ghost: null }));
+  if (relHot) relHotSync(); /* menu połączenia otwarte – podświetlenie przeżywa przebudowę */
   /** @type {{n: MapNode, col: string, ghost?: Ghost}[]} */
   const all = ghosts.map(g => ({ n: g.n, col: g.col, ghost: g }));
   for (const n of N) all.push({ n, col: C.get(n.id) || '' });

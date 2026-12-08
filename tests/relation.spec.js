@@ -167,7 +167,141 @@ test.describe('relacje: rysowanie', () => {
   });
 });
 
-test.describe('relacje: „Połącz” i „Usuń połączenia”', () => {
+/* menu połączenia (decyzje 2026-12-08): odwróć, w obie strony / w jedną stronę, usuń jedno połączenie */
+test.describe('relacje: operacje na jednym połączeniu', () => {
+  const md = '# R\n\n- a <!--id:k1--> <!--rel:k2,k3-->\n- b <!--id:k2-->\n- c <!--id:k3-->\n';
+  /** wywołaj operację `fn(id źródła, id celu)` po tekstach węzłów */
+  const op = (page, fn, a, b) =>
+    page.evaluate(
+      ([fn, a, b]) => {
+        const id = t => vis().find(n => n.text === t).id;
+        globalThis[fn](id(a), id(b));
+        return serialize(root);
+      },
+      [fn, a, b]
+    );
+
+  test('lista połączeń węzła: wychodzące i przychodzące, dwukierunkowe raz', async ({ page }) => {
+    await loadMap(page, '# R\n\n- a <!--id:k1--> <!--rel:k2,k3-->\n- b <!--id:k2--> <!--rel:k1-->\n- c <!--id:k3-->\n');
+    const ls = t =>
+      page.evaluate(
+        t => relsOf(vis().find(n => n.text === t)).map(r => `${r.p.text}>${r.c.text}${r.bi ? '<' : ''}`),
+        t
+      );
+    expect(await ls('a')).toEqual(['a>b<', 'a>c']);
+    expect(await ls('b')).toEqual(['a>b<']);
+    expect(await ls('c')).toEqual(['a>c']);
+  });
+
+  test('odwróć kierunek: b → a; Ctrl+Z wraca', async ({ page }) => {
+    await loadMap(page, md);
+    expect(await op(page, 'relFlip', 'a', 'b')).toBe(
+      '# R\n\n- a <!--id:k1--> <!--rel:k3-->\n- b <!--id:k2--> <!--rel:k1-->\n- c <!--id:k3-->\n'
+    );
+    await page.evaluate(() => undo());
+    expect(await page.evaluate(() => serialize(root))).toBe(md);
+  });
+
+  test('w obie strony i z powrotem w jedną stronę', async ({ page }) => {
+    await loadMap(page, md);
+    expect(await op(page, 'relBoth', 'a', 'c')).toBe(
+      '# R\n\n- a <!--id:k1--> <!--rel:k2,k3-->\n- b <!--id:k2-->\n- c <!--id:k3--> <!--rel:k1-->\n'
+    );
+    await expect(page.locator('#g path.rel[marker-start]')).toHaveCount(1);
+    expect(await op(page, 'relBoth', 'a', 'c')).toBe(md);
+    await expect(page.locator('#g path.rel[marker-start]')).toHaveCount(0);
+  });
+
+  /** punkt ekranu na strzałce: środek, albo 10 px obok niego (w pasie trafiania) */
+  const relPt = (page, i = 0, off = 0) =>
+    page.$$eval(
+      '#g path.rel',
+      (ps, [i, off]) => {
+        const p = ps[i],
+          L = p.getTotalLength(),
+          q = p.getPointAtLength(L / 2),
+          q2 = p.getPointAtLength(L / 2 + 1),
+          m = p.getScreenCTM(),
+          dx = q2.x - q.x,
+          dy = q2.y - q.y,
+          d = Math.hypot(dx, dy) || 1;
+        /* prostopadle do linii, w pikselach ekranu */
+        return { x: q.x * m.a + m.e + (-dy / d) * off, y: q.y * m.d + m.f + (dx / d) * off };
+      },
+      [i, off]
+    );
+
+  test('klik w strzałkę (także 10 px obok) otwiera jej menu i podświetla ją; Esc zamyka', async ({ page }) => {
+    await loadMap(page, '# R\n\n- a <!--id:k1--> <!--rel:k3-->\n- b\n- c <!--id:k3-->\n');
+    const at = await relPt(page, 0, 10);
+    await page.mouse.move(at.x, at.y);
+    await expect(page.locator('#sv')).toHaveClass(/onrel/);
+    await page.mouse.click(at.x, at.y);
+    await expect(page.locator('#menu .mh')).toHaveText('Połączenie: a → c');
+    await expect(page.locator('#g path.rel.hot')).toHaveCount(1);
+    await expect(page.locator('#menu button', { hasText: 'Usuń wszystkie' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#menu')).toBeHidden();
+    await expect(page.locator('#g path.rel.hot')).toHaveCount(0);
+    // daleko od linii – zwykłe tło, bez menu
+    const far = await relPt(page, 0, 40);
+    await page.mouse.click(far.x, far.y);
+    await expect(page.locator('#menu')).toBeHidden();
+  });
+
+  test('stuknięcie palcem w strzałkę: menu, „W obie strony” rysuje dwa groty', async ({ page }) => {
+    await loadMap(page, '# R\n\n- a <!--id:k1--> <!--rel:k3-->\n- b\n- c <!--id:k3-->\n');
+    const at = await relPt(page, 0, 8);
+    await page.evaluate(({ x, y }) => {
+      const o = { clientX: x, clientY: y, pointerId: 5, pointerType: 'touch', bubbles: true, isPrimary: true };
+      sv.dispatchEvent(new PointerEvent('pointerdown', o));
+      sv.dispatchEvent(new PointerEvent('pointerup', o));
+    }, at);
+    await expect(page.locator('#menu .mh')).toHaveText('Połączenie: a → c');
+    await page.waitForTimeout(400); /* menu po dotyku przez chwilę nie przyjmuje stuknięć */
+    await page.locator('#menu button', { hasText: 'W obie strony' }).click();
+    await expect(page.locator('#g path.rel[marker-start]')).toHaveCount(1);
+  });
+
+  test('Ctrl+Shift+L: menu przy pierwszej strzałce węzła; l / h – następna / poprzednia; j / k, Enter', async ({
+    page,
+  }) => {
+    await loadMap(page, md);
+    await page.evaluate(() => go(vis().find(n => n.text === 'a').id));
+    await page.keyboard.press('Control+Shift+L');
+    const head = page.locator('#menu .mh');
+    await expect(head).toHaveText('Połączenie: a → b (1/2)');
+    await expect(page.locator('#menu button', { hasText: 'Usuń wszystkie połączenia węzła' })).toHaveCount(1);
+    await page.keyboard.press('l');
+    await expect(head).toHaveText('Połączenie: a → c (2/2)');
+    await page.keyboard.press('l');
+    await expect(head).toHaveText('Połączenie: a → b (1/2)');
+    await page.keyboard.press('h');
+    await expect(head).toHaveText('Połączenie: a → c (2/2)');
+    await expect(page.locator('#menu button:focus')).toHaveText('Odwróć kierunek');
+    await page.keyboard.press('j');
+    await expect(page.locator('#menu button:focus')).toHaveText('W obie strony');
+    await page.keyboard.press('k');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#menu button:focus')).toHaveText('Usuń połączenie');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => serialize(root))).toBe(
+      '# R\n\n- a <!--id:k1--> <!--rel:k2-->\n- b <!--id:k2-->\n- c\n'
+    );
+  });
+
+  test('usuń jedno połączenie (także dwukierunkowe), inne zostają; dymek z „Cofnij”', async ({ page }) => {
+    await loadMap(page, '# R\n\n- a <!--id:k1--> <!--rel:k2,k3-->\n- b <!--id:k2--> <!--rel:k1-->\n- c <!--id:k3-->\n');
+    expect(await op(page, 'relDel', 'a', 'b')).toBe('# R\n\n- a <!--id:k1--> <!--rel:k3-->\n- b\n- c <!--id:k3-->\n');
+    await expect(page.locator('#g path.rel')).toHaveCount(1);
+    await expect(page.locator('#info')).toContainText('usunięto połączenie');
+    await page.evaluate(() => undo());
+    await expect(page.locator('#g path.rel')).toHaveCount(2);
+  });
+});
+
+test.describe('relacje: „Połącz” i „Połączenia…”', () => {
   const PLAIN = '# R\n\n- a\n- b\n- c\n';
   const select = (page, t) => page.evaluate(t => go(vis().find(n => n.text === t).id), t);
   /** przeciągnij „+” zaznaczonego węzła i puść w punkcie (x, y) */
@@ -207,7 +341,7 @@ test.describe('relacje: „Połącz” i „Usuń połączenia”', () => {
     await expect(item(page, 'Połącz')).toHaveCount(0);
   });
 
-  test('menu podręczne: „Usuń połączenia” tylko przy węźle z relacją; plik wraca do stanu sprzed połączenia', async ({
+  test('menu podręczne: „Połączenia…” tylko przy węźle z relacją; plik wraca do stanu sprzed połączenia', async ({
     page,
   }) => {
     await loadMap(page, '# R\n\n- a <!--id:k1--> <!--rel:k2-->\n- b <!--id:k2-->\n- c <!--id:k3-->\n');
@@ -217,10 +351,13 @@ test.describe('relacje: „Połącz” i „Usuń połączenia”', () => {
     ]) {
       const b = await box(page, t);
       await page.mouse.click(b.cx, b.cy, { button: 'right' });
-      await expect(item(page, 'Usuń połączenia')).toHaveCount(has ? 1 : 0);
+      await expect(item(page, 'Połączenia…')).toHaveCount(has ? 1 : 0);
       if (!has) await page.keyboard.press('Escape');
     }
-    await item(page, 'Usuń połączenia').click(); // przy celu – usuwa też relację przychodzącą
+    await item(page, 'Połączenia…').click(); // przy celu – menu połączenia przychodzącego
+    await expect(page.locator('#menu .mh')).toHaveText('Połączenie: a → b');
+    await expect(page.locator('#g path.rel.hot')).toHaveCount(1);
+    await item(page, 'Usuń połączenie').click();
     expect(await page.evaluate(() => serialize(root))).toBe('# R\n\n- a\n- b\n- c <!--id:k3-->\n'); // k3 z pliku zostaje
     await expect(page.locator('#g path.rel')).toHaveCount(0);
   });

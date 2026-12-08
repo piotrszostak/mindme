@@ -59,7 +59,7 @@ test.describe('menu podręczne węzła', () => {
     const seq = await page.$$eval('#menu hr, #menu [data-act]', es =>
       es.map(e => (e.tagName === 'HR' ? '-' : /** @type {HTMLElement} */ (e).dataset.act))
     );
-    expect(seq.slice(-4)).toEqual(['link', 'unlink', '-', 'del']);
+    expect(seq.slice(-4)).toEqual(['link', 'rels', '-', 'del']);
   });
 
   test('PPM na tle otwiera to samo menu dla zaznaczonego węzła', async ({ page }) => {

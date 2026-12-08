@@ -101,9 +101,82 @@ function unlink() {
       m.rel = m.rel.filter(k => k !== f.n.key);
       if (!m.rel.length) delete m.rel;
     }
-  const used = new Set(ns.flatMap(m => m.rel || []));
-  for (const m of touched) if (m.key && !m.rel && !used.has(m.key)) delete m.key;
+  dropKeys(touched);
   info('usunięto połączenia (Ctrl+Z – cofnij)', false, { t: 'Cofnij', f: undo }); /* jak przy usunięciu węzła */
+  changed(true);
+}
+/** identyfikatory, których po zmianie nic nie używa, znikają z pliku (tylko u węzłów, których dotyczyła zmiana)
+ * @param {Iterable<MapNode>} touched */
+function dropKeys(touched) {
+  const used = new Set(allNodes().flatMap(m => m.rel || []));
+  for (const m of touched) if (m.key && !m.rel && !used.has(m.key)) delete m.key;
+}
+/* ---- jedno połączenie (menu połączenia, decyzje 2026-12-08): `p` → `c`, dwukierunkowe (`bi`) – jedna pozycja ---- */
+/** @typedef {{ p: MapNode, c: MapNode, bi: boolean }} Rel */
+/** czy `a` wskazuje na `b` @param {MapNode} a @param {MapNode} b */
+const relTo = (a, b) => !!b.key && !!a.rel?.includes(b.key);
+/** połączenia węzła (wychodzące, potem przychodzące; dwukierunkowe raz) @param {MapNode} n @returns {Rel[]} */
+function relsOf(n) {
+  const ns = allNodes(),
+    /** @type {Rel[]} */ out = [];
+  for (const k of n.rel || []) {
+    const c = ns.find(m => m.key === k);
+    if (!c || c === n) continue;
+    const bi = relTo(c, n);
+    /* dwukierunkowe – od węzła wyżej w mapie, jak rysuje `render` (ta sama nazwa z obu końców) */
+    out.push(bi && ns.indexOf(c) < ns.indexOf(n) ? { p: c, c: n, bi } : { p: n, c, bi });
+  }
+  for (const m of ns) if (m !== n && relTo(m, n) && !relTo(n, m)) out.push({ p: m, c: n, bi: false });
+  return out;
+}
+/** węzły połączenia po id; `null`, gdy połączenia nie ma @param {number} a @param {number} b */
+function relPair(a, b) {
+  const p = find(a)?.n,
+    c = find(b)?.n;
+  return p && c && (relTo(p, c) || relTo(c, p)) ? { p, c } : null;
+}
+/** usuń kierunek `a` → `b` @param {MapNode} a @param {MapNode} b */
+function relCut(a, b) {
+  if (!a.rel) return;
+  a.rel = a.rel.filter(k => k !== b.key);
+  if (!a.rel.length) delete a.rel;
+}
+/** odwróć kierunek jednokierunkowego połączenia @param {number} a źródło @param {number} b cel */
+function relFlip(a, b) {
+  const r = relPair(a, b);
+  if (!r || !relTo(r.p, r.c) || relTo(r.c, r.p)) return;
+  snap();
+  relCut(r.p, r.c);
+  (r.c.rel ||= []).push(keyOf(r.p));
+  dropKeys([r.p, r.c]);
+  info('odwrócono kierunek połączenia (Ctrl+Z – cofnij)');
+  changed(true);
+}
+/** w obie strony; dwukierunkowe → w jedną stronę (`a` → `b`) @param {number} a @param {number} b */
+function relBoth(a, b) {
+  const r = relPair(a, b);
+  if (!r) return;
+  snap();
+  if (relTo(r.c, r.p) && relTo(r.p, r.c)) {
+    relCut(r.c, r.p);
+    dropKeys([r.p, r.c]);
+    info('połączenie w jedną stronę (Ctrl+Z – cofnij)');
+  } else {
+    const [s, t] = relTo(r.p, r.c) ? [r.c, r.p] : [r.p, r.c];
+    (s.rel ||= []).push(keyOf(t));
+    info('połączenie w obie strony (Ctrl+Z – cofnij)');
+  }
+  changed(true);
+}
+/** usuń jedno połączenie (oba kierunki) @param {number} a @param {number} b */
+function relDel(a, b) {
+  const r = relPair(a, b);
+  if (!r) return;
+  snap();
+  relCut(r.p, r.c);
+  relCut(r.c, r.p);
+  dropKeys([r.p, r.c]);
+  info('usunięto połączenie (Ctrl+Z – cofnij)', false, { t: 'Cofnij', f: undo });
   changed(true);
 }
 /** po usunięciu gałęzi: relacje do jej węzłów znikają (wycięcie je zostawia – wklejona gałąź łączy się z powrotem)

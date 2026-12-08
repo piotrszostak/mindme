@@ -139,10 +139,10 @@ const PAIRS = [
     [[':', 'l', 'i', 'n', 'k', 'Enter', 'ArrowDown', 'Enter']], // komenda „:link”
   ],
   [
-    'usuń połączenia (3.8)',
+    'menu połączenia: usuń połączenie (2026-12-08)',
     'a1',
-    ['Control+l', 'ArrowDown', 'Enter', 'Control+Shift+L'],
-    ['r', 'j', 'Enter', 'R'],
+    ['Control+l', 'ArrowDown', 'Enter', 'Control+Shift+L', 'ArrowDown', 'ArrowDown', 'Enter'],
+    ['r', 'j', 'Enter', 'R', 'j', 'j', 'Enter'],
     async p => expect(await md(p)).toBe(MD.replace('\n', '\n\n')),
   ],
   ['cofnij', 'b', ['Delete', 'Control+z'], ['x', 'u'], async p => expect(await md(p)).toBe(MD.replace('\n', '\n\n'))],
