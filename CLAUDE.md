@@ -111,6 +111,7 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Przeglądarka testowa (headless) chowa paski przewijania – zrzut ich nie pokaże; wygląd paska sprawdza użytkownik na telefonie, układ (co się przewija) – test.
 - Prototyp na prawdziwej aplikacji (kopia `index.html` ze skryptami `/js/…`) autozapisuje do `mm.md` użytkownika (ten sam adres) → na początku prototypu `Storage.prototype.getItem/setItem/removeItem` dla `localStorage` podmienione na pamięć; własne nazwy w skrypcie prototypu nie mogą się powtarzać z globalnymi aplikacji (`pick` → „Identifier 'pick' has already been declared”).
 - Zrzut panelu podglądu bywa pomniejszony (okno 1024 px, zrzut 800 px) → współrzędne z `getBoundingClientRect` przelicz przez skalę zrzutu, zanim klikniesz `computer`; inaczej klik trafia obok (w sąsiedni węzeł).
+- Każde uruchomienie Playwrighta czyści `test-results/` → zrzuty do obejrzenia zapisuj do scratchpadu (ścieżka bezwzględna w `page.screenshot`), inaczej następny przebieg testów skasuje je przed `Read`.
 - `git stash drop` / `clear` blokuje blokada gita – po zgodzie użytkownika podaj mu komendę do wykonania.
 
 # Granice pracy
