@@ -322,6 +322,12 @@ svg {
     15px/1.35 var(--ff, system-ui),
     sans-serif;
   display: none;
+  user-select: none; /* stuknięcie zaznacza wiersz, nie tekst */
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#tree .tw:not(:empty) {
+  cursor: pointer;
 }
 body.v-tree #tree {
   display: block;

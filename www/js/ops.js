@@ -593,6 +593,7 @@ function toChild(n, pred = () => true) {
 function shift(key) {
   const f = S();
   if (!f) return;
+  if (trv) return treeShift(key);
   const v = key === 'ArrowUp' || key === 'ArrowDown',
     fwd = key === 'ArrowDown' || key === 'ArrowRight';
   if (dir === 'down') return v ? (fwd ? indent() : outdent()) : moveSib(fwd ? 1 : -1);
@@ -604,6 +605,7 @@ function shift(key) {
 /* strzałki zgodne z tym, co widać na ekranie (zależnie od układu i strony) */
 /** strzałki zgodne z tym, co widać (układ i strona) @param {string} key */
 function arrow(key) {
+  if (trv) return treeArrow(key);
   const f = S();
   if (!f) return go(first().id);
   const n = f.n;

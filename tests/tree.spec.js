@@ -63,6 +63,84 @@ test.describe('wejście i wyjście', () => {
   });
 });
 
+test.describe('zaznaczanie, strzałki i zwijanie', () => {
+  const MDF = '# Środek\n- Jeden\n  - 1a\n  - 1b\n    - x\n- Dwa\n';
+  const at = page => page.evaluate(() => S()?.n.text);
+  test('↑↓ i jk – widoczne wiersze po kolei, przez poziomy; strzałki niezależne od układu', async ({ page }) => {
+    await loadMap(page, MDF);
+    await page.evaluate(() => setLayout('left'));
+    await page.locator('#btr').click();
+    await page.evaluate(() => go(root.children[0].id));
+    const seq = [];
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press('ArrowDown');
+      seq.push(await at(page));
+    }
+    expect(seq).toEqual(['Jeden', '1a', '1b', 'x', 'Dwa']);
+    await page.keyboard.press('ArrowDown'); // ostatni zostaje
+    expect(await at(page)).toBe('Dwa');
+    await page.keyboard.press('k');
+    await page.keyboard.press('k');
+    expect(await at(page)).toBe('1b');
+    await page.keyboard.press('j');
+    expect(await at(page)).toBe('x');
+  });
+
+  test('← zwija, potem idzie do rodzica; → rozwija, potem do pierwszego dziecka; cofanie zwinięcia', async ({
+    page,
+  }) => {
+    await loadMap(page, MDF);
+    await page.locator('#btr').click();
+    await page.evaluate(() => go(vis().find(n => n.text === 'Jeden').id));
+    await page.keyboard.press('ArrowLeft');
+    expect(await page.evaluate(() => S().n.collapsed)).toBe(true);
+    await expect(row(page, '1a')).toHaveCount(0);
+    await expect(row(page, 'Jeden')).toContainText('+3');
+    await page.keyboard.press('ArrowLeft');
+    expect(await at(page)).toBe('Środek');
+    await page.keyboard.press('ArrowLeft'); // korzeń rozwinięty – zwija całą mapę
+    await expect(rows(page)).toHaveCount(1);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    expect(await at(page)).toBe('Jeden');
+    await page.keyboard.press('l'); // rozwija
+    await expect(row(page, '1a')).toHaveCount(1);
+    await page.keyboard.press('l');
+    expect(await at(page)).toBe('1a');
+    // zwinięcie wspólne z mapą i z cofaniem
+    await page.keyboard.press('Control+z');
+    expect(await page.evaluate(() => find(vis()[1].id).n.collapsed)).toBe(true);
+    await page.locator('#bv').click();
+    await expect(page.locator('#sv g.n', { hasText: /^1a$/ })).toHaveCount(0);
+  });
+
+  test('Alt+strzałki i H J K L: przesuń, wsuń, wysuń', async ({ page }) => {
+    await loadMap(page, MDF);
+    await page.locator('#btr').click();
+    await page.evaluate(() => go(vis().find(n => n.text === 'Dwa').id));
+    await page.keyboard.press('Alt+ArrowUp');
+    expect(await texts(page)).toContain('- Dwa\n- Jeden');
+    await page.keyboard.press('Alt+ArrowDown');
+    await page.keyboard.press('Alt+ArrowRight'); // pod „Jeden”
+    expect(await page.evaluate(() => S().p.text)).toBe('Jeden');
+    await page.keyboard.press('H');
+    expect(await page.evaluate(() => S().p.text)).toBe('Środek');
+  });
+
+  test('klik w wiersz zaznacza, w strzałkę zwija i rozwija', async ({ page }) => {
+    await loadMap(page, MDF);
+    await page.locator('#btr').click();
+    await row(page, '1b').locator('.tt').click();
+    expect(await at(page)).toBe('1b');
+    await expect(row(page, '1b')).toHaveClass(/sel/);
+    await row(page, 'Jeden').locator('.tw').click();
+    expect(await at(page)).toBe('Jeden');
+    await expect(row(page, '1a')).toHaveCount(0);
+    await row(page, 'Jeden').locator('.tw').click();
+    await expect(row(page, '1a')).toHaveCount(1);
+  });
+});
+
 test.describe('lista', () => {
   test('wcięcie, kolory gałęzi jak na mapie, liczba węzłów, „+N” przy zwiniętym', async ({ page }) => {
     await loadMap(page, '# Środek\n- Jeden\n  - 1a\n  - 1b<!--c-->\n    - x\n    - y\n- Dwa\n');

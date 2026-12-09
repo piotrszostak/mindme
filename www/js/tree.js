@@ -83,6 +83,47 @@ function treeDraw() {
   t.scrollTop = y;
 }
 
+/** strzałki jak w konspekcie, niezależnie od układu mapy (decyzja 2026-12-09): ↑↓ – poprzedni / następny widoczny wiersz,
+    ← – zwiń, a zwinięty albo bez dzieci: do rodzica, → – rozwiń, a rozwinięty: do pierwszego dziecka
+    @param {string} key */
+function treeArrow(key) {
+  const f = S();
+  if (!f) return go(first().id);
+  const n = f.n,
+    kids = n.children.length > 0;
+  if (key === 'ArrowUp' || key === 'ArrowDown') {
+    const v = vis(),
+      i = v.indexOf(n) + (key === 'ArrowDown' ? 1 : -1);
+    if (i >= 0 && i < v.length) go(v[i].id);
+  } else if (key === 'ArrowLeft') {
+    if (kids && !n.collapsed) fold(true);
+    else if (f.p && f.p !== root) go(f.p.id);
+  } else if (kids) {
+    if (n.collapsed) fold(false);
+    else go(n.children[0].id);
+  }
+}
+
+/** Alt+strzałki i H J K L w drzewku: ↑↓ – przesuń między braćmi, → – wsuń pod poprzedniego brata, ← – wysuń
+    @param {string} key */
+function treeShift(key) {
+  if (key === 'ArrowUp' || key === 'ArrowDown') moveSib(key === 'ArrowDown' ? 1 : -1);
+  else if (key === 'ArrowRight') indent();
+  else outdent();
+}
+
+/* mysz i dotyk: stuknięcie w wiersz zaznacza, w strzałkę – zwija / rozwija (zaznacza też ten wiersz) */
+$('tree').addEventListener('click', e => {
+  const t = asEl(e.target),
+    r = /** @type {HTMLElement | null} */ (t?.closest('.trw'));
+  if (!r) return;
+  const id = +(r.dataset.id || 0);
+  if (t?.closest('.tw') && find(id)?.n.children.length) {
+    sel = id;
+    fold();
+  } else go(id, true);
+});
+
 /** zaznaczony wiersz w polu widzenia */
 function treeShowSel() {
   const r = sel && $('tree').querySelector(`.trw[data-id="${sel}"]`);
