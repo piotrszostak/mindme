@@ -24,7 +24,12 @@ function openMenu(items, x, y, touch, sheet) {
     if (it.tip) b.title = it.tip;
     b.disabled = !!it.off;
     if (it.on) b.classList.add('on');
-    b.innerHTML = icon(it.ic) + `<span>${esc(it.t)}</span>` + (it.k ? `<kbd>${esc(it.k)}</kbd>` : '');
+    if (it.sub) b.classList.add('sub');
+    b.innerHTML =
+      icon(it.ic) +
+      `<span>${esc(it.t)}</span>` +
+      (it.sub ? `<small class="ms">${esc(it.sub)}</small>` : '') +
+      (it.k ? `<kbd>${esc(it.k)}</kbd>` : '');
     b.onclick = () => {
       if (!it.keep) closeMenu();
       it.f();
@@ -268,6 +273,11 @@ function relMenuSel(touch) {
   if (!list.length) return info('węzeł nie ma połączeń');
   relMenu(list, 0, touch);
 }
+/** dopiski pod pozycjami z wyborem miejsca nowego węzła (decyzja 2026-12-09, punkt 10) */
+const MSUB = { sib: 'ten sam poziom', child: 'poziom niżej', root: 'osobna mapa obok' };
+/** „brat” albo – przy korzeniu / bez zaznaczenia – „nowy korzeń”, z dopiskiem
+ * @param {boolean} isRoot @param {string} sibT nazwa dla brata @param {string} rootT nazwa dla nowego korzenia */
+const sibName = (isRoot, sibT, rootT) => (isRoot ? { t: rootT, sub: MSUB.root } : { t: sibT, sub: MSUB.sib });
 /** pozycja menu z tabeli czynności; `o` – zmiany zależne od stanu (np. etykieta) @param {string} id @param {Partial<MenuItem>} [o] @returns {MenuItem} */
 function mi(id, o) {
   const a = actOf(id);
@@ -299,14 +309,15 @@ function ctxItems(touch) {
   return [
     { head: n ? 'Węzeł: ' + (n.text || '…') : 'Brak zaznaczenia – cała mapa' },
     /* 3.8: 8 pozycji w stałej kolejności (dodaj | schowek | połączenia, usuń); reszta w palecie i pod skrótami */
-    mi('child'),
-    mi('sib', { t: !n ? 'Nowy korzeń' : isRoot ? 'Dodaj brata (nowy korzeń)' : 'Dodaj brata' }),
+    mi('child', { sub: MSUB.child }),
+    mi('sib', sibName(!n || isRoot, 'Dodaj brata', 'Nowy korzeń')),
     mi('fold', n && n.collapsed ? { ic: 'unfold', t: 'Rozwiń' } : { t: 'Zwiń' }),
     '-',
     mi('copy'),
     mi('cut'),
     mi('paste', {
       t: n ? 'Wklej jako dziecko' : 'Wklej jako nowy korzeń',
+      sub: n ? MSUB.child : MSUB.root,
       /* jak Ctrl+V: schowek systemowy (przeglądarka może zapytać o zgodę); bez dostępu na dotyku okienko z polem */
       tip: 'Tekst z innych aplikacji (lista → gałąź) albo gałąź skopiowana w mapie – jak Ctrl+V',
       f: () => pasteClip(true, touch) /* przy PPM `touch` bywa pominięte */,

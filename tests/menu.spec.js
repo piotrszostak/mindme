@@ -76,13 +76,42 @@ test.describe('menu podręczne węzła', () => {
     expect(await texts(page)).not.toContain('Dwa');
   });
 
+  /* punkt 10 (decyzja 2026-12-09): słowa zostają, szary dopisek pod pozycją wyjaśnia, gdzie powstanie węzeł */
+  test('dopiski pod Brat / Dziecko: ten sam poziom, poziom niżej; przy korzeniu „Nowy korzeń – osobna mapa obok”', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    const sub = id => act(page, id).locator('.ms');
+    let b = await box(page, 'Dwa');
+    await page.mouse.click(b.cx, b.cy, { button: 'right' });
+    await expect(act(page, 'child').locator('span')).toHaveText('Dodaj dziecko');
+    await expect(sub('child')).toHaveText('poziom niżej');
+    await expect(act(page, 'sib').locator('span')).toHaveText('Dodaj brata');
+    await expect(sub('sib')).toHaveText('ten sam poziom');
+    await expect(sub('paste')).toHaveText('poziom niżej');
+    await expect(sub('copy')).toHaveCount(0); // tylko pozycje z wyborem miejsca
+    // dopisek pod nazwą, skrót dalej w tym samym wierszu co nazwa
+    const [n, s, k] = await Promise.all(
+      [act(page, 'sib').locator('span'), sub('sib'), act(page, 'sib').locator('kbd')].map(l => l.boundingBox())
+    );
+    expect(s.y).toBeGreaterThanOrEqual(n.y + n.height - 1);
+    expect(Math.abs(s.x - n.x)).toBeLessThan(1);
+    expect(Math.abs(k.y + k.height / 2 - (n.y + n.height / 2))).toBeLessThan(3);
+    await page.keyboard.press('Escape');
+    b = await box(page, 'Środek');
+    await page.mouse.click(b.cx, b.cy, { button: 'right' });
+    await expect(act(page, 'sib').locator('span')).toHaveText('Nowy korzeń');
+    await expect(sub('sib')).toHaveText('osobna mapa obok');
+    await page.keyboard.press('Escape');
+  });
+
   test('korzeń: brat tworzy nowy korzeń; jedynego korzenia nie da się usunąć', async ({ page }) => {
     await loadMap(page, MD);
     let b = await box(page, 'Środek');
     await page.mouse.click(b.cx, b.cy, { button: 'right' });
     await expect(act(page, 'del')).toBeDisabled();
     await expect(act(page, 'sib')).toBeEnabled();
-    await expect(act(page, 'sib')).toContainText('nowy korzeń');
+    await expect(act(page, 'sib')).toContainText('Nowy korzeń');
     await act(page, 'sib').click();
     await page.keyboard.type('Drugi temat');
     await page.keyboard.press('Tab');
