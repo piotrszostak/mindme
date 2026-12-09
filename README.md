@@ -39,7 +39,7 @@ Each `#` heading is a separate map; the indented list is the tree. Settings and 
 npx serve www
 ```
 
-No framework, no build step: plain JavaScript type-checked by TypeScript (JSDoc), tested with Playwright. Developer notes (in Polish): [`CONTRIBUTING.md`](CONTRIBUTING.md), plan: [`ROADMAP.md`](ROADMAP.md).
+No framework, no build step: plain JavaScript type-checked by TypeScript (JSDoc), tested with Playwright. Developer notes (in Polish): [`CONTRIBUTING.md`](CONTRIBUTING.md), plan: [`ROADMAP.md`](ROADMAP.md), releases: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## License
 
