@@ -299,6 +299,71 @@ function dotSync() {
   d.setAttribute('aria-label', t);
   $('fn').title = t;
 }
+/* ---- górny pasek, dotyk (punkt 10, decyzja 2026-12-09): ikony bez podpisów – przytrzymanie pokazuje nazwę
+   w dymku `#lpTip` i niczego nie wykonuje (kliknięcie po puszczeniu jest połykane); dymek znika po puszczeniu ---- */
+const lpTip = document.createElement('div');
+lpTip.id = 'lpTip';
+lpTip.hidden = true;
+lpTip.setAttribute('role', 'tooltip');
+document.body.appendChild(lpTip);
+/** nazwa przycisku z objaśnienia – bez skrótów w nawiasie i opisu po dwukropku @param {string} t */
+const tipName = t => t.replace(/\s*\(.*\)\s*$/, '').replace(/:.*$/, '');
+/** czas oczekiwania; ruch palca dalej niż `lpMove` px (przewinięcie, przesunięcie) – bez dymka */
+const lpWait = 500,
+  lpMove = 10;
+let lpT = 0,
+  /** miejsce przyłożenia palca @type {[number, number] | null} */
+  lpAt = null,
+  /** czas puszczenia po pokazanym dymku – następne kliknięcie połykamy */
+  lpUp = 0;
+function lpHide() {
+  clearTimeout(lpT);
+  lpAt = null;
+  lpTip.hidden = true;
+}
+/** dymek pod przyciskiem, cały na ekranie @param {HTMLElement} b */
+function lpShow(b) {
+  lpTip.textContent = tipName(b.dataset.tip || '');
+  lpTip.hidden = false;
+  const r = b.getBoundingClientRect(),
+    w = lpTip.offsetWidth;
+  lpTip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+  lpTip.style.top = r.bottom + 6 + 'px';
+}
+document.addEventListener(
+  'pointerdown',
+  e => {
+    lpHide();
+    if (e.pointerType !== 'touch' || !(e.target instanceof Element)) return;
+    const b = e.target.closest('#top button[data-tip]');
+    if (!(b instanceof HTMLElement)) return;
+    lpAt = [e.clientX, e.clientY];
+    lpT = window.setTimeout(() => lpShow(b), lpWait);
+  },
+  true
+);
+document.addEventListener('pointermove', e => {
+  if (lpAt && Math.hypot(e.clientX - lpAt[0], e.clientY - lpAt[1]) > lpMove) lpHide();
+});
+for (const t of ['pointerup', 'pointercancel'])
+  document.addEventListener(t, () => {
+    if (!lpTip.hidden) lpUp = Date.now();
+    lpHide();
+  });
+document.addEventListener(
+  'click',
+  e => {
+    if (!lpUp || Date.now() - lpUp > 600) return;
+    lpUp = 0;
+    e.preventDefault();
+    e.stopPropagation();
+  },
+  true
+);
+/* systemowe menu przytrzymania (Android) nie zasłania dymka */
+$('top').addEventListener('contextmenu', e => {
+  if (e.target instanceof Element && e.target.closest('button')) e.preventDefault();
+});
 /** komunikat na telefonie (2026-11-30, bez paska stanu): dymek nad dolnym paskiem na 3 s (z przyciskiem – 5 s),
  * podczas łączenia do końca wybierania */
 let toastT = 0;
