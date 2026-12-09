@@ -8,6 +8,7 @@ Wpis: data, decyzja, powód, odrzucone opcje. Założenia agenta oznaczone jako 
 
 ## Podjęte
 
+- **2026-12-09 – akcje GitHuba w CI na Node 24, bez czekania na oficjalny wzór Pages** (prośba użytkownika). `checkout@v7`, `setup-node@v7`, `upload-artifact@v7`, `configure-pages@v6`, `upload-pages-artifact@v5` (pomija ukryte pliki – w `www/` w gicie ich nie ma); publikacja z jedną ponowną próbą po 60 s (2026-12-08 chwilowa usterka API: „No artifacts named github-pages”). Odrzucone: czekanie, aż `starter-workflows/pages/static.yml` podniesie wersje (nadal v4 / v3 – ostrzeżenia w każdym przebiegu).
 - **2026-12-08 – linia `<!--style:…-->` w widoku .md zostaje, szara** (karta; persony 2026-12-03, znane problemy 8). Pojawia się w każdej nowej mapie, bo wygląd nowych map (odstępy 100 / 20 / 100) różni się od `DEF` pliku (50 / 10 / 60); `DEF` się nie zmienia (stare pliki zmieniłyby wygląd). Odrzucone: schowanie z przełącznikiem w menu ☰ albo szarym napisem (rozważone, użytkownik zrezygnował), przeniesienie na koniec pliku (zmiana formatu).
 - **2026-12-08 – wygląd strzałki połączenia: wyraźna szara** (prototyp, karta; persony 2026-12-03 „cienka i blada”). Przerywana linia w kolorze tekstu, 2,4 px (było 1,6), krycie 0,9 (było 0,6), kreska 9 / 5 (było 7 / 5), grot krycie 0,9. Odrzucone: kolor akcentu (myli się z zaznaczeniem i niebieską gałęzią), grube kropki (zlewają się przy małym powiększeniu).
 - **2026-12-08 – menu połączenia** (`/wypytaj`, karty; persony 2026-12-03, znane problemy 7; część 7.2). Do wdrożenia:

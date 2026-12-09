@@ -40,5 +40,5 @@ Co chwalą (nie psuć): start z przykładową mapą i podpisanym paskiem; usuwan
 
 ## Zależności
 
-- **Akcje GitHuba na Node 20:** `actions/checkout@v4` i `actions/configure-pages@v5` dają w CI ostrzeżenie o wycofywanym Node 20 (działają, GitHub uruchamia je na Node 24). Podnieść wersje, gdy oficjalny wzór `pages/static.yml` je zmieni (stan z 2026-11-26).
+- ~~Akcje GitHuba na Node 20~~ – podniesione 2026-12-09 (decyzje); do sprawdzenia: pierwszy przebieg CI po pushu bez ostrzeżeń Node 20, pełne CI przy tagu `v*`.
 - Ostrzeżenia `npm audit` z `@capacitor/cli` 6 i API 34 zniknęły razem z Capacitorem (2026-11-27); przy porcie – nowa karta (`ROADMAP.md`, „Po PWA”).
