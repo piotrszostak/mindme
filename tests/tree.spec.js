@@ -200,3 +200,66 @@ test.describe('lista', () => {
     expect(await texts(page)).not.toContain('Cztery');
   });
 });
+
+test.describe('czynności jak na mapie', () => {
+  const MDF = '# Środek\n- Jeden\n  - 1a\n- Dwa\n';
+  test('dwuklik w wiersz – edycja nad tekstem wiersza; Enter zatwierdza, Esc wraca do drzewka', async ({ page }) => {
+    await loadMap(page, MDF);
+    await page.locator('#btr').click();
+    await row(page, 'Dwa').locator('.tt').dblclick();
+    const ed = page.locator('#ed');
+    await expect(ed).toBeVisible();
+    const [e, t] = [await ed.boundingBox(), await row(page, 'Dwa').boundingBox()];
+    expect(Math.abs(e.y + e.height / 2 - (t.y + t.height / 2))).toBeLessThan(6); // na wysokości wiersza
+    expect(e.x + e.width).toBeLessThanOrEqual(t.x + t.width + 4);
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('Dwa zmienione');
+    await expect(row(page, 'Dwa zmienione')).toHaveCount(1); // na żywo
+    await page.keyboard.press('Escape');
+    await expect(ed).toBeHidden();
+    expect(await page.evaluate(() => trv)).toBe(true); // Esc kończy tylko edycję
+    expect(await texts(page)).toContain('- Dwa zmienione');
+    await page.keyboard.press('Control+z');
+    expect(await texts(page)).toContain('- Dwa\n');
+  });
+
+  test('Enter – nowy brat, Tab – nowe dziecko (od razu w edycji), Del – usuwa', async ({ page }) => {
+    await loadMap(page, MDF);
+    await page.locator('#btr').click();
+    await row(page, 'Jeden').click();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#ed')).toBeVisible();
+    await page.keyboard.type('Brat');
+    await page.keyboard.press('Tab'); // zatwierdź i dodaj dziecko
+    await page.keyboard.type('Wnuk');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#ed')).toBeHidden();
+    expect(await texts(page)).toContain('- Jeden\n  - 1a\n- Brat\n  - Wnuk\n- Dwa');
+    await expect(row(page, 'Wnuk')).toHaveAttribute('aria-level', '3');
+    await page.keyboard.press('Delete');
+    await expect(row(page, 'Wnuk')).toHaveCount(0);
+    await page.keyboard.press('Space'); // edycja zaznaczonego
+    await expect(page.locator('#ed')).toBeVisible();
+  });
+
+  test('prawy przycisk na wierszu: zaznacza i otwiera menu podręczne; „Usuń” działa', async ({ page }) => {
+    await loadMap(page, MDF);
+    await page.locator('#btr').click();
+    await row(page, '1a').click({ button: 'right' });
+    await expect(page.locator('#menu')).toBeVisible();
+    expect(await page.evaluate(() => S().n.text)).toBe('1a');
+    await page.locator('#menu [data-act="del"]').click();
+    await expect(row(page, '1a')).toHaveCount(0);
+  });
+
+  test('klik obok wierszy zatwierdza edycję', async ({ page }) => {
+    await loadMap(page, MDF);
+    await page.locator('#btr').click();
+    await row(page, 'Dwa').locator('.tt').dblclick();
+    await page.keyboard.type('!');
+    const b = await page.locator('#tree').boundingBox();
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height - 30);
+    await expect(page.locator('#ed')).toBeHidden();
+    expect(await texts(page)).toContain('- Dwa!');
+  });
+});

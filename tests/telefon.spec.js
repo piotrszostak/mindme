@@ -660,3 +660,43 @@ test('panel „Wygląd mapy” i szukanie mieszczą się na ekranie', async ({ p
   await expectOnScreen(page, '#sr');
   await noSideScroll(page);
 });
+
+/* 3.6 widok drzewa: wejście z menu widoku, stuknięcie zaznacza, dwukrotne – edycja, przytrzymanie – „Więcej” wiersza */
+test('drzewko: stuknięcie, dwukrotne stuknięcie, przytrzymanie; lista na ekranie, dolny pasek działa', async ({
+  page,
+  browserName,
+}) => {
+  await viewPick(page, 'vtree');
+  await expect(page.locator('#tree')).toBeVisible();
+  await expect(page.locator('#pbar')).toBeVisible();
+  await expectOnScreen(page, '#tree .trw', true);
+  await noSideScroll(page);
+  const row = t => page.locator('#tree .trw', { has: page.locator('.tt', { hasText: new RegExp(`^${t}$`) }) });
+  await press(page, row('1b').locator('.tt'));
+  expect(await selText(page)).toBe('1b');
+  // dolny pasek: Dodaj → Brat, od razu edycja pod wierszem
+  await press(page, page.locator('#pbar [data-pb="add"]'));
+  await press(page, page.locator('#menu [data-act="sib"]'));
+  await expect(page.locator('#ed')).toBeVisible();
+  await page.keyboard.type('Nowy');
+  await page.keyboard.press('Enter');
+  await expect(row('Nowy')).toHaveCount(1);
+  await page.screenshot({ path: test.info().outputPath('drzewko.png') });
+  if (browserName !== 'chromium') return; // dotyk (CDP) tylko w Chromium
+  await page.locator('#ed').evaluate(e => e.blur());
+  await page.waitForTimeout(700); // bez połykania kliknięć po dotyku
+  const b = await row('Dwa').locator('.tt').boundingBox();
+  await page.touchscreen.tap(b.x + 5, b.y + b.height / 2);
+  await page.touchscreen.tap(b.x + 5, b.y + b.height / 2);
+  await expect(page.locator('#ed')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ed')).toBeHidden();
+  const cdp = await page.context().newCDPSession(page);
+  const t = await row('Trzy').boundingBox(),
+    p = { x: t.x + 30, y: t.y + t.height / 2, id: 1 };
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] });
+  await page.waitForTimeout(700);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.locator('#menu')).toHaveClass(/sheet/);
+  await expect(page.locator('#menu .msh b')).toHaveText('Węzeł: Trzy');
+});

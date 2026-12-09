@@ -112,17 +112,88 @@ function treeShift(key) {
   else outdent();
 }
 
-/* mysz i dotyk: stuknięcie w wiersz zaznacza, w strzałkę – zwija / rozwija (zaznacza też ten wiersz) */
+/** id wiersza pod elementem (0 – poza wierszem) @param {EventTarget | null} t */
+const treeRowId = t => +(/** @type {HTMLElement | null} */ (asEl(t)?.closest('#tree .trw'))?.dataset.id || 0);
+/** ostatnie stuknięcie – własne wykrywanie dwukliku, bo przebudowa listy po pierwszym kliknięciu gubi `dblclick` */
+let trTap = { id: 0, t: 0 };
+/** przytrzymanie palcem: licznik, punkt startu, czy menu już otwarte (kliknięcie po puszczeniu połykane) */
+let trHold = 0,
+  trHoldAt = { x: 0, y: 0, id: 0 },
+  trHeld = false;
+
+/* mysz i dotyk: stuknięcie w wiersz zaznacza, w strzałkę – zwija / rozwija (zaznacza też ten wiersz), dwa razy – edycja */
 $('tree').addEventListener('click', e => {
-  const t = asEl(e.target),
-    r = /** @type {HTMLElement | null} */ (t?.closest('.trw'));
-  if (!r) return;
-  const id = +(r.dataset.id || 0);
-  if (t?.closest('.tw') && find(id)?.n.children.length) {
+  if (trHeld) return void (trHeld = false);
+  const id = treeRowId(e.target);
+  if (!id) return void (editing && endEdit()); /* klik obok wierszy zatwierdza edycję, jak na mapie */
+  if (asEl(e.target)?.closest('.tw') && find(id)?.n.children.length) {
+    trTap = { id: 0, t: 0 };
+    if (editing) endEdit();
     sel = id;
-    fold();
-  } else go(id, true);
+    return fold();
+  }
+  if (editing?.id === id) return;
+  const now = performance.now(),
+    dbl = trTap.id === id && now - trTap.t < 400;
+  trTap = dbl ? { id: 0, t: 0 } : { id, t: now };
+  if (editing) endEdit();
+  if (dbl) startEdit(id);
+  else go(id, true);
 });
+/* przytrzymanie palcem (500 ms, jak na mapie): na telefonie panel „Więcej” węzła, bez dolnego paska – menu podręczne */
+$('tree').addEventListener('pointerdown', e => {
+  trHeld = false;
+  clearTimeout(trHold);
+  const id = treeRowId(e.target);
+  if (e.pointerType !== 'touch' || !id || editing?.id === id) return;
+  trHoldAt = { x: e.clientX, y: e.clientY, id };
+  trHold = setTimeout(() => {
+    if (menuOpen) return;
+    trHeld = true;
+    navigator.vibrate && navigator.vibrate(15);
+    if (editing) endEdit();
+    go(trHoldAt.id, true);
+    if (barMoreBtn().getClientRects().length) barMore();
+    else ctxMenu(trHoldAt.x, trHoldAt.y, true);
+  }, 500);
+});
+$('tree').addEventListener('pointermove', e => {
+  if (Math.hypot(e.clientX - trHoldAt.x, e.clientY - trHoldAt.y) > 10) clearTimeout(trHold);
+});
+for (const ev of ['pointerup', 'pointercancel']) $('tree').addEventListener(ev, () => clearTimeout(trHold));
+/* prawy przycisk myszy: menu podręczne wiersza; systemowe menu przytrzymania palcem – nigdy */
+$('tree').addEventListener('contextmenu', e => {
+  e.preventDefault();
+  const id = treeRowId(e.target);
+  if (trHeld || !id || editing?.id === id) return;
+  if (editing) endEdit();
+  go(id, true);
+  ctxMenu(e.clientX, e.clientY);
+});
+
+/** pole edycji nad tekstem wiersza (zamiast nad węzłem mapy, `placeEd`) */
+function treePlaceEd() {
+  const r = $('tree').querySelector(`.trw[data-id="${edId}"]`),
+    t = r?.querySelector('.tt');
+  if (!r || !t) return;
+  const m = $('main').getBoundingClientRect(),
+    rr = r.getBoundingClientRect(),
+    tr = t.getBoundingClientRect(),
+    cs = getComputedStyle(t);
+  Object.assign($('ed').style, {
+    left: tr.left - m.left - 6 + 'px',
+    top: tr.top - m.top - 4 + 'px',
+    width: rr.right - tr.left + 2 + 'px',
+    height: tr.height + 8 + 'px',
+    fontSize: cs.fontSize,
+    fontFamily: cs.fontFamily,
+    fontWeight: cs.fontWeight,
+    lineHeight: cs.lineHeight,
+    borderRadius: '6px',
+    padding: '2px 4px',
+  });
+  $('edemo').style.display = 'none'; /* przycisk emoji tylko na mapie; Ctrl+. działa */
+}
 
 /** zaznaczony wiersz w polu widzenia */
 function treeShowSel() {

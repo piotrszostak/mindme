@@ -2,6 +2,7 @@
 /* ---- edycja bezpośrednio w węźle ---- */
 function placeEd() {
   if (!edId) return;
+  if (trv) return treePlaceEd(); /* drzewko: nad tekstem wiersza (tree.js) */
   const f = find(edId);
   if (!f || f.n.x === undefined) return;
   const n = f.n,
