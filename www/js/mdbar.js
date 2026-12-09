@@ -63,8 +63,12 @@ function mdEdit(id, v, s, e) {
     blk = L.slice(a, b + 1).join('\n');
   if (id === 'del') {
     if (!v) return null;
-    if (b < L.length - 1) return { from: st[a], to: st[b + 1], text: '', s: st[a], e: st[a] };
-    if (a > 0) return { from: st[a] - 1, to: v.length, text: '', s: st[a - 1], e: st[a - 1] };
+    if (b < L.length - 1) {
+      /* za usuniętymi tylko końcowe „\n” – kursor na koniec poprzedniej linii, nie w pustą linię pod listą */
+      const c = b === L.length - 2 && !L[b + 1] && a > 0 ? st[a] - 1 : st[a];
+      return { from: st[a], to: st[b + 1], text: '', s: c, e: c };
+    }
+    if (a > 0) return { from: st[a] - 1, to: v.length, text: '', s: st[a] - 1, e: st[a] - 1 };
     return { from: 0, to: v.length, text: '', s: 0, e: 0 };
   }
   if (id === 'up') {
@@ -187,8 +191,25 @@ const mdHistSync = () => {
   const u = $('mdBar').querySelector('[data-md="undo"]');
   if (u instanceof HTMLButtonElement) u.disabled = !mdUndoN;
 };
+/** punkt wstawiony Enterem: `p` – pozycja za „- ”, `before` – tekst do niej; null – brak */
+let mdAuto = /** @type {{ p: number, before: string } | null} */ (null);
+/** własny znak listy wpisany zaraz za punktem z Entera zastępuje go – zamiast „- - …” (znane problemy 9) */
+function mdAutoMark() {
+  const t = $('txt'),
+    m = mdAuto;
+  if (!m) return;
+  const typed = t.value.slice(m.p, t.selectionStart);
+  if (t.selectionStart !== t.selectionEnd || t.value.slice(0, m.p) !== m.before || !/^[-*+] ?$/.test(typed))
+    return void (mdAuto = null);
+  if (typed.length < 2) return;
+  mdAuto = null;
+  mdApply({ from: m.p - 2, to: m.p, text: '', s: t.selectionStart - 2, e: t.selectionStart - 2 });
+}
+$('txt').addEventListener('compositionend', mdAutoMark);
 $('txt').addEventListener('input', e => {
   const k = e instanceof InputEvent ? e.inputType : '';
+  if (e instanceof InputEvent && !e.isComposing && k.startsWith('insert')) mdAutoMark();
+  else if (!(e instanceof InputEvent && e.isComposing)) mdAuto = null;
   mdRedoN = k === 'historyUndo' ? mdRedoN + 1 : k === 'historyRedo' ? Math.max(0, mdRedoN - 1) : 0;
   if (k === 'historyUndo') mdUndoN = $('txt').value === tvOrig ? 0 : Math.max(0, mdUndoN - 1);
   else if (k) mdUndoN++;
@@ -232,7 +253,9 @@ $('txt').addEventListener('keydown', e => {
       p = mdEdit('enter', t.value, t.selectionStart, t.selectionEnd);
     if (!p) return; /* zwykła nowa linia */
     e.preventDefault();
-    return mdApply(p);
+    mdApply(p);
+    if (p.text) mdAuto = { p: p.s, before: t.value.slice(0, p.s) };
+    return;
   }
   if (!id) return;
   e.preventDefault();

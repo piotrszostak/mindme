@@ -469,6 +469,24 @@ test('widok .md: przełącznik, pasek edycji na ekranie, zmiana tekstu wraca na 
   await expect.poll(() => texts(page)).toContain('- Cztery\n');
 });
 
+/* persona z 2026-12-03 (znane problemy 9): Enter + własne „- ” dawało „- - …”, a po „Usuń” na pasku Enter robił dziurę */
+test('widok .md: Enter i własny myślnik – jeden punkt; „Usuń” ostatniej linii, Enter – bez pustej linii', async ({
+  page,
+}) => {
+  await press(page, page.locator('#bvt'));
+  await press(page, page.locator('#txt'));
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Backspace'); // kursor na końcu ostatniego punktu, przed końcowym „\n”
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('- Marketing');
+  const v = await page.inputValue('#txt');
+  expect(v).toMatch(/\n- Marketing$/);
+  await press(page, page.locator('#mdBar [data-md="del"]'));
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Sprzedaż');
+  expect(await page.inputValue('#txt')).toBe(v.replace(/- Marketing$/, '- Sprzedaż'));
+});
+
 /* zgłoszenie z Brave (2026-12-03): po pisaniu w .md i powrocie do mapy dolnego paska nie było. Brave chowa swój dolny
    pasek przy klawiaturze i pokazuje go dopiero po niej: przy chowaniu klawiatury okno jest chwilę WYŻSZE niż w spoczynku,
    a `pbFull.h` (największa wysokość w czasie pisania) to zapamiętywało – #pbar zostawał o tę różnicę pod ekranem */

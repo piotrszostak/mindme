@@ -84,8 +84,38 @@ test.describe('widok .md: pasek edycji', () => {
     await both(page, '# R\n\n- «a\n  - b»\n- c\n', 'Control+Shift+K', 'del', '# R\n\n|- c\n');
     // zaznaczenie kończące się na początku linii jej nie obejmuje
     await both(page, '# R\n\n«- a\n»  - b\n- c\n', 'Control+Shift+K', 'del', '# R\n\n|  - b\n- c\n');
-    await both(page, '# R\n- a\n- |c', 'Control+Shift+K', 'del', '# R\n|- a');
+    await both(page, '# R\n- a\n- |c', 'Control+Shift+K', 'del', '# R\n- a|');
     await both(page, '# |R', 'Control+Shift+K', 'del', '|');
+    // ostatnia linia przed końcowym „\n”: kursor na końcu poprzedniej, nie w pustej linii pod listą
+    // (Enter po „Usuń” robił dziurę – persona, znane problemy 9)
+    await both(page, '# R\n- a\n- |c\n', 'Control+Shift+K', 'del', '# R\n- a|\n');
+    await both(page, '# R\n- «a\n- c»\n', 'Control+Shift+K', 'del', '# R|\n');
+  });
+
+  test('Enter, potem własny „- ”: jeden punkt, nie „- - ” (znane problemy 9)', async ({ page }) => {
+    await setMd(page, '# R\n\n- a|\n');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('- Marketing');
+    expect(await state(page)).toBe('# R\n\n- a\n- Marketing|\n');
+    // wcięcie zostaje, wpisany znak listy wygrywa
+    await setMd(page, '# R\n\n  - a|\n');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('* x');
+    expect(await state(page)).toBe('# R\n\n  - a\n  * x|\n');
+    // zamiana to osobny krok cofania: Ctrl+Z (po cofnięciu „x”) przywraca to, co wpisano
+    await page.keyboard.press('Control+z');
+    expect(await page.inputValue('#txt')).toBe('# R\n\n  - a\n  * \n');
+    await page.keyboard.press('Control+z');
+    expect(await page.inputValue('#txt')).toBe('# R\n\n  - a\n  - * \n');
+    // „- - ” wpisane samemu (bez Enter przed nim) zostaje
+    await setMd(page, '# R\n\n|');
+    await page.keyboard.type('- - x');
+    expect(await state(page)).toBe('# R\n\n- - x|');
+    // po Enterze inny tekst niż znak listy – bez zmian
+    await setMd(page, '# R\n\n- a|\n');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('-1');
+    expect(await state(page)).toBe('# R\n\n- a\n- -1|\n');
   });
 
   test('przenieś linię w górę / w dół (Alt+↑ / Alt+↓): zaznaczenie jedzie z linią', async ({ page }) => {
