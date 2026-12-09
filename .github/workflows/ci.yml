@@ -54,7 +54,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url }}
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -64,5 +64,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: www
+      # Ponowna próba: 2026-12-08 deploy-pages nie znalazł wysłanej już paczki
+      # („No artifacts named github-pages”) – chwilowa usterka API GitHuba.
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: deployment2
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
