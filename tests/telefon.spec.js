@@ -469,6 +469,51 @@ test('widok .md: przełącznik, pasek edycji na ekranie, zmiana tekstu wraca na 
   await expect.poll(() => texts(page)).toContain('- Cztery\n');
 });
 
+/* punkt 10 (decyzja 2026-12-09): ikony górnego paska bez podpisów – przytrzymanie pokazuje nazwę, nic nie wykonuje */
+test('górny pasek: przytrzymanie ikony pokazuje dymek z nazwą i jej nie wykonuje; stuknięcie działa', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'prawdziwy dotyk (CDP) tylko w Chromium');
+  const cdp = await page.context().newCDPSession(page);
+  const hold = async (sel, ms) => {
+    const b = await page.locator(sel).boundingBox();
+    const x = b.x + b.width / 2,
+      y = b.y + b.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+    await page.waitForTimeout(ms);
+  };
+  const up = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const tip = page.locator('#lpTip');
+  for (const [sel, name] of [
+    ['#bm', 'Menu'],
+    ['#bu', 'Cofnij'], // wyłączony (nic do cofnięcia) – nazwa i tak widać
+    ['#bvt', 'Tekst Markdown'],
+    ['#srBtn', 'Szukaj w mapie lub wpisz polecenie'],
+  ]) {
+    await hold(sel, 700);
+    await expect(tip).toBeVisible();
+    await expect(tip).toHaveText(name);
+    // dymek pod ikoną, cały na ekranie
+    const [t, b] = [await tip.boundingBox(), await page.locator(sel).boundingBox()];
+    expect(t.y).toBeGreaterThanOrEqual(b.y + b.height - 1);
+    expect(t.x).toBeGreaterThanOrEqual(0);
+    expect(t.x + t.width).toBeLessThanOrEqual(page.viewportSize().width);
+    await up();
+    await expect(tip).toBeHidden();
+  }
+  // nic się nie wykonało: menu zamknięte, widok mapy, paleta zamknięta
+  await page.waitForTimeout(300);
+  await expect(page.locator('#menu')).toBeHidden();
+  expect(await page.evaluate(() => !!tv)).toBe(false);
+  await expect(page.locator('#cmd')).toBeHidden();
+  // krótkie stuknięcie – bez dymka, przycisk działa
+  await hold('#bm', 80);
+  await up();
+  await expect(tip).toBeHidden();
+  await expect(page.locator('#menu')).toBeVisible();
+});
+
 /* zgłoszenie z telefonu (2026-12-09): dolny pasek .md miał pasek przewijania i dawał się przesuwać – niewidoczne
    pola stuknięcia (::after) wystawały o 1 px, a na 320 px przyciski się nie mieściły */
 for (const w of [320, 412])

@@ -227,6 +227,27 @@ button:disabled {
     right: 0;
   }
 }
+/* dotyk: nazwa ikony górnego paska po przytrzymaniu (nodebar.js, punkt 10) */
+#lpTip {
+  position: fixed;
+  z-index: 40;
+  background: var(--fg);
+  color: var(--bg);
+  padding: 5px 10px;
+  border-radius: 6px;
+  font:
+    14px system-ui,
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#lpTip[hidden] {
+  display: none;
+}
+#top button {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
 @keyframes tip {
   from {
     opacity: 0;
