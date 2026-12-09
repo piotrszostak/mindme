@@ -469,6 +469,28 @@ test('widok .md: przełącznik, pasek edycji na ekranie, zmiana tekstu wraca na 
   await expect.poll(() => texts(page)).toContain('- Cztery\n');
 });
 
+/* zgłoszenie z telefonu (2026-12-09): dolny pasek .md miał pasek przewijania i dawał się przesuwać – niewidoczne
+   pola stuknięcia (::after) wystawały o 1 px, a na 320 px przyciski się nie mieściły */
+for (const w of [320, 412])
+  test(`widok .md ${w} px: dolny pasek nie przewija się, wszystkie przyciski całe w nim`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 800 });
+    await press(page, page.locator('#bvt'));
+    await expect(page.locator('#mdBar')).toBeVisible();
+    const r = await page.evaluate(() => {
+      const b = $('mdBar'),
+        cs = getComputedStyle(b),
+        o = b.getBoundingClientRect(),
+        out = [...b.querySelectorAll('button')]
+          .filter(x => x.offsetWidth)
+          .map(x => x.getBoundingClientRect())
+          .filter(x => x.left < o.left || x.right > o.right || x.top < o.top || x.bottom > o.bottom).length;
+      return { ox: cs.overflowX, oy: cs.overflowY, out, n: b.querySelectorAll('button').length };
+    });
+    expect(['hidden', 'clip']).toContain(r.ox);
+    expect(['hidden', 'clip']).toContain(r.oy);
+    expect(r.out).toBe(0);
+  });
+
 /* persona z 2026-12-03 (znane problemy 9): Enter + własne „- ” dawało „- - …”, a po „Usuń” na pasku Enter robił dziurę */
 test('widok .md: Enter i własny myślnik – jeden punkt; „Usuń” ostatniej linii, Enter – bez pustej linii', async ({
   page,
