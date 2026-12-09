@@ -40,5 +40,5 @@ Co chwalą (nie psuć): start z przykładową mapą i podpisanym paskiem; usuwan
 
 ## Zależności
 
-- ~~Akcje GitHuba na Node 20~~ – podniesione 2026-12-09 (decyzje); do sprawdzenia: pierwszy przebieg CI po pushu bez ostrzeżeń Node 20, pełne CI przy tagu `v*`.
+- ~~Akcje GitHuba na Node 20~~ – podniesione 2026-12-09 (decyzje); lekkie CI i Pages po pushu 0a33e83 bez ostrzeżeń; do sprawdzenia: pełne CI przy tagu `v*`. Publikacja Pages bywa odrzucana mimo wysłanej paczki (błąd GitHuba, actions/deploy-pages#458) – CI ponawia po 60 s; gdy GitHub to naprawi, ponowną próbę można usunąć.
 - Ostrzeżenia `npm audit` z `@capacitor/cli` 6 i API 34 zniknęły razem z Capacitorem (2026-11-27); przy porcie – nowa karta (`ROADMAP.md`, „Po PWA”).
