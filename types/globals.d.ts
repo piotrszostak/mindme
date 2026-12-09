@@ -223,6 +223,8 @@ interface MenuItem {
   tip?: string;
   off?: boolean;
   on?: boolean;
+  /** szary dopisek pod nazwą – gdzie powstanie węzeł (`MSUB`, punkt 10) */
+  sub?: string;
   /** stuknięcie nie zamyka menu (np. „Układ” rozwija kafelki w panelu) */
   keep?: boolean;
 }

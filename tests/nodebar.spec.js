@@ -230,20 +230,24 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await page.evaluate(() => closeMenu());
     await select(page, 'Drugi');
     await pbBtn(page, 'add').click();
-    await expect(m('sib')).toContainText('nowy korzeń'); // przy korzeniu brat to nowy korzeń
+    await expect(m('sib').locator('span')).toHaveText('Nowy korzeń'); // przy korzeniu brat to nowy korzeń
+    await expect(m('sib').locator('.ms')).toHaveText('osobna mapa obok');
+    await expect(m('child').locator('.ms')).toHaveText('poziom niżej');
     await page.evaluate(() => closeMenu());
     // Wklej: jako brat albo dziecko; przy korzeniu brat = nowy korzeń; bez zaznaczenia od razu nowy korzeń
     await select(page, 'Trzy');
     await page.evaluate(() => copy());
     await select(page, 'Drugi');
     await pbBtn(page, 'paste').click();
-    expect(await page.locator('#menu .mi span').allInnerTexts()).toEqual(['Jako brat (nowy korzeń)', 'Jako dziecko']);
+    expect(await page.locator('#menu .mi span').allInnerTexts()).toEqual(['Jako nowy korzeń', 'Jako dziecko']);
+    expect(await page.locator('#menu .mi .ms').allInnerTexts()).toEqual(['osobna mapa obok', 'poziom niżej']);
     await expect(m('pb-pchild')).toBeEnabled();
     await m('pb-psib').click();
     await expect.poll(() => page.evaluate(() => root.children.map(n => n.text))).toEqual(['Środek', 'Drugi', 'Trzy']);
     await select(page, 'Jeden');
     await pbBtn(page, 'paste').click();
-    await expect(m('pb-psib')).toHaveText('Jako brat');
+    await expect(m('pb-psib').locator('span')).toHaveText('Jako brat');
+    await expect(m('pb-psib').locator('.ms')).toHaveText('ten sam poziom');
     await m('pb-psib').click();
     await expect
       .poll(() => page.evaluate(() => root.children[0].children.map(n => n.text)))

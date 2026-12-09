@@ -94,9 +94,14 @@ function plusMenu(x, y, touch) {
   openMenu(
     [
       { head: 'Węzeł: ' + (f.n.text || '…') },
-      mi('child', { f: plusChild }),
-      mi('sib', { t: f.p === root ? 'Dodaj brata (nowy korzeń)' : 'Dodaj brata' }),
-      mi('paste', { t: 'Wklej jako dziecko', f: () => pasteClip(true, touch), off: !!shutWhy(f.n) }),
+      mi('child', { f: plusChild, sub: MSUB.child }),
+      mi('sib', sibName(f.p === root, 'Dodaj brata', 'Nowy korzeń')),
+      mi('paste', {
+        t: 'Wklej jako dziecko',
+        sub: MSUB.child,
+        f: () => pasteClip(true, touch),
+        off: !!shutWhy(f.n),
+      }),
     ],
     x,
     y,
@@ -194,8 +199,8 @@ function addMenu(x, y) {
   openMenu(
     [
       { head: 'Dodaj' },
-      mi('sib', { t: pbSibRoot() ? 'Brat (nowy korzeń)' : 'Brat', off: false }),
-      mi('child', { t: 'Dziecko' }),
+      mi('sib', { ...sibName(pbSibRoot(), 'Brat', 'Nowy korzeń'), off: false }),
+      mi('child', { t: 'Dziecko', sub: MSUB.child }),
     ],
     x,
     y,
@@ -212,13 +217,14 @@ function pasteMenu(x, y) {
       {
         id: 'pb-psib',
         ic: actOf('sib').ic || '',
-        t: pbSibRoot() ? 'Jako brat (nowy korzeń)' : 'Jako brat',
+        ...sibName(pbSibRoot(), 'Jako brat', 'Jako nowy korzeń'),
         f: () => pasteClip(false, touch),
       },
       {
         id: 'pb-pchild',
         ic: actOf('child').ic || '',
         t: 'Jako dziecko',
+        sub: MSUB.child,
         off: !S() || !!needOpen(),
         f: () => pasteClip(true, touch),
       },
