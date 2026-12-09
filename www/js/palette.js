@@ -265,6 +265,7 @@ function nodeHits(q) {
 /** grupy pozycji dla wpisanego tekstu: nagłówek ('' – bez) i pozycje @param {string} q @returns {[string, PalItem[]][]} */
 function srGroups(q) {
   if (palL) return [['', listItems(palL, q)]];
+  if (srTree(q)) return []; /* drzewko: węzły pokazuje zawężona lista, bez rozwijanej listy (tree.js) */
   /** @returns {[string, PalItem[]][]} */
   const nodes = () => {
     const n = nodeHits(q);
@@ -341,7 +342,14 @@ function drawPal() {
   );
   L.scrollTop = 0;
   palSet(palHi);
+  if (trv && !palL) {
+    /* drzewko: wpisany tekst zawęża listę wierszy; rozwijana lista tylko dla poleceń po „:” */
+    $('srRes').hidden = srTree(q);
+    treeFilter(srTree(q) ? q : '');
+  }
 }
+/** pole w drzewku zawęża listę wierszy (a nie pokazuje trafień w rozwijanej liście) @param {string} q */
+const srTree = q => trv && !palL && q[0] !== ':';
 /** podświetl pozycję @param {number} i @param {boolean} [scroll] przewiń listę, żeby była widoczna */
 function palSet(i, scroll = true) {
   palHi = i;
@@ -395,9 +403,11 @@ function openPal(pre = '', L = null, kind = 'all') {
   q.readOnly = !!L && !L.filter;
   q.placeholder = L
     ? L.hint || (L.filter ? 'Wpisz, żeby zawęzić…' : L.title)
-    : kind === 'find'
-      ? 'Szukaj w mapie…'
-      : SR_PH;
+    : trv
+      ? 'Szukaj w drzewku albo „:” i polecenie…'
+      : kind === 'find'
+        ? 'Szukaj w mapie…'
+        : SR_PH;
   q.value = pre;
   drawPal();
   srBtnClose(true);
@@ -452,6 +462,7 @@ function closePal() {
   document.body.classList.remove('srch');
   srBtnClose(false);
   setMode('NORMAL');
+  treeFilter(''); /* drzewko znów całe, zaznaczenie zostaje na wybranym trafieniu */
 }
 /**
  * pole dostępne (mapa) albo schowane – widok .md ma w tym miejscu pasek edycji Markdown (krok 5 planu 3.3);
@@ -529,6 +540,12 @@ $('sr').addEventListener('keydown', ev => {
     ev.preventDefault();
     if (find || palL) openPal(v); /* z szukania i z listy – węzły i czynności z tym samym tekstem */
     return;
+  }
+  if (srTree(v) && (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Tab' || k === 'Enter')) {
+    /* drzewko: strzałki chodzą po trafieniach w liście, Enter zostawia zaznaczone trafienie i zamyka pole */
+    ev.preventDefault();
+    if (k === 'Enter') return closePal();
+    return treeFilterMove(k === 'ArrowUp' || (k === 'Tab' && ev.shiftKey) ? -1 : 1);
   }
   if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Tab') {
     ev.preventDefault(); /* Tab jak w menu: fokus zostaje w polu */

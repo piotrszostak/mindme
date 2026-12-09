@@ -329,6 +329,17 @@ svg {
 #tree .tw:not(:empty) {
   cursor: pointer;
 }
+#tree mark {
+  background: color-mix(in srgb, var(--acc) 30%, transparent);
+  color: inherit;
+  border-radius: 2px;
+}
+/* telefon: przy zawężaniu drzewka pole szukania tylko na miejscu górnego paska – lista wierszy widać pod nim */
+body.srch.tree-f #srW,
+body.srch.v-tree #srW {
+  bottom: auto;
+  background: transparent;
+}
 body.v-tree #tree {
   display: block;
 }

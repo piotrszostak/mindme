@@ -141,6 +141,27 @@ test.describe('zaznaczanie, strzałki i zwijanie', () => {
   });
 });
 
+test('szukanie zawęża listę do trafień i przodków; ↓ chodzi po trafieniach, Enter zostawia zaznaczenie', async ({
+  page,
+}) => {
+  await loadMap(page, '# Środek\n- Jeden<!--c-->\n  - łódka\n- Dwa\n  - lodówka\n- Trzy\n');
+  await page.locator('#btr').click();
+  await page.locator('#sr').click();
+  await page.keyboard.type('lod');
+  await expect(page.locator('#srRes')).toBeHidden();
+  await expect(rows(page)).toHaveCount(5); // Środek, Jeden, łódka (ze zwiniętej gałęzi), Dwa, lodówka
+  await expect(page.locator('#tree .trw.hit')).toHaveCount(2);
+  await expect(page.locator('#tree .th')).toHaveText('2 z 6 węzłów');
+  expect(await page.evaluate(() => S().n.text)).toBe('lodówka'); // pierwsze trafienie widoczne w mapie
+  await page.keyboard.press('ArrowUp');
+  expect(await page.evaluate(() => S().n.text)).toBe('łódka');
+  await page.keyboard.press('ArrowDown');
+  expect(await page.evaluate(() => S().n.text)).toBe('lodówka');
+  await page.keyboard.press('Enter');
+  await expect(rows(page)).toHaveCount(5); // Jeden znów zwinięty: Środek, Jeden, Dwa, lodówka, Trzy
+  expect(await page.evaluate(() => [S().n.text, find(vis()[1].id).n.collapsed])).toEqual(['lodówka', true]);
+});
+
 test.describe('lista', () => {
   test('wcięcie, kolory gałęzi jak na mapie, liczba węzłów, „+N” przy zwiniętym', async ({ page }) => {
     await loadMap(page, '# Środek\n- Jeden\n  - 1a\n  - 1b<!--c-->\n    - x\n    - y\n- Dwa\n');

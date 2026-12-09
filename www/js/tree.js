@@ -54,19 +54,24 @@ const treeCount = (n = root) => n.children.reduce((s, c) => s + 1 + treeCount(c)
     @returns {string} */
 function treeRow(n, col, d) {
   const kids = n.children.length,
-    open = kids && !n.collapsed,
+    /* przy zawężaniu rozwinięte są gałęzie z trafieniami, zwinięcia w mapie bez zmian */
+    open = kids && (trShow ? n.children.some(c => trShow?.keep.has(c.id)) : !n.collapsed),
     cl = col || 'var(--acc)';
   const tw = kids
     ? `<span class="tw" aria-hidden="true">${icon(open ? 'fold' : 'unfold')}</span>`
     : '<span class="tw"></span>';
-  const more = kids && !open ? `<span class="tn">+${treeCount(n)}</span>` : '';
+  const more = kids && !open && !trShow ? `<span class="tn">+${treeCount(n)}</span>` : '';
   const row =
-    `<div class="trw${n.id === sel ? ' sel' : ''}${d ? '' : ' top'}" role="treeitem" data-id="${n.id}"` +
-    ` aria-level="${d + 1}" aria-selected="${n.id === sel}"${kids ? ` aria-expanded="${!!open}"` : ''}` +
-    ` style="--c:${cl}">${tw}<span class="td"></span><span class="tt">${esc(n.text) || '&nbsp;'}</span>${more}</div>`;
+    `<div class="trw${n.id === sel ? ' sel' : ''}${d ? '' : ' top'}${trShow?.hit.has(n.id) ? ' hit' : ''}"` +
+    ` role="treeitem" data-id="${n.id}" aria-level="${d + 1}" aria-selected="${n.id === sel}"` +
+    `${kids ? ` aria-expanded="${!!open}"` : ''} style="--c:${cl}">${tw}<span class="td"></span>` +
+    `<span class="tt">${treeText(n)}</span>${more}</div>`;
   if (!open) return row;
-  /* kolor gałęzi jak na mapie: dzieci korzenia dostają kolejne kolory palety, głębsze – kolor rodzica */
-  const ch = n.children.map((c, i) => treeRow(c, d === 0 ? COL[i % COL.length] : col, d + 1)).join('');
+  /* kolor gałęzi jak na mapie: dzieci korzenia dostają kolejne kolory palety, głębsze – kolor rodzica; przy
+     zawężaniu indeks z pełnej listy, więc kolor się nie zmienia */
+  const ch = n.children
+    .map((c, i) => (trShow && !trShow.keep.has(c.id) ? '' : treeRow(c, d === 0 ? COL[i % COL.length] : col, d + 1)))
+    .join('');
   return row + `<div class="tg" role="group" style="--c:${d ? cl : 'var(--line)'}">${ch}</div>`;
 }
 
@@ -77,10 +82,79 @@ function treeDraw() {
     y = t.scrollTop,
     n = treeCount();
   t.style.setProperty('--ff', ff()); /* krój mapy */
+  trShow = trQ ? treeMatches(trQ) : null;
+  const head = trShow
+    ? trShow.hit.size
+      ? `${trShow.hit.size} z ${n} ${pl(n, 'węzła', 'węzłów', 'węzłów')}`
+      : 'Brak pasujących węzłów'
+    : `${n} ${pl(n, 'węzeł', 'węzły', 'węzłów')}`;
   t.innerHTML =
-    `<div class="th">${n} ${pl(n, 'węzeł', 'węzły', 'węzłów')}</div>` +
-    root.children.map(r => treeRow(r, '', 0)).join('');
+    `<div class="th">${head}</div>` +
+    root.children
+      .filter(r => !trShow || trShow.keep.has(r.id))
+      .map(r => treeRow(r, '', 0))
+      .join('');
   t.scrollTop = y;
+}
+
+/* ---- zawężanie (decyzja 2026-11-27, D1 + D2): pole „Szukaj…” w drzewku pokazuje tylko pasujące wiersze i ich
+   przodków (rozwiniętych na czas szukania, bez zmiany zwinięć w mapie); dopasowanie jak w szukaniu – bez polskich
+   znaków i wielkości liter (`matchAt`, palette.js) ---- */
+/** zapytanie ('' – bez zawężania) */
+let trQ = '';
+/** wynik zawężania dla bieżącego rysowania: trafienia (z pozycjami liter) i wszystkie pokazane id @type {{hit: Map<number, number[]>, keep: Set<number>} | null} */
+let trShow = null;
+/** @param {string} q */
+function treeMatches(q) {
+  /** @type {Map<number, number[]>} */
+  const hit = new Map(),
+    keep = new Set();
+  /** @param {MapNode} n @returns {boolean} czy w gałęzi jest trafienie */
+  const w = n => {
+    let any = false;
+    for (const c of n.children) if (w(c)) any = true;
+    const m = n.top ? null : matchAt(q, n.text);
+    if (m) hit.set(n.id, m);
+    if (m || any) keep.add(n.id);
+    return !!m || any;
+  };
+  w(root);
+  return { hit, keep };
+}
+/** ustaw zapytanie i przerysuj; zaznaczenie przechodzi na pierwsze trafienie, jeśli było poza nimi @param {string} q */
+function treeFilter(q) {
+  if (q === trQ) return;
+  trQ = q;
+  document.body.classList.toggle('tree-f', !!q);
+  if (!trv) return;
+  if (q) {
+    const m = treeMatches(q).hit;
+    if (m.size && !m.has(sel)) sel = vis().find(n => m.has(n.id))?.id || [...m.keys()][0];
+  }
+  render(); /* zaznaczenie mogło się zmienić */
+}
+/** ↑↓ w polu szukania: poprzednie / następne trafienie w kolejności listy @param {number} d */
+function treeFilterMove(d) {
+  const ids = [...$('tree').querySelectorAll('.trw.hit')].map(r => +(/** @type {HTMLElement} */ (r).dataset.id || 0));
+  if (!ids.length) return;
+  const i = ids.indexOf(sel);
+  go(ids[i < 0 ? 0 : Math.max(0, Math.min(ids.length - 1, i + d))]);
+}
+/** tekst wiersza z wyróżnionymi literami trafienia @param {MapNode} n */
+function treeText(n) {
+  const m = trShow?.hit.get(n.id);
+  if (!n.text) return '&nbsp;';
+  if (!m) return esc(n.text);
+  const h = new Set(m);
+  let s = '',
+    on = false;
+  [...n.text].forEach((c, i) => {
+    if (h.has(i) !== on) {
+      s += (on = !on) ? '<mark>' : '</mark>';
+    }
+    s += esc(c);
+  });
+  return s + (on ? '</mark>' : '');
 }
 
 /** strzałki jak w konspekcie, niezależnie od układu mapy (decyzja 2026-12-09): ↑↓ – poprzedni / następny widoczny wiersz,
