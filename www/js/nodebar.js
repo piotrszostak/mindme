@@ -315,7 +315,9 @@ let lpT = 0,
   /** miejsce przyłożenia palca @type {[number, number] | null} */
   lpAt = null,
   /** czas puszczenia po pokazanym dymku – następne kliknięcie połykamy */
-  lpUp = 0;
+  lpUp = 0,
+  /** przycisk z ostatnim dymkiem – połykamy kliknięcie tylko w niego @type {Element | null} */
+  lpBtn = null;
 function lpHide() {
   clearTimeout(lpT);
   lpAt = null;
@@ -323,6 +325,7 @@ function lpHide() {
 }
 /** dymek pod przyciskiem, cały na ekranie @param {HTMLElement} b */
 function lpShow(b) {
+  lpBtn = b;
   lpTip.textContent = tipName(b.dataset.tip || '');
   lpTip.hidden = false;
   const r = b.getBoundingClientRect(),
@@ -355,6 +358,7 @@ document.addEventListener(
   e => {
     if (!lpUp || Date.now() - lpUp > 600) return;
     lpUp = 0;
+    if (!(e.target instanceof Element) || e.target.closest('button') !== lpBtn) return;
     e.preventDefault();
     e.stopPropagation();
   },
