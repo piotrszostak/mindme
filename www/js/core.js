@@ -269,7 +269,7 @@ function selfTest() {
 /* ---- stan ---- */
 /* mapa startowa (pusty autozapis) uczy gestów – osobno dotyk i komputer (decyzja 2026-12-04) */
 const START_TOUCH =
-  '# Zacznij tutaj\n\n- Stuknij 2× – edytuj tekst\n- Przytrzymaj węzeł – menu „Więcej”\n- „+” – dziecko: węzeł poziom niżej\n- Dodaj → Brat – węzeł obok, jak te tutaj\n- Przeciągnij węzeł – przenieś\n- Przesuń tło – przesuń mapę · dwa palce – przybliż\n- Gotowe? Menu ☰ → Nowa mapa\n';
+  '# Zacznij tutaj\n\n- Stuknij 2× – edytuj tekst\n- Przytrzymaj węzeł – menu „Więcej”\n- Przytrzymaj ikonę u góry – jej nazwa\n- „+” – dziecko: węzeł poziom niżej\n- Dodaj → Brat – węzeł obok, jak te tutaj\n- Przeciągnij węzeł – przenieś\n- Przesuń tło – przesuń mapę · dwa palce – przybliż\n- Gotowe? Menu ☰ → Nowa mapa\n';
 const START_DESK =
   '# Zacznij tutaj\n\n- Dwuklik albo Spacja – edytuj tekst\n- Prawy przycisk myszy – menu\n- Tab – dziecko: węzeł poziom niżej\n- Enter – brat: węzeł obok, jak te tutaj\n- Przeciągnij węzeł – przenieś\n- Ctrl+/ albo ? – wszystkie skróty\n- Gotowe? Menu ☰ → Nowa mapa\n';
 let root = parse(matchMedia('(hover: none)').matches ? START_TOUCH : START_DESK),

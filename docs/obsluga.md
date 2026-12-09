@@ -13,6 +13,7 @@ Mapa zapisuje się automatycznie w pamięci przeglądarki. _Zapisz_ (Ctrl+S) zap
 | zaznacz              | klik                    | stuknięcie                     |
 | edytuj tekst         | dwuklik węzła           | podwójne stuknięcie węzła      |
 | menu podręczne       | prawy przycisk          | przytrzymanie (węzła albo tła) |
+| nazwa ikony u góry   | najechanie              | przytrzymanie ikony            |
 | odznacz              | dwuklik tła             | stuknięcie tła                 |
 | przenieś gałąź       | przeciągnij węzeł       | przeciągnij węzeł              |
 | przesuń widok / zoom | przeciągnij tło / kółko | przeciągnij tło / dwa palce    |
