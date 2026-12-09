@@ -21,10 +21,16 @@ for (const id of /** @type {const} */ (['bu', 'br']))
   $(id).addEventListener('mousedown', e => tv && e.preventDefault());
 $('bf').onclick = () => fitView();
 $('bz').onclick = () => actOf($('bz').dataset.act || 'foldall').f?.();
-$('bt').onclick = () => tv || toggleText();
-$('bvt').onclick = () => toggleText();
+$('bt').onclick = () => setView('md');
+$('btr').onclick = () => setView('tree');
+/* telefon: ikona bieżącego widoku rozwija menu Mapa / .md / Drzewko (3.6) */
+$('bvt').onclick = () =>
+  menuToggle($('bvt'), () => {
+    const [x, y] = below($('bvt'));
+    viewMenu(x, y);
+  });
 $('fn').onclick = () => toast(saveDesc()); /* nazwa i kropka zapisu: stuknięcie pokazuje stan zapisu */
-$('bv').onclick = () => tv && toggleText();
+$('bv').onclick = () => setView('map');
 $('bm').onclick = () =>
   menuToggle($('bm'), () => {
     const [x, y] = below($('bm'));

@@ -388,13 +388,16 @@ function moreMenu(x, y) {
     y
   );
 }
-/** wybór widoku – na telefonie zamiast przełącznika Mapa / .md w górnym pasku (3.3 krok 6) @param {number} x @param {number} y */
+/** wybór widoku – na telefonie zamiast przełącznika Mapa / .md / Drzewko w górnym pasku (3.3 krok 6, 3.6)
+    @param {number} x @param {number} y */
 function viewMenu(x, y) {
+  const v = curView();
   openMenu(
     [
       { head: 'Widok' },
-      { id: 'vmap', ic: 'map', t: 'Mapa', on: !tv, f: () => tv && toggleText() },
-      { id: 'vmd', ic: 'text', t: 'Tekst Markdown (.md)', on: tv, f: () => tv || toggleText() },
+      { id: 'vmap', ic: 'map', t: 'Mapa', on: v === 'map', f: () => setView('map') },
+      { id: 'vmd', ic: 'text', t: 'Tekst Markdown (.md)', on: v === 'md', f: () => setView('md') },
+      { id: 'vtree', ic: 'tree', t: 'Drzewko', on: v === 'tree', f: () => setView('tree') },
     ],
     x,
     y

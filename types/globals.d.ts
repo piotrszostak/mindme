@@ -326,6 +326,8 @@ interface Elements {
   toast: HTMLDivElement;
   bv: HTMLButtonElement;
   bt: HTMLButtonElement;
+  btr: HTMLButtonElement;
+  tree: HTMLDivElement;
   bp: HTMLButtonElement;
   mdBar: HTMLDivElement;
   mdHl: HTMLDivElement;

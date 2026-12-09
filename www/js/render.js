@@ -370,6 +370,10 @@ function render(keepView) {
   for (const n of N) all.push({ n, col: C.get(n.id) || '' });
   drawN = all.map((d, i) => ({ ...d, g: gs[i] }));
   nbSync();
+  if (trv) {
+    treeDraw(); /* drzewko pokazuje ten sam model (tree.js) */
+    if (!keepView) treeShowSel();
+  }
   if (!keepView) ensureVisible();
   apply();
   kick();

@@ -12,6 +12,11 @@ test.beforeEach(async ({ page }) => {
 /** stuknięcie palcem, a bez emulacji dotyku (Firefox) – kliknięcie */
 const press = async (page, loc) =>
   (await page.evaluate(() => navigator.maxTouchPoints > 0)) ? loc.tap() : loc.click();
+/** telefon: ikona widoku rozwija menu (3.6), potem pozycja `id` (vmap, vmd, vtree) */
+const viewPick = async (page, id) => {
+  await press(page, page.locator('#bvt'));
+  await press(page, page.locator(`#menu [data-act="${id}"]`));
+};
 const pressAt = async (page, x, y) =>
   (await page.evaluate(() => navigator.maxTouchPoints > 0)) ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
 
@@ -86,7 +91,7 @@ test('obszar stuknięcia przycisków i pól co najmniej 44×44 px', async ({ pag
   await expect(page.locator('#menu')).toBeVisible();
   expect(await smallTargets(page, '#menu button')).toEqual([]);
   await page.evaluate(() => closeMenu(true));
-  await press(page, page.locator('#bvt'));
+  await viewPick(page, 'vmd');
   await expect(page.locator('#mdBar')).toBeVisible();
   expect(await smallTargets(page, '#mdBar button, #top button')).toEqual([]);
 });
@@ -457,7 +462,7 @@ test('przytrzymanie węzła otwiera ten sam panel co „Więcej”', async ({ pa
 });
 
 test('widok .md: przełącznik, pasek edycji na ekranie, zmiana tekstu wraca na mapę', async ({ page }) => {
-  await press(page, page.locator('#bvt'));
+  await viewPick(page, 'vmd');
   await expect(page.locator('#txt')).toBeVisible();
   await expect(page.locator('#mdBar')).toBeVisible();
   await expectOnScreen(page, '#mdBar button, #top button');
@@ -465,7 +470,7 @@ test('widok .md: przełącznik, pasek edycji na ekranie, zmiana tekstu wraca na 
   await press(page, page.locator('#txt'));
   await page.keyboard.press('Control+End');
   await page.keyboard.type('- Cztery\n');
-  await press(page, page.locator('#bvt'));
+  await viewPick(page, 'vmap');
   await expect(page.locator('#txt')).toBeHidden();
   await expect.poll(() => texts(page)).toContain('- Cztery\n');
 });
@@ -489,7 +494,7 @@ test('górny pasek: przytrzymanie ikony pokazuje dymek z nazwą i jej nie wykonu
   for (const [sel, name] of [
     ['#bm', 'Menu'],
     ['#bu', 'Cofnij'], // wyłączony (nic do cofnięcia) – nazwa i tak widać
-    ['#bvt', 'Tekst Markdown'],
+    ['#bvt', 'Widok'], // nazwa bez dopisku po dwukropku („Widok: Mapa”)
     ['#srBtn', 'Szukaj w mapie lub wpisz polecenie'],
   ]) {
     await hold(sel, 700);
@@ -520,7 +525,7 @@ test('górny pasek: przytrzymanie ikony pokazuje dymek z nazwą i jej nie wykonu
 for (const w of [320, 412])
   test(`widok .md ${w} px: dolny pasek nie przewija się, wszystkie przyciski całe w nim`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: 800 });
-    await press(page, page.locator('#bvt'));
+    await viewPick(page, 'vmd');
     await expect(page.locator('#mdBar')).toBeVisible();
     const r = await page.evaluate(() => {
       const b = $('mdBar'),
@@ -541,7 +546,7 @@ for (const w of [320, 412])
 test('widok .md: Enter i własny myślnik – jeden punkt; „Usuń” ostatniej linii, Enter – bez pustej linii', async ({
   page,
 }) => {
-  await press(page, page.locator('#bvt'));
+  await viewPick(page, 'vmd');
   await press(page, page.locator('#txt'));
   await page.keyboard.press('Control+End');
   await page.keyboard.press('Backspace'); // kursor na końcu ostatniego punktu, przed końcowym „\n”
@@ -573,7 +578,7 @@ for (const [name, viaDialog] of [
       await page.setViewportSize({ width: W, height });
       await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     };
-    await press(page, page.locator('#bvt'));
+    await viewPick(page, 'vmd');
     await expect(page.locator('#txt')).toBeVisible();
     await page.locator('#txt').focus();
     await resize(H - KB); // klawiatura
@@ -583,7 +588,7 @@ for (const [name, viaDialog] of [
     /* klawiatura schowana gestem „wstecz” – fokus zostaje w polu; okno najpierw bez paska Brave, potem z nim */
     await resize(H + TB);
     await resize(H);
-    await press(page, page.locator('#bvt'));
+    await viewPick(page, 'vmap');
     if (viaDialog) await press(page, page.locator('#askb button', { hasText: 'Zamknij mimo to' }));
     await expect(page.locator('#txt')).toBeHidden();
     await expect(page.locator('#pbar')).toBeVisible();

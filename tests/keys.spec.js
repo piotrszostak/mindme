@@ -535,19 +535,25 @@ test.describe('dymek podpowiedzi klawiszy (2.6)', () => {
     expect(await md(page)).toContain('- a <!--c-->');
   });
 
-  test('g, y, d: po jednej pozycji (gg, yy, dd)', async ({ page }) => {
+  test('g, y, d: gg i gt (drzewko, 3.6), yy, dd', async ({ page }) => {
     await loadMap(page, MD);
     await select(page, 'b');
     const before = await md(page);
     for (const [k, t] of [
-      ['g', 'Pierwszy węzeł'],
-      ['y', 'Kopiuj gałąź'],
-      ['d', 'Wytnij gałąź'],
+      [
+        'g',
+        [
+          ['g', 'Pierwszy węzeł'],
+          ['t', 'Drzewko'],
+        ],
+      ],
+      ['y', [['y', 'Kopiuj gałąź']]],
+      ['d', [['d', 'Wytnij gałąź']]],
     ]) {
       await keys(page, [k]);
       await page.waitForTimeout(WAIT);
       await expect(wk(page), k).toBeVisible();
-      expect(await rows(page), k).toEqual([[k, t]]);
+      expect(await rows(page), k).toEqual(t);
       await keys(page, ['Escape']);
       await expect(wk(page), k).toBeHidden();
     }

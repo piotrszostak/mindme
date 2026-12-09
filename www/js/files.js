@@ -464,10 +464,11 @@ async function toggleText() {
 }
 function syncText() {
   $('bt').setAttribute('aria-pressed', String(tv));
-  $('bv').setAttribute('aria-pressed', String(!tv));
-  /* „Aa” wyszarzone w widoku .md (makieta 3.2 C) */
+  $('btr').setAttribute('aria-pressed', String(trv));
+  $('bv').setAttribute('aria-pressed', String(!tv && !trv));
+  /* „Aa” wyszarzone w widoku .md i w drzewku (makieta 3.2 C) */
   /* Cofnij / Ponów działają też w .md (historia pola tekstowego, mdbar.js) */
-  /** @type {const} */ (['bf', 'bp']).forEach(i => ($(i).disabled = tv));
+  /** @type {const} */ (['bf', 'bp']).forEach(i => ($(i).disabled = tv || trv));
   bzSync();
   nbSync(); /* „+” schowany w widoku .md */
   placeNb();

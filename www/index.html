@@ -52,6 +52,7 @@
         <div id="views" class="island" role="group" aria-label="Widok">
           <button id="bv" class="tr" data-ic="map" data-lbl="Mapa" data-tip="Mapa (:q w widoku .md)"></button>
           <button id="bt" class="tr" data-ic="text" data-lbl=".md" data-tip="Tekst Markdown (:text)"></button>
+          <button id="btr" class="tr" data-ic="tree" data-lbl="Drzewko" data-tip="Drzewko (Ctrl+Shift+O)"></button>
         </div>
         <div class="island">
           <button id="bvt" class="tr" data-tip="Tekst Markdown (:text)"></button>
@@ -83,8 +84,9 @@
       <div id="dots" aria-hidden="true"></div>
       <svg id="sv"><g id="g"></g></svg>
       <div id="mdHl" aria-hidden="true"></div>
-      <textarea id="txt" spellcheck="false"></textarea
-      ><textarea id="ed" rows="1" spellcheck="false" enterkeyhint="next"></textarea>
+      <textarea id="txt" spellcheck="false"></textarea>
+      <div id="tree" role="tree" aria-label="Drzewko"></div>
+      <textarea id="ed" rows="1" spellcheck="false" enterkeyhint="next"></textarea>
       <div id="help"></div>
       <aside id="side" aria-label="Wygląd mapy"></aside>
       <button id="plus" class="plus" type="button" hidden></button>
@@ -124,6 +126,7 @@
     <script src="js/files.js"></script>
     <script src="js/mdbar.js"></script>
     <script src="js/mdvim.js"></script>
+    <script src="js/tree.js"></script>
     <script src="js/actions.js"></script>
     <script src="js/palette.js"></script>
     <script src="js/whichkey.js"></script>

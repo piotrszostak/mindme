@@ -41,7 +41,7 @@ function normal(ev) {
       y: redo /* drugi zwykły skrót „Ponów” (jak w Office), widoczny w pomocy */,
       r: redo,
       s: save,
-      o: openFile,
+      o: sh ? () => setView(trv ? 'map' : 'tree') : openFile /* Chrome: menedżer zakładek – oddaje skrót stronie */,
       c: copy,
       d: duplicate,
       x: cut,
@@ -119,6 +119,7 @@ function normal(ev) {
     pend = '';
     cnt = 0;
     if (p === 'gg') go(first().id);
+    else if (p === 'gt') setView(trv ? 'map' : 'tree');
     else if (p === 'dd') cut();
     else if (p === 'yy') copy();
     else if (p === 'za') fold();
@@ -258,6 +259,7 @@ function normal(ev) {
     case 'Escape':
       if ($('help').classList.contains('open')) toggleHelp();
       else if ($('side').classList.contains('open')) toggleSide();
+      else if (trv) setView('map'); /* z drzewka Esc wraca do mapy, zaznaczenie zostaje (3.6) */
       else deselect();
       break;
     default:

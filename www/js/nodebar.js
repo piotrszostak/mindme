@@ -263,18 +263,20 @@ function bvtName() {
   const t = (root.children[0]?.text || '').trim();
   return t ? t + '.md' : '.md';
 }
-/** górny pasek telefonu (2026-11-30): nazwa pliku jako napis na tle mapy, a przełącznik widoku – sama ikona widoku docelowego:
- * na mapie ikona tekstu, w .md ikona mapy */
+/** nazwy widoków w dymku ikony widoku na telefonie */
+const VIEW_T = { map: 'Mapa', md: 'Tekst Markdown (.md)', tree: 'Drzewko' };
+/** górny pasek telefonu (2026-11-30): nazwa pliku jako napis na tle mapy, a przełącznik widoku – sama ikona bieżącego
+ * widoku, która rozwija menu Mapa / .md / Drzewko (3.6; wcześniej ikona widoku docelowego) */
 function bvtSync() {
   const n = bvtName();
   if ($('fnT').textContent !== n) $('fnT').textContent = n;
   dotSync();
   const b = $('bvt'),
-    to = tv ? 'map' : 'md';
-  if (b.dataset.to === to) return;
-  b.dataset.to = to;
-  b.innerHTML = icon(tv ? 'map' : 'text'); /* sama ikona (2026-11-30) */
-  b.dataset.tip = tv ? 'Wróć do mapy (Esc)' : 'Tekst Markdown (:text)';
+    v = curView();
+  if (b.dataset.v === v) return;
+  b.dataset.v = v;
+  b.innerHTML = icon(v === 'md' ? 'text' : v); /* sama ikona (2026-11-30) */
+  b.dataset.tip = 'Widok: ' + VIEW_T[v];
   b.setAttribute('aria-label', b.dataset.tip);
   /* lupa: w .md szukanie w tekście, na mapie paleta */
   const sb = $('srBtn');
@@ -521,7 +523,8 @@ function nbSync() {
   histSync();
   pbSync();
   bvtSync();
-  const f = sel && !edId && !editing && !dnd && !tv && !pick ? S() : null; /* 3.8: bez „+” przy wybieraniu celu */
+  const f =
+    sel && !edId && !editing && !dnd && !tv && !trv && !pick ? S() : null; /* 3.8: bez „+” przy wybieraniu celu */
   nbS.on = !!f;
   plusEl.hidden = !f;
   nbS.pd = /** @type {SVGGElement | null} */ ($('g').querySelector('.pd'));

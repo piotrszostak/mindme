@@ -306,6 +306,91 @@ svg {
     monospace;
   display: none;
 }
+/* drzewko (3.6): mapa jako wcięta lista na cały ekran; pierwsze wiersze nie pod wyspami, ostatnie da się przewinąć
+   nad dolny pasek telefonu */
+#tree {
+  --mut: color-mix(in srgb, var(--fg) 62%, transparent);
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--fg);
+  padding: calc(var(--topH) + 8px) 12px calc(var(--barH, 48px) + 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  font:
+    15px/1.35 var(--ff, system-ui),
+    sans-serif;
+  display: none;
+}
+body.v-tree #tree {
+  display: block;
+}
+body.v-tree #sv,
+body.v-tree #dots {
+  visibility: hidden;
+}
+#tree .th {
+  color: var(--mut);
+  font-size: 13px;
+  margin: 0 0 6px 4px;
+}
+#tree .trw {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 6px;
+  box-sizing: border-box;
+  border-radius: 8px;
+}
+#tree .trw.top {
+  font-weight: 600;
+  font-size: 17px;
+}
+#tree .trw.sel {
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+  outline: 1.5px dashed var(--c);
+  outline-offset: -1.5px;
+}
+#tree .tw {
+  flex: none;
+  width: 20px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mut);
+}
+#tree .tw svg {
+  width: 16px;
+  height: 16px;
+}
+#tree .td {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 7.5px;
+  border-radius: 50%;
+  background: var(--c);
+}
+#tree .tt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-top: 2px;
+}
+#tree .tn {
+  flex: none;
+  color: var(--mut);
+  font-size: 12px;
+  padding: 4px 0 0 4px;
+}
+/* pionowa linia wcięcia pod rozwiniętym rodzicem, w kolorze gałęzi – na wysokości jego strzałki */
+#tree .tg {
+  margin-left: 15px;
+  padding-left: 10px;
+  border-left: 1.5px solid color-mix(in srgb, var(--c) 55%, transparent);
+}
 /* edycja w węźle: textarea dokładnie na prostokącie węzła */
 #ed {
   position: absolute;

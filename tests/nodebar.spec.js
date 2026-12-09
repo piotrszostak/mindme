@@ -11,6 +11,11 @@ const plusBox = async page => {
   return { ...r, cx: r.x + r.width / 2, cy: r.y + r.height / 2 };
 };
 const select = (page, t) => page.evaluate(t => go(vis().find(n => n.text === t).id), t);
+/** telefon: ikona widoku rozwija menu (3.6), potem pozycja `id` (vmap, vmd, vtree) */
+const viewPick = async (page, id) => {
+  await page.locator('#bvt').click();
+  await page.locator(`#menu [data-act="${id}"]`).click();
+};
 
 test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
   const pb = page => page.locator('#pbar');
@@ -331,10 +336,10 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await page.keyboard.press('Control+z'); // klawisz też odświeża
     await expect(bu).toBeDisabled();
     // w widoku .md przyciski cofają tekst: oba szare, dopóki nic nie zmieniono (liczniki – mdbar.spec.js)
-    await page.locator('#bvt').click();
+    await viewPick(page, 'vmd');
     await expect(bu).toBeDisabled();
     await expect(br).toBeDisabled();
-    await page.locator('#bvt').click();
+    await viewPick(page, 'vmap');
     await expect(br).toBeEnabled();
     await expect(bu).toBeDisabled();
   });
@@ -559,12 +564,12 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     const bvt = page.locator('#bvt'),
       name = page.locator('#fnT');
     await expect(name).toHaveText('Środek.md'); // bez pliku: tytuł pierwszego korzenia
-    await expect(bvt).toHaveText(''); // sama ikona widoku docelowego
-    await expect(bvt).toHaveAttribute('aria-label', 'Tekst Markdown (:text)');
+    await expect(bvt).toHaveText(''); // sama ikona bieżącego widoku (3.6)
+    await expect(bvt).toHaveAttribute('aria-label', 'Widok: Mapa');
     await expect(bvt.locator('svg.ic')).toHaveCount(1);
     expect(await page.locator('#fn').evaluate(e => !e.closest('.island'))).toBe(true); // nazwa na tle mapy, poza wyspą
     expect(await bvt.evaluate(e => e.closest('.island') === $('srBtn').closest('.island'))).toBe(true); // obok lupy
-    await bvt.click();
+    await viewPick(page, 'vmd');
     expect(await page.evaluate(() => tv)).toBe(true);
     await expect(pb(page)).toBeHidden(); // w widoku .md własny pasek
     await expect(bvt).toHaveText('');
@@ -578,11 +583,11 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
     await expect(page.locator('#srRes')).toBeHidden();
     await page.keyboard.press('Escape');
     await expect(page.locator('#mdFind')).toBeHidden();
-    await expect(bvt).toHaveAttribute('aria-label', 'Wróć do mapy (Esc)');
+    await expect(bvt).toHaveAttribute('aria-label', 'Widok: Tekst Markdown (.md)');
     await expect(name).toHaveText('Środek.md'); // nazwa pliku także w widoku .md
-    await bvt.click();
+    await viewPick(page, 'vmap');
     expect(await page.evaluate(() => tv)).toBe(false);
-    await expect(bvt).toHaveAttribute('aria-label', 'Tekst Markdown (:text)');
+    await expect(bvt).toHaveAttribute('aria-label', 'Widok: Mapa');
     await expect(pb(page)).toBeVisible();
     const l = await page.locator('#tl').boundingBox(),
       r = await page.locator('#tr').boundingBox();
@@ -1218,7 +1223,7 @@ test.describe('dymek nad dolnym paskiem', () => {
   });
 
   test('widok .md: nad paskiem edycji linii', async ({ page }) => {
-    await page.locator('#bvt').click();
+    await viewPick(page, 'vmd');
     await expect(page.locator('#mdBar')).toBeVisible();
     await show(page);
     await expectAbove(page, '#mdBar');
