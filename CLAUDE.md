@@ -60,6 +60,7 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Testy: Playwright z `reducedMotion: 'reduce'` (pozycje od razu końcowe; testy animacji ustawiają `no-preference`). Logikę testujesz przez `page.evaluate` jak w `tests/parser.spec.js`; obszary w `tests/README.md`, pomocniki w `tests/helpers.js`.
 - Commity na `main`.
 - Pliki w projekcie zmieniasz narzędziem Edit/Write, nie komendą (`sed -i`, skrypt `python3`, `cat >`) – Edit nie pyta o zgodę, komenda tak (post-mortem 2026-12-01: 17 z 24 pytań). Komendą tylko to, czego Edit nie sięga (pliki poza projektem).
+- Komendy bez `cd` na początku – katalog roboczy to już projekt, a `cd` w złożonej komendzie (`cd …; grep …`) wywołuje pytanie o zgodę (post-mortem 2026-12-10: 7 razy w 3 sesjach). Inny katalog – ścieżka w argumencie (`git -C`, `grep -n wzór ścieżka`).
 - Druga sesja, która zapisuje cokolwiek w repozytorium (kod albo dokumentację, np. `ROADMAP.md`), startuje we własnym worktree (`start_session` z `use_worktree: true` – worktree zakłada aplikacja; agent komendą `git worktree add` nie może, bo sandbox ma `.git/worktrees` tylko do odczytu); w tym samym katalogu tylko sesje czytające. Jej gałąź łączy po kolei sesja główna (`git merge --ff-only` albo merge), przez bramkę.
 - Otwarte błędy i rzeczy do sprawdzenia → `docs/znane-problemy.md` (w gicie); `HANDOVER.md` (lokalny) tylko na bieżącą pracę.
 - Zmiany widoczne na ekranie oglądasz w panelu podglądu (serwer `mindme`), także w rozmiarze telefonu. Dotyk, przeciąganie i płynność: `/na-telefonie`.
