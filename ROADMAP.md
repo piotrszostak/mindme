@@ -103,11 +103,9 @@ Testy: `menu.spec.js`, `nodebar.spec.js`, `touch.spec.js`, `topbar.spec.js`; zap
 
 Jeden opis pól (nazwa, rodzaj, odczyt i zapis do węzła) buduje panel; każda zmiana to `snap()` / `changed()`. Jeśli projekt go nie przewiduje – pomiń i zapisz w `docs/decyzje.md`.
 
-### 3.6 Widok drzewa
+### 3.6 Widok drzewa ✅
 
-Trzeci widok obok „Mapa” i „.md”, **na cały ekran** (decyzja 2026-11-26; odrzucone: panel obok mapy). Co da się w nim robić – z wywiadu 3.2, bez drugiej drogi do tego, co już jest. Testy w `view.spec.js`.
-
-Wzór na telefon (zrzut aplikacji z rynku, 2026-12-02): u góry przełącznik z dwiema pigułkami Konspekt / Mapa; wiersz = kropka w kolorze gałęzi, tekst, uchwyt ⋮⋮ do przeciągania po prawej; strzałka zwijania przy rodzicu; pionowa linia wcięcia pod rozwiniętym rodzicem; pod tytułem mapy liczba węzłów. Do wywiadu 3.2, nie jako przesądzone.
+**Zrobione 2026-12-10** (ustalenia: `docs/decyzje.md`, 2026-12-09): „Drzewko” na cały ekran – wiersz = węzeł, czynności jak na mapie, strzałki jak w konspekcie, zwinięcia wspólne z mapą, zawężanie polem szukania, ikona połączenia, przeciąganie za ⋮⋮; na telefonie ikona widoku rozwija menu Mapa / .md / Drzewko. Kod: `tree.js`, testy: `tree.spec.js`, `telefon.spec.js`.
 
 ## R.2 Testy utrwalające dzisiejsze zachowanie (przed etapem 4)
 

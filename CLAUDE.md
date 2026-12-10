@@ -34,6 +34,7 @@ Pliki zostają `.js` (bez budowania); typy w JSDoc, wspólne interfejsy w `types
 | files.js / help.js / side.js  | pliki i autozapis (`autosave`, `toStorage`, `diskAsk`, `reloadIfChanged`, stan zapisu `saveK`), widok Markdown, tryb jasny / ciemny (`toggleTheme`), tło w kropki (`toggleDots`) / `HELP` / panel „Wygląd mapy”, `PAL0`, `cleanStyle` |
 | mdbar.js                      | widok .md: pasek edycji linii (`MDA` – jedna tabela czynności, `mdEdit` – zmiana tekstu, `mdApply` przez `execCommand`, więc Ctrl+Z cofa), szukanie w tekście (`#mdFind`, wyróżnienie `#mdHl`) |
 | mdvim.js                      | widok .md: tryb vim w polu `#txt` (komputer; Esc → vim, do mapy `:q` albo przycisk „Mapa” – drugi Esc nie; Tab / Shift+Tab – wcięcie przez `mdEdit`); stan `vm`, schowek `vReg`, zmiany tekstu przez `mdApply` |
+| tree.js                       | widok drzewa (3.6): `trv`, `setView` / `curView` (Mapa / .md / Drzewko), `treeDraw` (po każdym `render()`), strzałki jak w konspekcie (`treeArrow`, `treeShift`), edycja nad wierszem (`treePlaceEd`), zawężanie polem szukania (`treeFilter`), połączenia, przeciąganie za ⋮⋮ (`trDrag`) |
 | actions.js / palette.js       | `ACT` – jedna tabela czynności (nazwa, skróty, komenda „:”, dostępność) dla pomocy, menu i palety / paleta komend (`openPal`), ostatnio użyte `mm.cmd`    |
 | whichkey.js                   | dymek podpowiedzi (`#wk`): po prefiksie vim albo liczniku i 400 ms – dalsze klawisze z `ACT` (`v`, `cnt`); tylko patrzy na klawisze, obsługuje je `normal()` |
 | nodebar.js                    | telefon: dolny pasek (`PB_BAR`, `pbSync`, menu Dodaj / Wklej / Układ), „+” przy węźle, nazwa pliku i kropka zapisu (`bvtSync`, czyta `saveK`), dymek `toast` |
@@ -44,7 +45,7 @@ Pliki zostają `.js` (bez budowania); typy w JSDoc, wspólne interfejsy w `types
 `root` – niewidoczny kontener `{id:0, top:true}`, jego dzieci to korzenie map · `sel` – id zaznaczonego (0 = brak) ·
 `tx,ty,k` – przesunięcie i zoom · `dir` – układ · `n.x,n.y,n.w,n.h,n.lines,n.s` – wynik układu (y = środek) ·
 `pos` – pozycje wyświetlane (animacja) · `dnd` – trwające przeciąganie (`ph` = miejsce, id −1) ·
-`editing`/`edId` – edycja · `yank` – skopiowana gałąź · `ST` – styl mapy (zapisywany w pliku) ·
+`editing`/`edId` – edycja · `tv` / `trv` – widok .md / drzewko · `yank` – skopiowana gałąź · `ST` – styl mapy (zapisywany w pliku) ·
 `fh` – otwarty plik · `fhSkip` – jego linie spoza mapy · `fhConflict` – plik zmieniony na dysku, zapis czeka na decyzję · `lastMod` – czas pliku przy ostatnim odczycie / zapisie · `lsLast` – ostatni autozapis tej karty · `dirty` – zmiany, których nie ma w pliku.
 
 Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie dopisz tam, zanim trafi do interfejsu albo planu; nie twórz drugiej nazwy dla tego samego.
