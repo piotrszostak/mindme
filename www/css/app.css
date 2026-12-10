@@ -329,6 +329,29 @@ svg {
 #tree .tw:not(:empty) {
   cursor: pointer;
 }
+/* ikona połączenia przy wierszu: pole stuknięcia jak wiersz, sama ikona drobna */
+#tree .trl {
+  flex: none;
+  width: 32px;
+  height: 24px;
+  margin: 0 -4px 0 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mut);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+#tree .trl svg {
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) {
+  #tree .trl:hover {
+    color: var(--fg);
+  }
+}
 #tree mark {
   background: color-mix(in srgb, var(--acc) 30%, transparent);
   color: inherit;

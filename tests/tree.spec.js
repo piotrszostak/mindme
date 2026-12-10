@@ -162,6 +162,20 @@ test('szukanie zawęża listę do trafień i przodków; ↓ chodzi po trafieniac
   expect(await page.evaluate(() => [S().n.text, find(vis()[1].id).n.collapsed])).toEqual(['lodówka', true]);
 });
 
+test('połączenie: ikona przy wierszu z nazwą celu; stuknięcie przeskakuje do celu i rozwija drogę', async ({
+  page,
+}) => {
+  await loadMap(page, '# Środek\n- A<!--rel:k1-->\n- B<!--c-->\n  - Cel<!--id:k1-->\n');
+  await page.locator('#btr').click();
+  const l = row(page, 'A').locator('.trl');
+  await expect(l).toHaveCount(1);
+  await expect(l).toHaveAttribute('title', '→ Cel');
+  await expect(row(page, 'Cel')).toHaveCount(0); // w zwiniętej gałęzi
+  await l.click();
+  await expect(row(page, 'Cel')).toHaveClass(/sel/);
+  expect(await page.evaluate(() => S().n.text)).toBe('Cel');
+});
+
 test.describe('lista', () => {
   test('wcięcie, kolory gałęzi jak na mapie, liczba węzłów, „+N” przy zwiniętym', async ({ page }) => {
     await loadMap(page, '# Środek\n- Jeden\n  - 1a\n  - 1b<!--c-->\n    - x\n    - y\n- Dwa\n');

@@ -60,7 +60,7 @@ function treeRow(n, col, d) {
   const tw = kids
     ? `<span class="tw" aria-hidden="true">${icon(open ? 'fold' : 'unfold')}</span>`
     : '<span class="tw"></span>';
-  const more = kids && !open && !trShow ? `<span class="tn">+${treeCount(n)}</span>` : '';
+  const more = (kids && !open && !trShow ? `<span class="tn">+${treeCount(n)}</span>` : '') + treeRels(n);
   const row =
     `<div class="trw${n.id === sel ? ' sel' : ''}${d ? '' : ' top'}${trShow?.hit.has(n.id) ? ' hit' : ''}"` +
     ` role="treeitem" data-id="${n.id}" aria-level="${d + 1}" aria-selected="${n.id === sel}"` +
@@ -75,12 +75,32 @@ function treeRow(n, col, d) {
   return row + `<div class="tg" role="group" style="--c:${d ? cl : 'var(--line)'}">${ch}</div>`;
 }
 
+/** węzły z trwałym identyfikatorem (`key`) – cele połączeń; liczone przy każdym rysowaniu @type {Map<string, MapNode>} */
+let trKeys = new Map();
+/** ikony połączeń wychodzących z węzła (decyzja 2026-12-09): w dymku nazwa celu, stuknięcie przeskakuje do celu
+    @param {MapNode} n */
+function treeRels(n) {
+  return (n.rel || [])
+    .map(k => trKeys.get(k))
+    .filter(t => t && t !== n)
+    .map(t => {
+      const tip = '→ ' + (t?.text.replace(/\s+/g, ' ').trim() || '…');
+      return `<button type="button" class="trl" data-to="${t?.id}" title="${esc(tip)}" aria-label="Połączenie ${esc(tip)}">${icon('link')}</button>`;
+    })
+    .join('');
+}
+
 /** przebudowa listy (po `render()`, gdy drzewko widać); przewinięcie zostaje */
 function treeDraw() {
   if (!trv) return;
   const t = $('tree'),
     y = t.scrollTop,
     n = treeCount();
+  trKeys = new Map();
+  (function w(/** @type {MapNode} */ m) {
+    if (m.key) trKeys.set(m.key, m);
+    m.children.forEach(w);
+  })(root);
   t.style.setProperty('--ff', ff()); /* krój mapy */
   trShow = trQ ? treeMatches(trQ) : null;
   const head = trShow
@@ -200,6 +220,15 @@ $('tree').addEventListener('click', e => {
   if (trHeld) return void (trHeld = false);
   const id = treeRowId(e.target);
   if (!id) return void (editing && endEdit()); /* klik obok wierszy zatwierdza edycję, jak na mapie */
+  const to = /** @type {HTMLElement | null} */ (asEl(e.target)?.closest('.trl'));
+  if (to) {
+    /* połączenie: skok do celu, droga do niego się rozwija (jak przy szukaniu) */
+    trTap = { id: 0, t: 0 };
+    if (editing) endEdit();
+    sel = +(to.dataset.to || 0);
+    showSel();
+    return render();
+  }
   if (asEl(e.target)?.closest('.tw') && find(id)?.n.children.length) {
     trTap = { id: 0, t: 0 };
     if (editing) endEdit();
