@@ -113,6 +113,7 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Prototyp na prawdziwej aplikacji (kopia `index.html` ze skryptami `/js/…`) autozapisuje do `mm.md` użytkownika (ten sam adres) → na początku prototypu `Storage.prototype.getItem/setItem/removeItem` dla `localStorage` podmienione na pamięć; własne nazwy w skrypcie prototypu nie mogą się powtarzać z globalnymi aplikacji (`pick` → „Identifier 'pick' has already been declared”).
 - Zrzut panelu podglądu bywa pomniejszony (okno 1024 px, zrzut 800 px) → współrzędne z `getBoundingClientRect` przelicz przez skalę zrzutu, zanim klikniesz `computer`; inaczej klik trafia obok (w sąsiedni węzeł).
 - Każde uruchomienie Playwrighta czyści `test-results/` → zrzuty do obejrzenia zapisuj do scratchpadu (ścieżka bezwzględna w `page.screenshot`), inaczej następny przebieg testów skasuje je przed `Read`.
+- Blokada „kliknięcie tuż po X” liczona od czasu (`performance.now() - t < 400`) z `t = 0` na starcie połyka pierwsze kliknięcia po wczytaniu strony (w testach `performance.now()` bywa < 400 ms) → początkowo `-Infinity`.
 - `git stash drop` / `clear` blokuje blokada gita – po zgodzie użytkownika podaj mu komendę do wykonania.
 
 # Granice pracy
