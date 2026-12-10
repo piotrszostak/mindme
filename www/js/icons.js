@@ -36,6 +36,7 @@ const IC = {
   newitem: 'M4 6h.01 M8 6h12 M4 12h.01 M8 12h12 M14 18h6 M17 15v6', // lista z plusem: nowy punkt
   bullets: 'M4 6h.01 M9 6h11 M4 12h.01 M9 12h11 M4 18h.01 M9 18h11', // lista punktowana: punkt (widok .md)
   search: 'M11 18a7 7 0 100-14 7 7 0 000 14z M20 20l-4.5-4.5', // lupa
+  grip: 'M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01', // uchwyt ⋮⋮ do przeciągania (drzewko)
   tree: 'M4 5h.01 M8 5h12 M8 9v8 M8 12h3 M8 17h3 M14 12h6 M14 17h6', // drzewko: wiersz i wcięte pod nim dzieci
   text: 'M6 3h8l5 5v13H6z M14 3v5h5 M9 9h2 M9 13h7 M9 17h7', // kartka z zagiętym rogiem i tekstem
   newmap: 'M6 3h8l5 5v13H6z M14 3v5h5 M12.5 11v7 M9 14.5h7', // kartka z zagiętym rogiem i plusem

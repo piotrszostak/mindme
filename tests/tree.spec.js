@@ -176,6 +176,42 @@ test('połączenie: ikona przy wierszu z nazwą celu; stuknięcie przeskakuje do
   expect(await page.evaluate(() => S().n.text)).toBe('Cel');
 });
 
+test.describe('przeciąganie za uchwyt ⋮⋮', () => {
+  const MDD = '# Środek\n- Jeden\n  - 1a\n- Dwa\n- Trzy\n';
+  /** przeciągnij uchwyt wiersza `from` na wiersz `to`, w punkt `fy` wysokości (0 – góra, 1 – dół) */
+  const drag = async (page, from, to, fy) => {
+    const h = await row(page, from).locator('.trh').boundingBox();
+    await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+    await page.mouse.down();
+    const t = await row(page, to).boundingBox();
+    await page.mouse.move(t.x + 60, t.y + t.height * fy, { steps: 4 });
+    await page.mouse.up();
+  };
+  test('środek wiersza – ostatnie dziecko; górny brzeg – brat przed; jedno cofnięcie', async ({ page }) => {
+    await loadMap(page, MDD);
+    await page.locator('#btr').click();
+    await drag(page, 'Trzy', 'Jeden', 0.5);
+    expect(await texts(page)).toContain('- Jeden\n  - 1a\n  - Trzy\n- Dwa');
+    expect(await page.evaluate(() => S().n.text)).toBe('Trzy');
+    await drag(page, 'Trzy', 'Jeden', 0.1);
+    expect(await texts(page)).toContain('- Trzy\n- Jeden\n  - 1a\n- Dwa');
+    await page.keyboard.press('Control+z');
+    expect(await texts(page)).toContain('- Jeden\n  - 1a\n  - Trzy\n- Dwa');
+  });
+
+  test('dolny brzeg – brat po; nie do własnej gałęzi; korzeń mapy bez uchwytu', async ({ page }) => {
+    await loadMap(page, MDD);
+    await page.locator('#btr').click();
+    await expect(row(page, 'Środek').locator('.trh')).toHaveCount(0);
+    await drag(page, 'Jeden', 'Dwa', 0.9);
+    expect(await texts(page)).toContain('- Dwa\n- Jeden\n  - 1a\n- Trzy');
+    const before = await texts(page);
+    await drag(page, 'Jeden', '1a', 0.5);
+    expect(await texts(page)).toBe(before);
+    await expect(page.locator('#tree .drop-b, #tree .drop-a, #tree .drop-c, #tree .dragging')).toHaveCount(0);
+  });
+});
+
 test.describe('lista', () => {
   test('wcięcie, kolory gałęzi jak na mapie, liczba węzłów, „+N” przy zwiniętym', async ({ page }) => {
     await loadMap(page, '# Środek\n- Jeden\n  - 1a\n  - 1b<!--c-->\n    - x\n    - y\n- Dwa\n');

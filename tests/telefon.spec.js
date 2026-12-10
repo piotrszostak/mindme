@@ -700,3 +700,34 @@ test('drzewko: stuknięcie, dwukrotne stuknięcie, przytrzymanie; lista na ekran
   await expect(page.locator('#menu')).toHaveClass(/sheet/);
   await expect(page.locator('#menu .msh b')).toHaveText('Węzeł: Trzy');
 });
+
+test('drzewko: przeciągnięcie palcem za uchwyt ⋮⋮ przenosi gałąź, lista się przy tym nie przewija', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'prawdziwy dotyk (CDP) tylko w Chromium');
+  await viewPick(page, 'vtree');
+  await page.waitForTimeout(700);
+  const row = t => page.locator('#tree .trw', { has: page.locator('.tt', { hasText: new RegExp(`^${t}$`) }) });
+  const cdp = await page.context().newCDPSession(page);
+  const h = await row('Trzy').locator('.trh').boundingBox(),
+    t = await row('Jeden').boundingBox();
+  const pt = (x, y) => [{ x, y, id: 1 }];
+  const y0 = await page.locator('#tree').evaluate(e => e.scrollTop);
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: pt(h.x + h.width / 2, h.y + h.height / 2),
+  });
+  for (let i = 1; i <= 6; i++)
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: pt(
+        h.x + h.width / 2 - i * 20,
+        h.y + h.height / 2 + ((t.y + t.height / 2 - h.y - h.height / 2) * i) / 6
+      ),
+    });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(() => texts(page)).toContain('- Jeden\n  - 1a\n  - 1b\n  - Trzy');
+  expect(await page.locator('#tree').evaluate(e => e.scrollTop)).toBe(y0);
+  await expect(page.locator('#menu')).toBeHidden(); // bez menu przytrzymania
+});

@@ -65,7 +65,10 @@ function treeRow(n, col, d) {
     `<div class="trw${n.id === sel ? ' sel' : ''}${d ? '' : ' top'}${trShow?.hit.has(n.id) ? ' hit' : ''}"` +
     ` role="treeitem" data-id="${n.id}" aria-level="${d + 1}" aria-selected="${n.id === sel}"` +
     `${kids ? ` aria-expanded="${!!open}"` : ''} style="--c:${cl}">${tw}<span class="td"></span>` +
-    `<span class="tt">${treeText(n)}</span>${more}</div>`;
+    `<span class="tt">${treeText(n)}</span>${more}` +
+    /* uchwyt do przeciągania – bez niego przy korzeniu mapy (całej mapy się nie przenosi) */
+    (d ? `<span class="trh" title="Przeciągnij, żeby przenieść">${icon('grip')}</span>` : '') +
+    '</div>';
   if (!open) return row;
   /* kolor gałęzi jak na mapie: dzieci korzenia dostają kolejne kolory palety, głębsze – kolor rodzica; przy
      zawężaniu indeks z pełnej listy, więc kolor się nie zmienia */
@@ -218,6 +221,7 @@ let trHold = 0,
 /* mysz i dotyk: stuknięcie w wiersz zaznacza, w strzałkę – zwija / rozwija (zaznacza też ten wiersz), dwa razy – edycja */
 $('tree').addEventListener('click', e => {
   if (trHeld) return void (trHeld = false);
+  if (performance.now() - trDropT < 400 || asEl(e.target)?.closest('.trh')) return; /* po przeciąganiu za uchwyt */
   const id = treeRowId(e.target);
   if (!id) return void (editing && endEdit()); /* klik obok wierszy zatwierdza edycję, jak na mapie */
   const to = /** @type {HTMLElement | null} */ (asEl(e.target)?.closest('.trl'));
@@ -273,6 +277,100 @@ $('tree').addEventListener('contextmenu', e => {
   go(id, true);
   ctxMenu(e.clientX, e.clientY);
 });
+
+/* ---- przeciąganie za uchwyt ⋮⋮ (decyzja 2026-12-09): górny / dolny brzeg wiersza (30%, jak na mapie) = brat
+   przed / po, środek = ostatnie dziecko; przy korzeniu mapy tylko dziecko; nie do własnej gałęzi; jedno cofnięcie ---- */
+/** trwające przeciąganie: id węzła, wiersz pod palcem i miejsce @type {{id: number, to: number, at: 'b' | 'a' | 'c' | ''} | null} */
+let trDrag = null;
+/** czas ostatniego puszczenia uchwytu */
+let trDropT = -Infinity; /* nie 0: tuż po wczytaniu strony `performance.now()` bywa < 400 ms */
+/** brzeg wiersza, który znaczy „brat” (reszta – dziecko) */
+const TR_EDGE = 0.3;
+/** wyczyść znaczniki miejsca upuszczenia */
+const trDropClear = () =>
+  $('tree')
+    .querySelectorAll('.drop-b, .drop-a, .drop-c')
+    .forEach(e => e.classList.remove('drop-b', 'drop-a', 'drop-c'));
+$('tree').addEventListener('pointerdown', e => {
+  const h = asEl(e.target)?.closest('.trh');
+  if (!h) return;
+  e.preventDefault();
+  e.stopPropagation(); /* bez przytrzymania (menu) */
+  clearTimeout(trHold);
+  if (editing) endEdit();
+  const id = treeRowId(h);
+  trDrag = { id, to: 0, at: '' };
+  try {
+    $('tree').setPointerCapture(e.pointerId);
+  } catch (_) {}
+  $('tree').querySelector(`.trw[data-id="${id}"]`)?.classList.add('dragging');
+  document.body.classList.add('tree-drag');
+});
+$('tree').addEventListener('pointermove', e => {
+  if (!trDrag) return;
+  const t = $('tree'),
+    b = t.getBoundingClientRect();
+  /* przy krawędzi lista sama się przewija */
+  if (e.clientY < b.top + 70) t.scrollTop -= 10;
+  else if (e.clientY > b.bottom - 90) t.scrollTop += 10;
+  trDropClear();
+  trDrag.to = 0;
+  trDrag.at = '';
+  const r = /** @type {HTMLElement | null} */ (
+    document.elementFromPoint(e.clientX, e.clientY)?.closest('#tree .trw') || null
+  );
+  if (!r) return;
+  const to = +(r.dataset.id || 0),
+    f = find(to);
+  if (!f || find(to, /** @type {MapNode} */ (find(trDrag.id)?.n))) return; /* nie do własnej gałęzi */
+  const rr = r.getBoundingClientRect(),
+    y = (e.clientY - rr.top) / rr.height;
+  /** @type {'b' | 'a' | 'c'} */
+  const at = f.p === root ? 'c' : y < TR_EDGE ? 'b' : y > 1 - TR_EDGE ? 'a' : 'c';
+  trDrag.to = to;
+  trDrag.at = at;
+  r.classList.add('drop-' + at);
+});
+/** puść: przenieś gałąź (`ok` – false przy anulowaniu) @param {boolean} ok */
+function trDrop(ok) {
+  const d = trDrag;
+  if (!d) return;
+  trDrag = null;
+  trDropClear();
+  document.body.classList.remove('tree-drag');
+  $('tree').querySelector('.dragging')?.classList.remove('dragging');
+  trDropT = performance.now(); /* kliknięcie po puszczeniu nie zaznacza wiersza pod palcem */
+  const f = find(d.id),
+    t = find(d.to);
+  if (!ok || !f || !f.p || !t || !d.at) return;
+  /** @type {MapNode} */
+  let p = t.n,
+    i = t.n.children.length;
+  if (d.at !== 'c' && t.p) {
+    p = t.p;
+    i = t.p.children.indexOf(t.n) + (d.at === 'a' ? 1 : 0);
+  }
+  /* to samo miejsce – nic */
+  const j = f.p.children.indexOf(f.n);
+  if (p === f.p && (i === j || i === j + 1)) return;
+  snap();
+  f.p.children.splice(j, 1);
+  if (p === f.p && i > j) i--;
+  p.children.splice(i, 0, f.n);
+  sel = f.n.id;
+  showSel(); /* cel rozwinięty – przeniesiona gałąź widoczna */
+  changed();
+}
+$('tree').addEventListener('pointerup', () => trDrop(true));
+$('tree').addEventListener('pointercancel', () => trDrop(false));
+/* palec na uchwycie nie przewija listy (przeglądarka nie przejmie ruchu, rozpęd nie zostaje – pułapka z CLAUDE.md) */
+$('tree').addEventListener(
+  'touchmove',
+  e => {
+    if (trDrag) e.preventDefault();
+  },
+  { passive: false }
+);
 
 /** pole edycji nad tekstem wiersza (zamiast nad węzłem mapy, `placeEd`) */
 function treePlaceEd() {
