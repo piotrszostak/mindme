@@ -177,11 +177,30 @@ async function saveNew() {
       if (isAbort(e)) return false;
     }
   }
+  const copy = !!fhName && fhName === fhOpened; /* kopia otwartego pliku, nie nowa mapa */
   fhName ||= 'mapa.md'; /* pobranie pod nazwą otwartego pliku */
   dl(new Blob([serialize(root)], { type: 'text/markdown' }), fhName);
   saveMsg('local', '✓ pobrano ' + fhName);
+  if (!copy) info('pobrano ' + fhName);
+  else {
+    /* decyzja 2026-12-12: wprost, że oryginał się nie zmienił; jak go nadpisać – raz na otwarcie strony */
+    info(`pobrano kopię ${fhName} – oryginał bez zmian` + (copyTipShown ? '' : ' · ' + copyTip()));
+    copyTipShown = true;
+  }
   bvtSync();
   return true;
+}
+/** nazwa pliku otwartego bez uchwytu – jego zapis to pobranie kopii */
+let fhOpened = '';
+let copyTipShown = false;
+/** jak w tej przeglądarce zapisać do oryginału (przeglądarka bez dostępu do plików) */
+function copyTip() {
+  const ua = navigator.userAgent;
+  if (/Android|iPhone|iPad/.test(ua)) return 'przeglądarka na telefonie nie nadpisuje plików';
+  if ('brave' in navigator) return 'żeby zapisywać w oryginale: włącz brave://flags/#file-system-access-api';
+  if (/Firefox\//.test(ua))
+    return 'żeby nadpisać oryginał: Ustawienia → „Zawsze pytaj, gdzie zapisać pliki” i wskaż ten plik';
+  return 'ta przeglądarka nie nadpisuje plików; w Chrome i Edge zapis trafia do oryginału';
 }
 /** forma słowa „linia” po liczbie @param {number} n @param {'linia' | 'linię'} one forma dla 1 */
 const lin = (n, one) => pl(n, one, 'linie', 'linii');
@@ -389,7 +408,7 @@ async function openFile() {
     /* bez uchwytu: autozapis tylko w przeglądarce, nie do poprzednio otwartego pliku */
     fh = null;
     fhConflict = false;
-    fhName = file.name;
+    fhName = fhOpened = file.name;
     if (!openText(txt)) info('otwarto ' + file.name);
   };
   i.click();

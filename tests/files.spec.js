@@ -471,6 +471,93 @@ test.describe('zapis do otwartego pliku: otwórz, połącz węzły, Ctrl+S, otw�
   });
 });
 
+/* decyzja 2026-12-12: bez dostępu do plików pobranie mówi wprost, że to kopia, a raz podpowiada, jak nadpisać oryginał */
+test.describe('bez dostępu do plików: komunikat po pobraniu kopii', () => {
+  const noAccess = page =>
+    page.addInitScript(() => {
+      delete window.showOpenFilePicker;
+      delete window.showSaveFilePicker;
+    });
+  const pickP1 = async page => {
+    const fc = page.waitForEvent('filechooser');
+    await page.evaluate(() => void openFile());
+    await (await fc).setFiles({ name: 'plik1.md', mimeType: 'text/markdown', buffer: Buffer.from('# Plan\n\n- a\n') });
+    await expect.poll(() => page.evaluate(() => S()?.n.text)).toBe('Plan');
+  };
+  const saveDl = async page => {
+    const dl = page.waitForEvent('download');
+    await page.keyboard.press('Control+s');
+    await dl;
+  };
+  const infoBar = page => page.locator('#info');
+
+  test('otwarty plik: „pobrano kopię … – oryginał bez zmian”, podpowiedź tylko za pierwszym razem', async ({
+    page,
+  }) => {
+    await noAccess(page);
+    await open(page);
+    await pickP1(page);
+    await saveDl(page);
+    await expect(infoBar(page)).toHaveText(
+      'pobrano kopię plik1.md – oryginał bez zmian · ta przeglądarka nie nadpisuje plików; w Chrome i Edge zapis trafia do oryginału'
+    );
+    await saveDl(page);
+    await expect(infoBar(page)).toHaveText('pobrano kopię plik1.md – oryginał bez zmian');
+  });
+
+  test('mapa bez otwartego pliku: zwykłe „pobrano mapa.md”, bez słowa o oryginale', async ({ page }) => {
+    await noAccess(page);
+    await open(page);
+    await saveDl(page);
+    await expect(infoBar(page)).toHaveText('pobrano mapa.md');
+    await saveDl(page); /* drugi zapis to dalej mapa bez pliku, nie „kopia” */
+    await expect(infoBar(page)).toHaveText('pobrano mapa.md');
+  });
+
+  test.describe('Firefox', () => {
+    test.use({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0' });
+    test('podpowiedź: ustawienie „Zawsze pytaj, gdzie zapisać pliki”', async ({ page }) => {
+      await noAccess(page);
+      await open(page);
+      await pickP1(page);
+      await saveDl(page);
+      await expect(infoBar(page)).toHaveText(
+        'pobrano kopię plik1.md – oryginał bez zmian · żeby nadpisać oryginał: Ustawienia → „Zawsze pytaj, gdzie zapisać pliki” i wskaż ten plik'
+      );
+    });
+  });
+
+  test.describe('Brave', () => {
+    test('podpowiedź: flaga dostępu do plików', async ({ page }) => {
+      await noAccess(page);
+      await page.addInitScript(() =>
+        Object.defineProperty(navigator, 'brave', { value: { isBrave: async () => true } })
+      );
+      await open(page);
+      await pickP1(page);
+      await saveDl(page);
+      await expect(infoBar(page)).toHaveText(
+        'pobrano kopię plik1.md – oryginał bez zmian · żeby zapisywać w oryginale: włącz brave://flags/#file-system-access-api'
+      );
+    });
+  });
+
+  test.describe('Android', () => {
+    test.use({
+      userAgent: 'Mozilla/5.0 (Android 14; Mobile; rv:146.0) Gecko/146.0 Firefox/146.0',
+    });
+    test('podpowiedź: telefon nie nadpisze oryginału', async ({ page }) => {
+      await noAccess(page);
+      await open(page);
+      await pickP1(page);
+      await saveDl(page);
+      await expect(infoBar(page)).toHaveText(
+        'pobrano kopię plik1.md – oryginał bez zmian · przeglądarka na telefonie nie nadpisuje plików'
+      );
+    });
+  });
+});
+
 test.describe('widok Markdown: okienko wymienia znikające linie', () => {
   test('lista linii spoza mapy: numer linii i treść, najwyżej kilka pierwszych; układ i styl mapy bez zmian', async ({
     page,
