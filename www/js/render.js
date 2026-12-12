@@ -223,6 +223,13 @@ const REL_HEAD = 11.2; /* długość grotu (px mapy) = markerWidth */
 const REL_DEFS =
   `<defs><marker id="relA" viewBox="0 0 10 10" refX="0" refY="5" markerUnits="userSpaceOnUse" markerWidth="${REL_HEAD}" markerHeight="${REL_HEAD}" orient="auto-start-reverse">` +
   '<path d="M0 1L10 5L0 9z" fill="var(--fg)" fill-opacity=".9"/></marker></defs>';
+/** ostatnie 📝 w liniach węzła to ikona notatki (`fit` dokleja ją na końcu): klasa `nt` – do stuknięcia i testów
+ * @param {string} ts linie węzła jako SVG */
+const noteMark = ts => {
+  const at = ts.lastIndexOf('>' + NOTE_IC + '</tspan>'),
+    open = ts.lastIndexOf('<tspan class="emo', at);
+  return at < 0 || open < 0 ? ts : ts.slice(0, open) + '<tspan class="nt emo' + ts.slice(open + 17);
+};
 /** @param {MapNode} n @param {string} col kolor gałęzi @param {string} [extra] dodatkowe klasy */
 function nodeHTML(n, col, extra = '') {
   const cl = col || 'var(--acc)';
@@ -232,13 +239,13 @@ function nodeHTML(n, col, extra = '') {
     'n' + (n.id === sel ? ' sel' : '') + (n.id === pick ? ' pick' : '') + (n.id === edId ? ' ed' : '') + extra;
   /* większe emoji na początku: pierwsza linia wyższa o `ex`, kolejne niżej o `ex` */
   const ex = emoExtra(n.lines),
-    top = n.y - (n.lines.length * LH + ex) / 2,
-    ts = n.lines
-      .map(
-        (l, i) =>
-          `<tspan x="${n.x + PX}" y="${top + (i ? ex : ex / 2) + (i + 0.5) * LH}">${lineHTML(l, i === 0)}</tspan>`
-      )
-      .join('');
+    top = n.y - (n.lines.length * LH + ex) / 2;
+  let ts = n.lines
+    .map(
+      (l, i) => `<tspan x="${n.x + PX}" y="${top + (i ? ex : ex / 2) + (i + 0.5) * LH}">${lineHTML(l, i === 0)}</tspan>`
+    )
+    .join('');
+  if (hasNote(n)) ts = noteMark(ts);
   /* wypełnienie inline (wygrywa z CSS i działa w eksporcie) */
   const on = ST.fill !== 'none',
     fs = on ? ` style="fill:${cl};fill-opacity:${ST.fill === 'tint' ? 0.16 : 1}"` : '',

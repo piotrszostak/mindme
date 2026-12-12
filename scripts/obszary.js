@@ -4,10 +4,10 @@
 
 /** pliki aplikacji → testy ich obszaru (nazwy z tests/, bez `.spec.js`) */
 const MAPA = {
-  'www/js/core.js': ['parser', 'keys', 'selection', 'multiroot', 'relation', 'menu', 'undo'],
+  'www/js/core.js': ['parser', 'keys', 'selection', 'multiroot', 'relation', 'menu', 'undo', 'notes'],
   'www/js/icons.js': ['view', 'menu', 'topbar'],
-  'www/js/layout.js': ['layout', 'wrap', 'multiroot', 'fonts'],
-  'www/js/render.js': ['layout', 'animation', 'view', 'nodebar', 'relation', 'relroute'],
+  'www/js/layout.js': ['layout', 'wrap', 'multiroot', 'fonts', 'notes'],
+  'www/js/render.js': ['layout', 'animation', 'view', 'nodebar', 'relation', 'relroute', 'notes'],
   'www/js/edit.js': ['edit', 'wrap', 'telefon'],
   'www/js/ops.js': ['menu', 'keys', 'clipboard', 'nodebar', 'navigation', 'undo'],
   'www/js/emoji.js': ['emoji'],

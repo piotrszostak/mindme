@@ -138,6 +138,10 @@ const noteLines = note => {
   while (ls.length && !ls[ls.length - 1].trim()) ls.pop();
   return ls;
 };
+/** ikona notatki na mapie (4.1) */
+const NOTE_IC = '📝';
+/** czy węzeł ma notatkę (niepustą) @param {MapNode} n */
+const hasNote = n => !!n.note && /\S/.test(n.note);
 /** dopisuje linię `>` z pliku (bez wcięcia) do notatki węzła @param {MapNode} n @param {string} x */
 const addNote = (n, x) => {
   const v = x.slice(1).replace(/^ /, '');

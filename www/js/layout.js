@@ -160,7 +160,8 @@ function fit(n) {
     n.lines = [];
     return n;
   }
-  const s = n.text + (n.collapsed && n.children.length ? ' …' : '');
+  /* ikona notatki (4.1) na końcu tekstu, przed „…” zwiniętej gałęzi; `nodeHTML` robi z niej przycisk */
+  const s = n.text + (hasNote(n) ? ' ' + NOTE_IC : '') + (n.collapsed && n.children.length ? ' …' : '');
   let r = wc.get(s);
   if (!r) {
     const L = wrap(s);
