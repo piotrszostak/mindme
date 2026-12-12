@@ -60,6 +60,34 @@ test('dwuklik na tle i „=” dopasowują widok do ekranu', async ({ page }) =>
   expect(Math.max(...all.map(r => r.b))).toBeLessThanOrEqual(sv.y + sv.height);
 });
 
+/* decyzja 2026-12-12: po otwarciu mapy i przy starcie zawsze dopasowanie – także na komputerze i w układzie „w lewo”
+   (wcześniej korzeń stał przy lewej krawędzi, a gałęzie wychodziły za ekran) */
+const LEFT = '# Korzeń\n<!--layout:left-->\n\n- pierwsza gałąź\n  - liść a\n  - liść b\n- druga gałąź\n- trzecia\n';
+const allInView = async page => {
+  const sv = await page.locator('#sv').boundingBox();
+  const rs = await page.$$eval('#g .n rect', rs => rs.map(r => r.getBoundingClientRect().toJSON()));
+  expect(rs.length).toBeGreaterThanOrEqual(6);
+  for (const r of rs) {
+    expect(r.left).toBeGreaterThanOrEqual(sv.x);
+    expect(r.right).toBeLessThanOrEqual(sv.x + sv.width);
+    expect(r.top).toBeGreaterThanOrEqual(sv.y);
+    expect(r.bottom).toBeLessThanOrEqual(sv.y + sv.height);
+  }
+};
+
+test('start na komputerze: cała mapa w widoku, także w układzie „w lewo”; małej nie powiększa', async ({ page }) => {
+  await page.addInitScript(m => localStorage.setItem('mm.md', m), LEFT);
+  await open(page);
+  await allInView(page);
+  expect(await page.evaluate(() => k)).toBe(1);
+});
+
+test('otwarcie pliku na komputerze: cała mapa w widoku, także po przesunięciu widoku', async ({ page }) => {
+  await page.evaluate(() => ((tx = -2000), (ty = 900), apply()));
+  await page.evaluate(m => openText(m), LEFT);
+  await allInView(page);
+});
+
 test.describe('pomoc', () => {
   test('komputer: panel na dolnej połowie, w kolumnach, mapa nad nim widoczna', async ({ page }) => {
     await page.keyboard.press('?');

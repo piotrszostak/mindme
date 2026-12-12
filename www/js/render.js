@@ -595,10 +595,10 @@ function fitView(min = 0.2, max = 1.5) {
   }
   apply();
 }
-/** widok po otwarciu mapy: na telefonie cała mapa (zoom od `FIT_MIN` do 100% – małej nie powiększa),
-    na komputerze zaznaczony węzeł jak dotąd */
+/** widok przy starcie i po otwarciu pliku: cała mapa (zoom od `FIT_MIN` do 100% – małej nie powiększa), na telefonie
+    i na komputerze (decyzja 2026-12-12) */
 function openView() {
-  if (sheet()) fitView(FIT_MIN, 1);
+  fitView(FIT_MIN, 1);
 }
 /** zaznaczony węzeł na środku widoku; `zoom` – przybliż co najmniej do 100% @param {boolean} [zoom] */
 function centerSel(zoom) {
