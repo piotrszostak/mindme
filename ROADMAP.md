@@ -129,7 +129,7 @@ Format (decyzja 2026-11-25): cytat `>` pod węzłem, w kolumnie treści (głębo
   - Dziecko
 ```
 
-Model `n.note?: string`. Na mapie ikona 📝; edycja według projektu 3.2; komenda `:note`. Notatka w eksporcie Markdown i w drzewku (3.6); w SVG/PNG tylko ikona.
+Model `n.note?: string`. Na mapie ikona 📝; edycja według projektu 3.2; komenda `:note`. Notatka w eksporcie Markdown i w drzewku (3.6); w SVG/PNG tylko ikona. Wygląd, edycja, skróty, szukanie – decyzja 2026-12-12.
 
 ### 4.2 Linki i obrazki 🗳
 
