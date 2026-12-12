@@ -124,6 +124,11 @@ sv.addEventListener('pointerup', e => {
   } /* tło: dotyk – stuknięcie odznacza (chyba że zamknęło menu), mysz – dwuklik odznacza;
        telefon z otwartym „Wyglądem mapy” – zamyka panel, zaznaczenie zostaje (karta 2026-12-05) */
   if (editing && editing.id !== d.id) endEdit();
+  /* 📝 – otwiera notatkę (4.1); pole trafienia większe od ikony, palcem bardziej */
+  if (!editing && noteHit(d.id, d.x, d.y, d.touch ? 12 : 4)) {
+    lastTap = { t: 0, id: 0 };
+    return openNote(d.id);
+  }
   if (dbl) {
     const f = d.touch ? find(d.id) : null; /* palec: słowo pod palcem (prośba użytkownika 2026-12-04); mysz bez zmian */
     return startEdit(d.id, false, undefined, false, f && wordAt(f.n, ...mapPt(d.x, d.y)));

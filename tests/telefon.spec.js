@@ -731,3 +731,24 @@ test('drzewko: przeciągnięcie palcem za uchwyt ⋮⋮ przenosi gałąź, lista
   expect(await page.locator('#tree').evaluate(e => e.scrollTop)).toBe(y0);
   await expect(page.locator('#menu')).toBeHidden(); // bez menu przytrzymania
 });
+
+test('notatka: stuknięcie 📝 otwiera panel od dołu na całą szerokość, ✕ zapisuje', async ({ page }) => {
+  await loadMap(page, '# R\n\n- Zakupy\n  > mleko\n- b\n');
+  await page.waitForTimeout(300);
+  /* prostokąt z przeglądarki: `boundingBox()` Playwrighta w Firefoksie daje dla `tspan` całą linię tekstu */
+  const ic = await page.locator('#g .nt').evaluate(e => e.getBoundingClientRect().toJSON());
+  await pressAt(page, ic.x + ic.width / 2, ic.y + ic.height / 2);
+  const p = page.locator('#note');
+  await expect(p).toBeVisible();
+  await expect(p).toHaveClass(/sheet/);
+  await expect.poll(() => p.evaluate(e => getComputedStyle(e).transform)).toBe('none');
+  const b = await p.boundingBox(),
+    vw = await page.evaluate(() => innerWidth);
+  expect(b.width).toBeGreaterThan(vw - 40);
+  await expectOnScreen(page, '#note, #noteX, #noteT');
+  await page.locator('#noteT').fill('mleko\nchleb');
+  await press(page, page.locator('#noteX'));
+  await expect(p).toBeHidden();
+  expect(await texts(page)).toBe('# R\n\n- Zakupy\n  > mleko\n  > chleb\n- b\n');
+  await noSideScroll(page);
+});

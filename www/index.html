@@ -107,6 +107,24 @@
     <div id="pbar" role="toolbar" aria-label="Czynności"></div>
     <div id="menu" role="menu"></div>
     <div id="emo" role="dialog" aria-label="Wybór emoji"></div>
+    <div id="note" role="dialog" aria-labelledby="noteH">
+      <div class="nh">
+        <span aria-hidden="true">📝</span><b id="noteH"></b>
+        <button
+          id="noteX"
+          type="button"
+          aria-label="Zapisz i zamknij notatkę (Esc)"
+          title="Zapisz i zamknij (Esc)"
+        ></button>
+      </div>
+      <textarea
+        id="noteT"
+        rows="6"
+        spellcheck="true"
+        aria-labelledby="noteH"
+        placeholder="Notatka do węzła…"
+      ></textarea>
+    </div>
     <textarea id="clip" tabindex="-1" aria-hidden="true"></textarea>
     <dialog id="ask" aria-labelledby="askt">
       <p id="askt"></p>
@@ -119,6 +137,7 @@
     <script src="js/layout.js"></script>
     <script src="js/render.js"></script>
     <script src="js/edit.js"></script>
+    <script src="js/note.js"></script>
     <script src="js/ops.js"></script>
     <script src="js/emoji.js"></script>
     <script src="js/menu.js"></script>

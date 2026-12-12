@@ -56,3 +56,98 @@ test.describe('ikona na mapie', () => {
     expect(await texts(page)).toBe(MD);
   });
 });
+
+test.describe('pole notatki', () => {
+  test('kliknięcie 📝 otwiera pole z notatką pod węzłem, Esc zapisuje zmianę; jedno Ctrl+Z cofa całą edycję', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    const id = await idOf(page, 'Zakupy');
+    await page.locator(`#g .n[data-id="${id}"] .nt`).click();
+    const t = page.locator('#noteT');
+    await expect(t).toBeVisible();
+    await expect(t).toBeFocused();
+    await expect(t).toHaveValue('mleko, chleb');
+    await expect(page.locator('#noteH')).toHaveText('Zakupy');
+    /* okienko pod węzłem */
+    const nb = await page.locator(`#g .n[data-id="${id}"] rect`).first().boundingBox(),
+      wb = await page.locator('#note').boundingBox();
+    expect(wb.y).toBeGreaterThan(nb.y + nb.height - 1);
+    await t.press('End');
+    await t.press('Enter'); /* Enter – nowa linia, pole zostaje */
+    await page.keyboard.type('jajka');
+    await expect(t).toBeVisible();
+    await t.press('Escape');
+    await expect(page.locator('#note')).toBeHidden();
+    expect(await texts(page)).toBe('# R\n\n- Zakupy\n  > mleko, chleb\n  > jajka\n- Bez notatki\n');
+    await page.keyboard.press('Control+z');
+    expect(await texts(page)).toBe(MD);
+    await page.keyboard.press('Control+Shift+z');
+    expect(await texts(page)).toContain('  > jajka\n');
+  });
+
+  test('Ctrl+Enter i kliknięcie obok też zapisują i zamykają; bez zmian – bez kroku cofania', async ({ page }) => {
+    await loadMap(page, MD);
+    const n = await page.evaluate(() => undoS.length);
+    await page.evaluate(() => openNote(vis().find(n => n.text === 'Bez notatki').id));
+    await page.keyboard.type('nowa');
+    await page.keyboard.press('Control+Enter');
+    await expect(page.locator('#note')).toBeHidden();
+    expect(await texts(page)).toBe(MD.replace('- Bez notatki\n', '- Bez notatki\n  > nowa\n'));
+    await page.evaluate(() => openNote(vis().find(n => n.text === 'Zakupy').id));
+    await page.keyboard.type(' i masło');
+    await page.mouse.click(5, 300); /* tło mapy */
+    await expect(page.locator('#note')).toBeHidden();
+    expect(await texts(page)).toContain('  > mleko, chleb i masło\n');
+    const m = await page.evaluate(() => undoS.length);
+    await page.evaluate(() => openNote(vis().find(n => n.text === 'Zakupy').id));
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => undoS.length)).toBe(m);
+    expect(m).toBe(n + 2);
+  });
+
+  test('klawisze w polu nie działają jak skróty mapy (j, Delete, Tab nie zmieniają mapy)', async ({ page }) => {
+    await loadMap(page, MD);
+    await page.evaluate(() => openNote(vis().find(n => n.text === 'Zakupy').id));
+    await page.keyboard.type('jjdd');
+    await page.keyboard.press('Delete');
+    expect(await page.evaluate(() => S().n.text)).toBe('Zakupy');
+    await page.keyboard.press('Escape');
+    expect(await texts(page)).toContain('  > mleko, chlebjjdd\n');
+  });
+
+  test('wyczyszczone pole usuwa notatkę i ikonę; delNote usuwa jednym krokiem cofania', async ({ page }) => {
+    await loadMap(page, MD);
+    await page.evaluate(() => openNote(vis().find(n => n.text === 'Zakupy').id));
+    await page.locator('#noteT').fill('  \n ');
+    await page.keyboard.press('Escape');
+    expect(await texts(page)).toBe('# R\n\n- Zakupy\n- Bez notatki\n');
+    await expect(page.locator('#g .nt')).toHaveCount(0);
+    await page.keyboard.press('Control+z');
+    await expect(page.locator('#g .nt')).toHaveCount(1);
+    await page.evaluate(() => delNote(vis().find(n => n.text === 'Zakupy').id));
+    expect(await texts(page)).toBe('# R\n\n- Zakupy\n- Bez notatki\n');
+    await page.keyboard.press('Control+z');
+    expect(await texts(page)).toBe(MD);
+  });
+
+  test('notatka korzenia: pole i zapis tuż pod tytułem', async ({ page }) => {
+    await loadMap(page, MD);
+    await page.evaluate(() => openNote(root.children[0].id));
+    await page.keyboard.type('o mapie');
+    await page.keyboard.press('Escape');
+    expect(await texts(page)).toBe(MD.replace('# R\n', '# R\n> o mapie\n'));
+  });
+
+  test('schowanie karty zapisuje notatkę bez zamykania pola', async ({ page }) => {
+    await loadMap(page, MD);
+    await page.evaluate(() => openNote(vis().find(n => n.text === 'Bez notatki').id));
+    await page.keyboard.type('w tle');
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(await texts(page)).toContain('  > w tle\n');
+    await expect(page.locator('#note')).toBeVisible();
+  });
+});

@@ -456,6 +456,7 @@ function draw() {
   for (const r of drawR) r.el.setAttribute('d', relD(r.p, r.c, r.bi));
   placeEd();
   placeNb();
+  notePlace();
 }
 function reap() {
   if (!ghosts.some(g => g.done)) return;
@@ -517,6 +518,7 @@ function apply() {
   d.style.transform = `translate(${dotShift(tx, g)}px, ${dotShift(ty, g)}px)`;
   placeEd();
   placeNb();
+  notePlace();
 }
 /** ile góry mapy zasłaniają wyspy górnego paska (px od górnej krawędzi mapy) @param {DOMRect} r prostokąt mapy */
 function topIn(r) {

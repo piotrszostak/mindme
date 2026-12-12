@@ -293,6 +293,10 @@ interface Elements {
   side: HTMLElement;
   menu: HTMLDivElement;
   emo: HTMLDivElement;
+  note: HTMLDivElement;
+  noteH: HTMLElement;
+  noteX: HTMLButtonElement;
+  noteT: HTMLTextAreaElement;
   srW: HTMLDivElement;
   srBox: HTMLDivElement;
   srBack: HTMLButtonElement;

@@ -1052,6 +1052,103 @@ body.v-tree #dots {
 #emo.open {
   display: block;
 }
+/* notatka do węzła (4.1): komputer – okienko pod węzłem (miejsce z `notePlace`), telefon – panel od dołu nad klawiaturą */
+#note {
+  position: fixed;
+  display: none;
+  z-index: 31;
+  flex-direction: column;
+  gap: 4px;
+  inline-size: min(360px, calc(100vw - 16px));
+  box-sizing: border-box;
+  padding: 4px 6px 6px;
+  background: var(--islBg);
+  color: var(--fg);
+  border: var(--islBd);
+  border-radius: var(--islR);
+  box-shadow: var(--islShadow);
+}
+#note.open {
+  display: flex;
+}
+#note .nh {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding-inline-start: 4px;
+}
+#note .nh > span {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}
+#note .nh b {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#noteX {
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 0;
+  border-radius: var(--btnR);
+  background: none;
+  color: var(--fg);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+#noteX svg {
+  width: 18px;
+  height: 18px;
+}
+#noteT {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 7.5em;
+  max-block-size: 50vh;
+  resize: vertical;
+  font: inherit;
+  line-height: 1.4;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--islR) - 4px);
+  padding: 6px 8px;
+}
+#note.sheet {
+  inset-inline: var(--barGap);
+  inset-block-end: calc(var(--barGap) + var(--kb, 0px));
+  inset-block-start: auto;
+  inline-size: auto;
+}
+#note.sheet #noteT {
+  min-block-size: 0;
+  block-size: min(30vh, 220px);
+  resize: none;
+}
+@media (hover: none) {
+  #noteX {
+    inline-size: 44px;
+    block-size: 44px;
+    margin-block: -6px;
+  }
+}
+@media (hover: hover) {
+  #noteX:hover {
+    background: color-mix(in srgb, var(--fg) 10%, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #note.sheet.open {
+    animation: sheetIn var(--sheetT) ease;
+  }
+}
+.n .nt {
+  cursor: pointer;
+}
 #emo .tabs {
   display: flex;
   gap: 2px;
