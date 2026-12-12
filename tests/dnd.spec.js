@@ -91,6 +91,104 @@ test.describe('mysz: przeciąganie (drag and drop)', () => {
     expect(await texts(page)).toContain('- b\n- a\n- c\n');
   });
 
+  test.describe('układy „lewo” i „obie strony”', () => {
+    /* cel mierzony po podniesieniu węzła (sąsiedzi się przesuwają), skok prosto w punkt */
+    async function drop(page, from, to, fx, fy) {
+      const f = await box(page, from);
+      await page.mouse.move(f.cx, f.cy);
+      await page.mouse.down();
+      await page.mouse.move(f.cx + 15, f.cy + 5, { steps: 3 });
+      await page.mouse.move(...at(await box(page, to), fx, fy));
+      await page.mouse.up();
+    }
+    /** strona węzła względem jego korzenia: 'L' / 'R' */
+    const sides = page =>
+      page.evaluate(() =>
+        Object.fromEntries(
+          vis()
+            .filter(n => !n.top && find(n.id).p !== root)
+            .map(n => [n.text, n.s < 0 ? 'L' : 'R'])
+        )
+      );
+    const L4 = '# R\n- a\n  - a1\n- b\n- c\n- d\n';
+    /* load() zostawia przesunięcie poziome – lewa strona mapy byłaby poza ekranem */
+    async function loadL(page, layout) {
+      await loadMap(page, `<!--layout:${layout}-->\n` + L4);
+      await page.evaluate(() => (deselect(), fitView()));
+    }
+
+    test('„lewo”: środek → dziecko (także po stronie rodzica), pasek górny / dolny → brat; Ctrl+Z cofa', async ({
+      page,
+    }) => {
+      await loadL(page, 'left');
+      const before = await texts(page);
+      expect(Object.values(await sides(page))).toEqual(['L', 'L', 'L', 'L', 'L']);
+      await drop(page, 'd', 'b', 0.5, 0.5);
+      expect(await texts(page)).toContain('- b\n  - d\n- c\n');
+      await page.keyboard.press('Control+z');
+      expect(await texts(page)).toBe(before);
+      /* rodzic jest po prawej – prawa część środka też daje dziecko (odbicie testu „lewej części” z układu „prawo”) */
+      await drop(page, 'd', 'b', 0.8, 0.5);
+      expect(await texts(page)).toContain('- b\n  - d\n- c\n');
+      await page.keyboard.press('Control+z');
+      await drop(page, 'd', 'b', 0.5, 0.15);
+      expect(await texts(page)).toContain('- a1\n- d\n- b\n- c\n');
+      await page.keyboard.press('Control+z');
+      await drop(page, 'a', 'c', 0.5, 0.85);
+      expect(await texts(page)).toContain('- b\n- c\n- a\n  - a1\n- d\n');
+      await page.keyboard.press('Control+z');
+      expect(await texts(page)).toBe(before);
+    });
+
+    test('„lewo”: przed węzłem od strony rodzica (z prawej) → brat, nie dziecko', async ({ page }) => {
+      await loadL(page, 'left');
+      await drop(page, 'd', 'b', 1.1, 0.4);
+      expect(await texts(page)).toContain('- a1\n- d\n- b\n- c\n');
+    });
+
+    test('„obie strony”: środek → dziecko, pasek górny / dolny → brat; Ctrl+Z cofa', async ({ page }) => {
+      await loadL(page, 'both');
+      const before = await texts(page);
+      expect(await sides(page)).toEqual({ a: 'R', a1: 'R', b: 'R', c: 'L', d: 'L' }); // pierwsza połowa po prawej
+      await drop(page, 'd', 'a', 0.5, 0.5); // z lewej strony na prawą
+      expect(await texts(page)).toContain('- a\n  - a1\n  - d\n- b\n- c\n');
+      await page.keyboard.press('Control+z');
+      expect(await texts(page)).toBe(before);
+      await drop(page, 'b', 'd', 0.5, 0.5); // z prawej na lewą
+      expect(await texts(page)).toContain('- c\n- d\n  - b\n');
+      await page.keyboard.press('Control+z');
+      await drop(page, 'a1', 'b', 0.5, 0.15);
+      expect(await texts(page)).toContain('- a\n- a1\n- b\n- c\n- d\n');
+      await page.keyboard.press('Control+z');
+      await drop(page, 'a1', 'c', 0.5, 0.85);
+      expect(await texts(page)).toContain('- a\n- b\n- c\n- a1\n- d\n');
+      await page.keyboard.press('Control+z');
+      expect(await texts(page)).toBe(before);
+    });
+
+    test('„obie strony”: przed węzłem od strony rodzica → brat (po lewej stronie rodzic jest z prawej)', async ({
+      page,
+    }) => {
+      await loadL(page, 'both');
+      await drop(page, 'a1', 'd', 1.1, 0.4);
+      expect(await texts(page)).toContain('- c\n- a1\n- d\n');
+    });
+
+    /* dziś strona gałęzi głównej wynika tylko z kolejności (pierwsza połowa w prawo, reszta w lewo), więc
+       przeniesienie na drugą stronę zmienia kolejność i może przerzucić też sąsiada */
+    test('„obie strony”: gałąź główna na drugą stronę korzenia – kolejność decyduje o stronie', async ({ page }) => {
+      await loadL(page, 'both');
+      await drop(page, 'b', 'd', 0.5, 0.85); // za ostatnią po lewej
+      expect(await texts(page)).toMatch(/\n- a\n  - a1\n- c\n- d\n- b\n$/);
+      expect(await sides(page)).toEqual({ a: 'R', a1: 'R', c: 'R', d: 'L', b: 'L' }); // „c” przeszło na prawą
+      await page.keyboard.press('Control+z');
+      expect(await sides(page)).toEqual({ a: 'R', a1: 'R', b: 'R', c: 'L', d: 'L' });
+      await drop(page, 'd', 'a', 0.5, 0.15); // przed pierwszą po prawej
+      expect(await texts(page)).toMatch(/\n- d\n- a\n  - a1\n- b\n- c\n$/);
+      expect(await sides(page)).toEqual({ d: 'R', a: 'R', a1: 'R', b: 'L', c: 'L' }); // „b” przeszło na lewą
+    });
+  });
+
   test('cała gałąź jedzie razem z węzłem', async ({ page }) => {
     await loadMap(page, MD);
     await page.evaluate(() => deselect()); // pasek nad zaznaczonym korzeniem zasłania „Jeden”

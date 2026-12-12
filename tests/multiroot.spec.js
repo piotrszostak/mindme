@@ -59,4 +59,40 @@ test.describe('wiele korzeni', () => {
     await page.mouse.up();
     expect(await texts(page)).toContain('# A\n\n- a1\n  - a11\n\n# a2\n\n# B\n'); // a2 stał się korzeniem przed B
   });
+
+  /* R.2: to samo we wszystkich układach; cel mierzony po podniesieniu węzła, skok prosto w punkt */
+  for (const d of ['right', 'left', 'both', 'down']) {
+    test(`układ ${d}: przeciąganie między mapami i na nowy korzeń; Ctrl+Z cofa`, async ({ page }) => {
+      async function drop(from, to, fx, fy) {
+        const f = await box(page, from);
+        await page.mouse.move(f.cx, f.cy);
+        await page.mouse.down();
+        await page.mouse.move(f.cx + 15, f.cy + 5, { steps: 3 });
+        await page.mouse.move(...at(await box(page, to), fx, fy));
+        await page.mouse.up();
+      }
+      await loadMap(page, MULTI.replace('\n', `\n<!--layout:${d}-->\n`));
+      await page.evaluate(() => (deselect(), fitView())); // load() zostawia przesunięcie poziome
+      const before = await texts(page);
+      const L = d === 'right' ? '\n' : `<!--layout:${d}-->\n\n`; // domyślny układ nie trafia do pliku
+      /* korzeń na środek węzła innej mapy → dziecko razem z gałęzią */
+      await drop('C', 'b2', 0.5, 0.5);
+      expect(await texts(page)).toBe(`# A\n${L}- a1\n  - a11\n- a2\n\n# B\n\n- b1\n- b2\n  - C\n    - c1\n`);
+      await page.keyboard.press('Control+z');
+      expect(await texts(page)).toBe(before);
+      /* węzeł jednej mapy na środek węzła drugiej */
+      await drop('a11', 'c1', 0.5, 0.5);
+      expect(await texts(page)).toBe(`# A\n${L}- a1\n- a2\n\n# B\n\n- b1\n- b2\n\n# C\n\n- c1\n  - a11\n`);
+      await page.keyboard.press('Control+z');
+      /* początek korzenia (pasek górny, w „dół” – lewy) → nowy korzeń przed nim */
+      await drop('a2', 'B', 0.15, 0.2);
+      expect(await texts(page)).toBe(`# A\n${L}- a1\n  - a11\n\n# a2\n\n# B\n\n- b1\n- b2\n\n# C\n\n- c1\n`);
+      await page.keyboard.press('Control+z');
+      /* koniec ostatniego korzenia (pasek dolny / prawy) → nowy korzeń za nim */
+      await drop('b1', 'C', 0.85, 0.85);
+      expect(await texts(page)).toBe(`# A\n${L}- a1\n  - a11\n- a2\n\n# B\n\n- b2\n\n# C\n\n- c1\n\n# b1\n\n`); // korzeń bez dzieci na końcu – z pustą linią
+      await page.keyboard.press('Control+z');
+      expect(await texts(page)).toBe(before);
+    });
+  }
 });
