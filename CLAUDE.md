@@ -117,6 +117,9 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Blokada „kliknięcie tuż po X” liczona od czasu (`performance.now() - t < 400`) z `t = 0` na starcie połyka pierwsze kliknięcia po wczytaniu strony (w testach `performance.now()` bywa < 400 ms) → początkowo `-Infinity`.
 - `git stash drop` / `clear` blokuje blokada gita – po zgodzie użytkownika podaj mu komendę do wykonania.
 - Zmiana nazwy albo przeniesienie folderu projektu (2026-12-12: `mindmap-project` → `mindme`): bezwzględny `core.hooksPath` po cichu wyłączył bramkę, a worktree straciły połączenie z repozytorium → `core.hooksPath` względny (`.githooks`); po przeniesieniu sprawdź `git config core.hooksPath`, `git worktree list` (porzucone: `git worktree prune` robi użytkownik) i bezwzględne ścieżki w `.claude/settings.json`.
+- Prawdziwy zapis pliku w teście: uchwyt z OPFS (`navigator.storage.getDirectory()`) podstawiony do `showOpenFilePicker` (`files.spec.js`); w trakcie `createWritable` plik chwilowo znika (`NotFoundError`) → odczyt w `expect.poll` z `.catch(() => '')`.
+- Czy przeglądarka ma dostęp do plików (`showOpenFilePicker`) sprawdzaj na adresie aplikacji, nie `about:blank` – tam i Chromium go nie ma (to nie bezpieczny adres).
+- Plik testów spoza `testMatch` projektu `firefox` (np. `files.spec.js`) w prawdziwym Firefoksie: chwilowa konfiguracja w scratchpadzie (`-c`), z `webServer.cwd` = katalog projektu, inaczej serwer nie wstaje („Timed out waiting … config.webServer”).
 
 # Granice pracy
 
