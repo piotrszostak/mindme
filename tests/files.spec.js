@@ -395,6 +395,82 @@ const textThenBack = async (page, md) => {
 };
 const lostItems = page => page.locator('#askl li');
 
+/* Cały przepływ z prośby użytkownika (2026-12-12): otwórz plik1.md, połącz węzły, Ctrl+S, otwórz ponownie – zmiany są. */
+test.describe('zapis do otwartego pliku: otwórz, połącz węzły, Ctrl+S, otwórz ponownie', () => {
+  const P1 = '# Plan\n\n- a\n- b\n';
+  const link = page =>
+    page.evaluate(() => {
+      const ns = allNodes();
+      sel = ns.find(n => n.text === 'a').id;
+      connect(ns.find(n => n.text === 'b').id);
+    });
+  const LINKED = /^# Plan\n\n- a <!--id:\w+--> <!--rel:\w+-->\n- b <!--id:\w+-->\n$/;
+
+  test('z dostępem do plików (Chrome, Edge): prawdziwy plik na dysku nadpisany w miejscu', async ({ page }) => {
+    /* prawdziwy plik w prywatnym systemie plików strony (OPFS) – ten sam uchwyt i zapis co plik z okna „Otwórz” */
+    const usePlik = () =>
+      page.evaluate(async () => {
+        const h = await (await navigator.storage.getDirectory()).getFileHandle('plik1.md', { create: true });
+        window.showOpenFilePicker = async () => [h];
+        window.showSaveFilePicker = async () => {
+          throw new Error('zapis nie może pytać o nowy plik');
+        };
+      });
+    /* w trakcie zapisu przeglądarka podmienia plik – wtedy chwilowo go nie ma (pusty wynik, poll spróbuje znowu) */
+    const disk = () =>
+      page.evaluate(async () =>
+        (await (await navigator.storage.getDirectory()).getFileHandle('plik1.md'))
+          .getFile()
+          .then(f => f.text())
+          .catch(() => '')
+      );
+    await usePlik();
+    await page.evaluate(async m => {
+      const w = await (await (await navigator.storage.getDirectory()).getFileHandle('plik1.md')).createWritable();
+      await w.write(m);
+      await w.close();
+    }, P1);
+    await page.evaluate(() => openFile());
+    await expect.poll(() => mapTexts(page)).toEqual(['Plan', 'a', 'b']);
+    await link(page);
+    await expect.poll(disk).toMatch(LINKED); /* autozapis – bez Ctrl+S */
+    await page.keyboard.press('Control+s');
+    await expect(page.locator('#save')).toHaveText('✓ zapisano w pliku');
+    expect(await disk()).toMatch(LINKED);
+
+    /* następne otwarcie (nowa sesja, pusta pamięć przeglądarki) – połączenie wczytane z pliku */
+    await page.evaluate(() => localStorage.removeItem('mm.md'));
+    await page.reload();
+    await expect(page.locator('#info')).toContainText('round-trip OK');
+    await usePlik();
+    await page.evaluate(() => openFile());
+    await expect.poll(() => mapTexts(page)).toEqual(['Plan', 'a', 'b']);
+    expect(await page.evaluate(() => serialize(root))).toMatch(LINKED);
+    expect(await page.evaluate(() => allNodes().find(n => n.text === 'a').rel?.length)).toBe(1);
+  });
+
+  test('bez dostępu do plików (Firefox, Brave, Android): Ctrl+S pobiera kopię pod nazwą otwartego pliku', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      delete window.showOpenFilePicker;
+      delete window.showSaveFilePicker;
+    });
+    await open(page);
+    const fc = page.waitForEvent('filechooser');
+    await page.evaluate(() => void openFile());
+    await (await fc).setFiles({ name: 'plik1.md', mimeType: 'text/markdown', buffer: Buffer.from(P1) });
+    await expect.poll(() => mapTexts(page)).toEqual(['Plan', 'a', 'b']);
+    await link(page);
+    const dl = page.waitForEvent('download');
+    await page.keyboard.press('Control+s');
+    const d = await dl;
+    expect(d.suggestedFilename()).toBe('plik1.md');
+    expect(require('fs').readFileSync(await d.path(), 'utf8')).toMatch(LINKED);
+    await expect(page.locator('#save')).toHaveText('✓ pobrano plik1.md');
+  });
+});
+
 test.describe('widok Markdown: okienko wymienia znikające linie', () => {
   test('lista linii spoza mapy: numer linii i treść, najwyżej kilka pierwszych; układ i styl mapy bez zmian', async ({
     page,
