@@ -20,6 +20,7 @@ Jeden plik = jeden obszar (szukaj testów po nazwie pliku, nie czytaj wszystkich
 | `nocny.spec.js`                                                       | „Tryb nocny” Brave / Chrome (flaga `forceDarkModeEnabled`): ekran z nim = ekran bez niego, oba motywy                                 |
 | `relation.spec.js`                                                    | relacje (7.2): rysowanie, „Połącz” i „Usuń połączenia”                                                                                |
 | `selection.spec.js`                                                   | odznaczanie, praca bez zaznaczenia                                                                                                    |
+| `undo.spec.js`                                                        | cofanie i ponawianie po każdej operacji z `ops.js`, odrzucona operacja bez kroku w historii                                           |
 | `edit.spec.js`                                                        | edycja w węźle                                                                                                                        |
 | `keys.spec.js`                                                        | **wszystkie skróty** (zwykły + vim), także w **Firefoksie**                                                                           |
 | `search.spec.js`                                                      | szukanie „/” i Ctrl+F, n / N, także w **Firefoksie**                                                                                  |
