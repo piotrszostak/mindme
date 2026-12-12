@@ -131,6 +131,23 @@ const lineOut = (n, first) =>
 /* linia dalszego ciągu tekstu węzła, która w pliku znaczyłaby co innego (lista, nagłówek, cytat, numer, tabela,
    blok kodu, znacznik), dostaje `\` na początku; bez `\` taka linia nie jest dalszym ciągiem */
 const ESC_RE = /^([-*+>#|\\]|\d+[.)]|<!--|```|~~~)/;
+/** linie notatki bez pustych na początku i końcu i bez spacji na końcu linii (4.1) @param {string | undefined} note */
+const noteLines = note => {
+  const ls = (note || '').split('\n').map(l => l.trimEnd());
+  while (ls.length && !ls[0].trim()) ls.shift();
+  while (ls.length && !ls[ls.length - 1].trim()) ls.pop();
+  return ls;
+};
+/** dopisuje linię `>` z pliku (bez wcięcia) do notatki węzła @param {MapNode} n @param {string} x */
+const addNote = (n, x) => {
+  const v = x.slice(1).replace(/^ /, '');
+  n.note = n.note === undefined ? v : n.note + '\n' + v;
+};
+/** notatka jako cytat `>` z wcięciem `pad` (decyzja 2026-11-25) @param {MapNode} n @param {string} pad */
+const noteMd = (n, pad) =>
+  noteLines(n.note)
+    .map(l => pad + (l ? '> ' + l : '>') + '\n')
+    .join('');
 /** gałąź jako lista Markdown, jak w pliku (także w schowku systemowym); kolejne linie tekstu węzła – wcięte pod punktem
  * @param {MapNode} n @param {number} [d] głębokość @returns {string} */
 const branchMd = (n, d = 0) => {
@@ -146,6 +163,7 @@ const branchMd = (n, d = 0) => {
       .filter(Boolean)
       .map(l => pad + '  ' + (ESC_RE.test(l) ? '\\' : '') + l + '\n')
       .join('') +
+    noteMd(n, pad + '  ') +
     n.children.map(c => branchMd(c, d + 1)).join('')
   );
 };
@@ -159,6 +177,7 @@ function serialize(t) {
           '# ' +
           lineOut(r, r.text.replace(/\n/g, ' ')) /* tytuł mapy ma jedną linię */ +
           '\n' +
+          noteMd(r, '') +
           (i === 0 && dir !== 'right' ? '<!--layout:' + dir + '-->\n' : '') +
           (i === 0 && styleStr() ? '<!--style:' + styleStr() + '-->\n' : '') +
           '\n';
@@ -196,11 +215,18 @@ function parse(md) {
   /** @type {MapNode | null} punkt listy, którego dalszym ciągiem może być następna linia */
   let last = null,
     lastInd = 0;
+  /** @type {MapNode | null} tytuł mapy, pod którym może stać jego notatka (`>` tuż pod `# …`, także po układzie i stylu) */
+  let head = null;
   for (const [i, line] of ls.entries()) {
     const l = line.replace(/\t/g, '  ');
     let m;
     if (!l.trim()) {
       last = null; /* pusta linia kończy tekst punktu */
+      head = null;
+      continue;
+    }
+    if (head && l[0] === '>') {
+      addNote(head, l.trimEnd());
       continue;
     }
     /* `#` i `-` bez tekstu: pusty tytuł i pusty węzeł po edytorze, który usunął spację na końcu linii */
@@ -209,6 +235,7 @@ function parse(md) {
       const r = mkMarked(m[1] || '');
       t.children.push(r);
       st = [r];
+      head = r;
       continue;
     }
     if (t.children.length > 1 && /^<!--(layout|style):/.test(l)) {
@@ -232,6 +259,7 @@ function parse(md) {
       continue;
     }
     if ((m = /^(\s*)[-*+](?:\s+(.*))?$/.exec(l))) {
+      head = null;
       if (!st) {
         const r = mk('Mapa');
         t.children.push(r);
@@ -244,8 +272,10 @@ function parse(md) {
       st.push(n);
       last = n;
       lastInd = m[1].length;
+    } else if (last && l.length - l.trimStart().length > lastInd && l.trim()[0] === '>') {
+      addNote(last, l.trim()); /* notatka węzła (4.1): cytat `>` pod punktem */
     } else if (last && l.length - l.trimStart().length > lastInd && (l.trim()[0] === '\\' || !ESC_RE.test(l.trim()))) {
-      /* wcięta linia tuż pod punktem: dalszy ciąg tekstu węzła (`>` to przyszłe notatki, `<!--` – znaczniki) */
+      /* wcięta linia tuż pod punktem: dalszy ciąg tekstu węzła (`>` – notatka, `<!--` – znaczniki) */
       const x = l.trim();
       last.text += '\n' + (x[0] === '\\' ? x.slice(1) : x);
     } else skip(i); /* linia, której mapa nie pokazuje (akapit, `##`, tabela…) */
@@ -256,7 +286,7 @@ function parse(md) {
 }
 /* próbka dla `:test` z rozszerzeniami formatu (frontmatter, wiele linii w węźle); nowe rozszerzenie = dopisz je tutaj */
 const SELF_MD =
-  '---\ntags:\n  - test\n---\n# Test\n\n- a\n  druga linia\n  \\- nie lista\n- b <!--id:k1--> <!--rel:k2-->\n- c <!--id:k2-->\n- d <\\!--c-->\n';
+  '---\ntags:\n  - test\n---\n# Test\n> notatka\n\n- a\n  druga linia\n  \\- nie lista\n  > notatka\n  >\n  > druga\n- b <!--id:k1--> <!--rel:k2-->\n- c <!--id:k2-->\n- d <\\!--c-->\n';
 /** `:test`: zapis i odczyt bieżącej mapy oraz próbki dają ten sam tekst */
 function selfTest() {
   const d = dir,
@@ -348,6 +378,7 @@ const clone = n =>
     children: n.children.map(clone),
     ...(n.key ? { key: n.key } : {}),
     ...(n.rel ? { rel: [...n.rel] } : {}),
+    ...(n.note !== undefined ? { note: n.note } : {}),
   });
 /**
  * Przed wstawieniem gałęzi (wklej, duplikuj): identyfikator, który już jest w mapie, to kopia – kopia dostaje nowy węzeł

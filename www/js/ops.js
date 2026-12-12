@@ -348,6 +348,10 @@ function textNodes(t) {
       continue;
     }
     const m = LI.exec(l);
+    if (!m && last && l.trim()[0] === '>') {
+      addNote(last, l.trim()); /* cytat pod punktem – notatka, jak w pliku (gałąź skopiowana w innej karcie) */
+      continue;
+    }
     if (!m && last) {
       last.text += '\n' + l.trim(); /* kolejna linia tego samego węzła */
       continue;

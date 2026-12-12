@@ -15,6 +15,8 @@ interface MapNode {
   key?: string;
   /** relacje: identyfikatory węzłów docelowych (`<!--rel:m7-->`) */
   rel?: string[];
+  /** notatka do węzła (4.1): surowy tekst, w pliku linie `>` pod węzłem; brak = bez notatki */
+  note?: string;
   /** liczba linii, których mapa nie pokazuje – tylko w kontenerze zwróconym przez `parse` */
   skip?: number;
   /** numery tych linii (od 1, razem z frontmatterem) – tylko w kontenerze zwróconym przez `parse` */

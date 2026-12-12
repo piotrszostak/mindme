@@ -216,7 +216,9 @@ test('wiele linii: dalszy ciąg musi być wcięty; cytat, nagłówek, numer, zna
     '# R\n\n- a\nbez wcięcia\n- b\n  > cytat\n  <!--znacznik-->\n  ## nagłówek\n  1. numer\n\n  po pustej linii\n- c\n';
   const { root } = await tree(page, md);
   expect(root.children.map(n => n.text)).toEqual(['a', 'b', 'c']);
-  expect(await page.evaluate(m => parse(m).skip, md)).toBe(6);
+  /* od 4.1 cytat pod punktem to notatka (nie jest już pomijany) */
+  expect(await page.evaluate(m => parse(m).skip, md)).toBe(5);
+  expect(await page.evaluate(m => parse(m).children[0].children[1].note, md)).toBe('cytat');
   expect(await page.evaluate(() => parse('# R\nakapit pod tytułem\n- a\n').skip)).toBe(1); // pod tytułem mapy – jak dotąd
 });
 
@@ -275,6 +277,71 @@ test('strażnik formatu: wszystkie znaczniki naraz – odczyt bez strat, zapis c
     },
   ]);
   expect(got.out).toBe(FORMAT_ALL);
+});
+
+// Strażnik formatu notatek (4.1, 2026-12-12): `>` pod węzłem w kolumnie treści, pod tytułem mapy – tuż pod `# …`. Nie zmieniać.
+const FORMAT_NOTE =
+  '# Główna <!--id:g1-->\n> notatka korzenia\n<!--layout:down-->\n\n' +
+  '- Zakupy\n  druga linia\n  > mleko, chleb\n  >\n  > - nie lista, tekst notatki\n  - Dziecko <!--c-->\n    > notatka dziecka\n    - wnuk\n' +
+  '- Cel\n  \\> to nie notatka\n\n# Druga\n\n- x\n';
+
+test('strażnik formatu notatek: odczyt bez strat, zapis co do znaku', async ({ page }) => {
+  const got = await page.evaluate(m => {
+    const strip = n => ({
+      text: n.text,
+      ...(n.note !== undefined ? { note: n.note } : {}),
+      children: n.children.map(strip),
+    });
+    const r = parse(m);
+    return { skip: r.skip, roots: r.children.map(strip), out: serialize(r) };
+  }, FORMAT_NOTE);
+  expect(got.skip).toBe(0);
+  expect(got.roots).toEqual([
+    {
+      text: 'Główna',
+      note: 'notatka korzenia',
+      children: [
+        {
+          text: 'Zakupy\ndruga linia',
+          note: 'mleko, chleb\n\n- nie lista, tekst notatki',
+          children: [{ text: 'Dziecko', note: 'notatka dziecka', children: [{ text: 'wnuk', children: [] }] }],
+        },
+        { text: 'Cel\n> to nie notatka', children: [] },
+      ],
+    },
+    { text: 'Druga', children: [{ text: 'x', children: [] }] },
+  ]);
+  expect(got.out).toBe(FORMAT_NOTE);
+});
+
+test('notatki: `>` bez wcięcia pod punktem i po pustej linii – pominięte jak dotąd', async ({ page }) => {
+  const got = await page.evaluate(() => {
+    const r = parse('# R\n\n- a\n> bez wcięcia\n- b\n\n  > po pustej linii\n');
+    return { skip: r.skip, notes: r.children[0].children.map(n => n.note) };
+  });
+  expect(got).toEqual({ skip: 2, notes: [undefined, undefined] });
+});
+
+test('notatki: zapis pomija puste linie na początku i końcu, pustą notatkę i spacje na końcu linii', async ({
+  page,
+}) => {
+  const out = await page.evaluate(() => {
+    const t = parse('# R\n\n- a\n- b\n');
+    t.children[0].note = '\n \n';
+    t.children[0].children[0].note = '\nx  \n\ny\n\n';
+    t.children[0].children[1].note = '';
+    return serialize(t);
+  });
+  expect(out).toBe('# R\n\n- a\n  > x\n  >\n  > y\n- b\n');
+});
+
+test('notatki: kopia gałęzi (duplikuj, wklej) zachowuje notatkę', async ({ page }) => {
+  const note = await page.evaluate(() => {
+    const t = parse('# R\n\n- a\n  > n1\n  - b\n    > n2\n');
+    const c = clone(t.children[0].children[0]);
+    return [c.note, c.children[0].note, branchMd(c)];
+  });
+  expect(note).toEqual(['n1', 'n2', '- a\n  > n1\n  - b\n    > n2\n']);
 });
 
 test('komenda :test raportuje round-trip OK', async ({ page }) => {

@@ -178,6 +178,13 @@ test('tekst z zewnątrz z końcami linii \\r\\n (Windows)', async ({ page }) => 
   expect(await md(page)).toBe('# R\n\n- a <!--c-->\n  - a1\n- b\n- c\n  - x\n    - x1\n  - y\n');
 });
 
+test('tekst z zewnątrz: cytat `>` pod punktem to notatka (gałąź z innej karty)', async ({ page }) => {
+  await loadMap(page, MD);
+  await select(page, 'c');
+  await page.evaluate(() => pasteText('- x\n  > n1\n  >\n  > n2\n  - x1\n', true));
+  expect(await md(page)).toBe('# R\n\n- a <!--c-->\n  - a1\n- b\n- c\n  - x\n    > n1\n    >\n    > n2\n    - x1\n');
+});
+
 test('wklejony tekst kilku linii jako nowa mapa: tytuł mapy w jednej linii', async ({ page }) => {
   await loadMap(page, MD);
   await copyOutside(page, 'pierwsza\ndruga');
