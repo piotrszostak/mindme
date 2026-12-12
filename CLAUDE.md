@@ -116,6 +116,7 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Każde uruchomienie Playwrighta czyści `test-results/` → zrzuty do obejrzenia zapisuj do scratchpadu (ścieżka bezwzględna w `page.screenshot`), inaczej następny przebieg testów skasuje je przed `Read`.
 - Blokada „kliknięcie tuż po X” liczona od czasu (`performance.now() - t < 400`) z `t = 0` na starcie połyka pierwsze kliknięcia po wczytaniu strony (w testach `performance.now()` bywa < 400 ms) → początkowo `-Infinity`.
 - `git stash drop` / `clear` blokuje blokada gita – po zgodzie użytkownika podaj mu komendę do wykonania.
+- Zmiana nazwy albo przeniesienie folderu projektu (2026-12-12: `mindmap-project` → `mindme`): bezwzględny `core.hooksPath` po cichu wyłączył bramkę, a worktree straciły połączenie z repozytorium → `core.hooksPath` względny (`.githooks`); po przeniesieniu sprawdź `git config core.hooksPath`, `git worktree list` (porzucone: `git worktree prune` robi użytkownik) i bezwzględne ścieżki w `.claude/settings.json`.
 
 # Granice pracy
 
