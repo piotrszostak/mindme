@@ -63,7 +63,7 @@
     },
     "filesystem": {
       "denyRead": ["~/", "/mnt", "/media", "/run/media", "/run/user", "/tmp/.X11-unix"],
-      "denyWrite": ["/home/ps/sandbox/mindmap-project/.githooks"],
+      "denyWrite": ["/home/ps/sandbox/mindme/.githooks"],
       "allowRead": ["."]
     },
     "network": {
@@ -82,7 +82,7 @@
         "playwright.download.prss.microsoft.com"
       ]
     },
-    "excludedCommands": ["python3 -I .claude/skills/post-mortem/scripts/session_digest.py *"]
+
   },
-  "env": { "PLAYWRIGHT_BROWSERS_PATH": "/home/ps/sandbox/mindmap-project/.pw-browsers" }
+  "env": { "PLAYWRIGHT_BROWSERS_PATH": "/home/ps/sandbox/mindme/.pw-browsers" }
 }
