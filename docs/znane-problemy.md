@@ -8,6 +8,8 @@ Otwarte sprawy, które nie są zadaniem w planie (`ROADMAP.md`) ani decyzją (`d
 
 ## Do sprawdzenia
 
+- **Z testów R.2 (2026-12-12), utrwalone testami jako dzisiejsze zachowanie – do decyzji, czy zmieniać:** (1) licznik działa tylko z hjkl – „5” i strzałka robi jeden krok (`navigation.spec.js`); (2) licznik przy `G` / `gg` ignorowany (w vim 5G = 5. linia); (3) `load()` zeruje tylko przesunięcie pionowe – w układzie „w lewo” korzeń przy lewej krawędzi, gałęzie poza ekranem (testy wołają `fitView()`; nie sprawdzone, czy otwarcie pliku w aplikacji też tak robi); (4) „na obie strony”: przeniesienie gałęzi głównej przerzuca sąsiada na drugą stronę (strona z kolejności), także w trakcie przeciągania.
+
 - **Wklej w Firefoksie na Androidzie przez https** (po wysłaniu commitów, https://piotrszostak.github.io/mindme/): czy po powrocie z innej aplikacji „Wklej” czyta schowek sam (okienko Firefoksa „Wklej”), czy pokazuje nasze okienko z polem. Przez `http://` (2026-12-02, runda 3): okienko z polem – zgodnie z planem; stara gałąź już się nie wkleja; użytkownik zostawia okienko.
 
 - **Runda 4 na telefonie (2026-12-02)**: potwierdzone – „+” z opóźnieniem (dwustuknięcie edytuje, czekanie nie przeszkadza), dymek nad dolnym paskiem w Firefox Focus, paleta z wysuniętą klawiaturą. Do sprawdzenia: dymek w drugim forku Firefoksa (wcześniej się nie pokazywał; brak odpowiedzi), poprawki z tej rundy – pomoc zasłaniająca dolny pasek, „+” równo z ramką węzła przy dużym przybliżeniu.

@@ -107,7 +107,9 @@ Jeden opis pól (nazwa, rodzaj, odczyt i zapis do węzła) buduje panel; każda 
 
 **Zrobione 2026-12-10** (ustalenia: `docs/decyzje.md`, 2026-12-09): „Drzewko” na cały ekran – wiersz = węzeł, czynności jak na mapie, strzałki jak w konspekcie, zwinięcia wspólne z mapą, zawężanie polem szukania, ikona połączenia, przeciąganie za ⋮⋮; na telefonie ikona widoku rozwija menu Mapa / .md / Drzewko. Kod: `tree.js`, testy: `tree.spec.js`, `telefon.spec.js`.
 
-## R.2 Testy utrwalające dzisiejsze zachowanie (przed etapem 4)
+## R.2 Testy utrwalające dzisiejsze zachowanie (przed etapem 4) ✅
+
+**Zrobione 2026-12-12:** strażnik formatu ze wszystkimi znacznikami (`parser.spec.js`), cofanie po każdej operacji (`undo.spec.js`), granice map (`navigation.spec.js`), przeciąganie w każdym układzie i przy wielu korzeniach (`dnd.spec.js`, `multiroot.spec.js`); wykryte drobiazgi – `docs/znane-problemy.md`.
 
 Przeniesione z etapu R (2026-11-27): etapy 4 i 5 zmieniają `parse`, `fit` i `nodeHTML`, więc testy przydają się wcześniej. Tylko testy, bez zmian w `www/`: przeciąganie w każdym układzie i przy wielu korzeniach, nawigacja strzałkami i `hjkl` na granicach map, zapis wszystkich znaczników, cofanie po każdej operacji z `ops.js`. Zakres pokaż użytkownikowi przed pisaniem.
 
