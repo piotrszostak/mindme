@@ -37,8 +37,8 @@
       "Edit(/.githooks/**)",
       "Edit(/.claude/settings.json)",
       "Edit(/.claude/settings.local.json)",
-      "Edit(/.claude/hooks/**)",
-      "Edit(/.claude/skills/post-mortem/**)"
+      "Edit(/.claude/hooks/**)"
+
     ]
   },
   "sandbox": {
@@ -81,7 +81,7 @@
         "cdn.playwright.dev",
         "playwright.download.prss.microsoft.com"
       ]
-    },
+    }
 
   },
   "env": { "PLAYWRIGHT_BROWSERS_PATH": "/home/ps/sandbox/mindme/.pw-browsers" }
