@@ -229,6 +229,54 @@ test('wiele linii: puste linie w tekście węzła nie trafiają do pliku', async
   expect(out).toBe('# R\n\n- a\n  b\n');
 });
 
+// Strażnik formatu (R.2, 2026-12-12): wszystkie znaczniki naraz – przed etapem 4, który zmienia `parse`. Nie zmieniać.
+const FORMAT_ALL =
+  '---\ntitle: Wszystko\n---\n# Główna <!--id:g1-->\n<!--layout:down-->\n<!--style:{"edgeStyle":"elbow","fs":16}-->\n\n' +
+  '- Zwinięty <!--id:z1--> <!--rel:k2--> <!--c-->\n  druga linia\n  - ukryty\n' +
+  '- Cel <!--id:k2-->\n  \\- nie lista\n' +
+  '- kod <\\!--id:x9-->\n\n# Pusta\n\n# Trzecia <!--rel:g1,zz-->\n\n- t1\n  - t2 <!--id:t2-->\n';
+
+test('strażnik formatu: wszystkie znaczniki naraz – odczyt bez strat, zapis co do znaku', async ({ page }) => {
+  const got = await page.evaluate(m => {
+    const strip = n => ({
+      text: n.text,
+      ...(n.key ? { key: n.key } : {}),
+      ...(n.rel ? { rel: n.rel } : {}),
+      ...(n.collapsed ? { collapsed: true } : {}),
+      children: n.children.map(strip),
+    });
+    const r = parse(m);
+    return { fm: r.fm, dir, st: [ST.edgeStyle, ST.fs], roots: r.children.map(strip), out: serialize(r) };
+  }, FORMAT_ALL);
+  expect(got.fm).toBe('---\ntitle: Wszystko\n---');
+  expect(got.dir).toBe('down');
+  expect(got.st).toEqual(['elbow', 16]);
+  expect(got.roots).toEqual([
+    {
+      text: 'Główna',
+      key: 'g1',
+      children: [
+        {
+          text: 'Zwinięty\ndruga linia',
+          key: 'z1',
+          rel: ['k2'],
+          collapsed: true,
+          children: [{ text: 'ukryty', children: [] }],
+        },
+        { text: 'Cel\n- nie lista', key: 'k2', children: [] },
+        { text: 'kod <!--id:x9-->', children: [] },
+      ],
+    },
+    { text: 'Pusta', children: [] },
+    {
+      text: 'Trzecia',
+      rel: ['g1', 'zz'],
+      children: [{ text: 't1', children: [{ text: 't2', key: 't2', children: [] }] }],
+    },
+  ]);
+  expect(got.out).toBe(FORMAT_ALL);
+});
+
 test('komenda :test raportuje round-trip OK', async ({ page }) => {
   await page.keyboard.press(':');
   await page.keyboard.type('test');
