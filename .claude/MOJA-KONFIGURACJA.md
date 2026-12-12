@@ -28,3 +28,7 @@ Utworzona 2026-11-24. Pierwszy przegląd zasad: 2026-12-08 (`/przeglad-zasad`). 
 | `/na-telefonie`         | `~/.claude/skills/na-telefonie/` | sprawdzenie dotyku na telefonie; zapora ufw (gdy włączona), zgoda „Urządzenia w pobliżu” w Chrome i odświeżenie strony przed sprawdzaniem – po Twojej stronie | usuń folder                                                                                 |
 
 `/na-telefonie` mierzy też wydajność: strona `/_prototyp/perf/` (poza gitem) wysyła wyniki do dziennika serwera (od 2026-11-26). W kontenerze bez `~/.claude` działają tylko pozycje z tej tabeli. Pominięte: fallow (nie widzi martwego kodu bez importów). Na później: Impeccable (przy dopracowywaniu wyglądu).
+
+## Zmiany z edytora
+
+- 2026-12-05: skill sprawdz-izolacje: ze wzoru do mindmap-project
