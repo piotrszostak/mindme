@@ -160,6 +160,56 @@ test('na obie strony: przesuwanie w pionie nie przenosi gałęzi głównej na dr
   expect(await texts(page)).toBe(before);
 });
 
+// Granice map przy kilku korzeniach (R.2): korzenie to rodzeństwo (dzieci niewidocznego `root`), więc „w górę” / „w dół”
+// (w układzie „w dół”: ← / →) chodzi między korzeniami i zatrzymuje się na pierwszym / ostatnim. Z węzła wewnątrz mapy
+// strzałka nie przechodzi do sąsiedniej mapy – rusza się tylko wśród rodzeństwa (stan z 2026-12-12).
+const ROOTS = '# A\n- a1\n  - a11\n  - a12\n  - a13\n- a2\n# B\n- b1\n# C\n- c1\n- c2\n';
+for (const d of ['right', 'left', 'both', 'down'])
+  test(`granice map przy kilku korzeniach – układ ${d}, strzałki i hjkl`, async ({ page }) => {
+    const md = ROOTS.replace('\n', `\n<!--layout:${d}-->\n`);
+    /* kierunek wzdłuż rodzeństwa: wstecz / naprzód */
+    const [prev, next] = d === 'down' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
+    /** zaznacz węzeł t, naciśnij klawisze, oddaj tekst zaznaczonego */
+    const from = async (t, ...keys) => {
+      await loadMap(page, md);
+      await page.evaluate(x => go(vis().find(v => v.text === x).id), t);
+      for (const k of keys) await page.keyboard.press(k);
+      return selText(page);
+    };
+    for (const [p, n] of [
+      [prev, next],
+      [VIM[prev], VIM[next]],
+    ]) {
+      /* pierwszy korzeń wstecz, ostatni naprzód – bez zmian; między korzeniami – po kolei */
+      expect(await from('A', p), `A ${p}`).toBe('A');
+      expect(await from('C', n), `C ${n}`).toBe('C');
+      expect(await from('A', n), `A ${n}`).toBe('B');
+      expect(await from('C', p), `C ${p}`).toBe('B');
+      /* ostatni węzeł mapy A naprzód / pierwszy węzeł mapy C wstecz – zostają w swojej mapie */
+      expect(await from('a2', n), `a2 ${n}`).toBe('a2');
+      expect(await from('a13', n), `a13 ${n}`).toBe('a13');
+      expect(await from('c1', p), `c1 ${p}`).toBe('c1');
+      /* w układzie „w dół” ↑ to rodzic – na korzeniu nic */
+      if (d === 'down') expect(await from('B', 'ArrowUp'), 'B ↑').toBe('B');
+      if (d === 'down') expect(await from('B', 'k'), 'B k').toBe('B');
+    }
+    /* licznik zatrzymuje się na granicy (tylko hjkl; strzałka z licznikiem robi jeden krok) */
+    expect(await from('A', '5', VIM[next]), `5${VIM[next]} z A`).toBe('C');
+    expect(await from('C', '5', VIM[prev]), `5${VIM[prev]} z C`).toBe('A');
+    expect(await from('a11', '5', VIM[next]), `5${VIM[next]} z a11`).toBe('a13');
+    expect(await from('a13', '9', VIM[prev]), `9${VIM[prev]} z a13`).toBe('a11');
+    expect(await from('A', '5', next), `5 ${next} z A`).toBe('B');
+    /* Home / gg – pierwszy korzeń, End / G – ostatni widoczny węzeł ostatniej mapy */
+    for (const t of ['A', 'b1', 'c2']) {
+      expect(await from(t, 'Home'), `Home z ${t}`).toBe('A');
+      expect(await from(t, 'g', 'g'), `gg z ${t}`).toBe('A');
+    }
+    for (const t of ['A', 'a12', 'c2']) {
+      expect(await from(t, 'End'), `End z ${t}`).toBe('c2');
+      expect(await from(t, 'G'), `G z ${t}`).toBe('c2');
+    }
+  });
+
 test('licznik przy J / K: 2J = dwa razy Alt+↓', async ({ page }) => {
   await loadMap(page, ALTMAP);
   await page.evaluate(() => go(vis().find(v => v.text === 'a1').id));
