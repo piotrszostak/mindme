@@ -21,7 +21,7 @@ const MAPA = {
   'www/js/mdvim.js': ['mdvim'],
   'www/js/tree.js': ['tree', 'nodebar', 'topbar', 'notes'],
   'www/js/actions.js': ['palette', 'keys', 'menu', 'view'],
-  'www/js/palette.js': ['palette'],
+  'www/js/palette.js': ['palette', 'search', 'notes'],
   'www/js/whichkey.js': ['keys'],
   'www/js/nodebar.js': ['nodebar', 'telefon'],
   'www/js/dnd.js': ['dnd', 'touch'],

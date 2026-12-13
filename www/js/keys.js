@@ -290,7 +290,7 @@ document.addEventListener('paste', e => {
 function search(q, d = 1) {
   /* bez polskich znaków i wielkości liter, jak lista trafień (`matchAt` w palette.js) */
   hits = (function w(/** @type {MapNode} */ n, /** @type {number[]} */ a = []) {
-    if (matchAt(q, n.text)) a.push(n.id);
+    if (!n.top && nodeMatch(q, n)) a.push(n.id); /* także słowa z notatki (4.1) */
     n.children.forEach(c => w(c, a));
     return a;
   })(root);

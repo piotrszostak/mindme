@@ -127,6 +127,42 @@ test.describe('skróty, komendy i menu', () => {
   });
 });
 
+test.describe('szukanie', () => {
+  const S_MD = '# R\n\n- Zakupy\n  > mleko, chleb\n- Mleczarnia\n- Inne\n  > bez trafień\n';
+
+  test('„/” i n / N trafiają też węzeł, który ma słowo tylko w notatce (bez polskich znaków)', async ({ page }) => {
+    await loadMap(page, S_MD);
+    await page.evaluate(() => search('mlek'));
+    expect(await page.evaluate(() => hits.map(id => find(id).n.text))).toEqual(['Zakupy']);
+    await page.evaluate(() => search('mle'));
+    expect(await page.evaluate(() => hits.map(id => find(id).n.text))).toEqual(['Zakupy', 'Mleczarnia']);
+    await page.evaluate(() => search('TRAFIEN'));
+    expect(await page.evaluate(() => S().n.text)).toBe('Inne');
+  });
+
+  test('lista trafień: dopisek „w notatce” przy trafieniu tylko w notatce', async ({ page }) => {
+    await loadMap(page, S_MD);
+    await page.evaluate(() => hitList('mle'));
+    const rows = await page.$$eval('#srL .pi', r =>
+      r.map(x => [x.querySelector('.pt').textContent, x.querySelector('.ps')?.textContent ?? ''])
+    );
+    expect(rows).toEqual([
+      ['Zakupy', 'w notatce · R'],
+      ['Mleczarnia', 'R'],
+    ]);
+  });
+
+  test('drzewko: zawężanie zostawia wiersz z trafieniem w notatce', async ({ page }) => {
+    await loadMap(page, S_MD);
+    await page.evaluate(() => {
+      setView('tree');
+      treeFilter('chleb');
+    });
+    await expect(page.locator('#tree .trw .tt')).toHaveText(['R', 'Zakupy']);
+    await expect(page.locator('#tree .trn')).toHaveText('mleko, chleb');
+  });
+});
+
 test.describe('drzewko', () => {
   const TREE = '# R\n\n- Lista\n  - Zakupy\n    > mleko, chleb\n    > masło\n  - Sprzątanie\n';
 

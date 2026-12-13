@@ -140,7 +140,8 @@ function treeMatches(q) {
   const w = n => {
     let any = false;
     for (const c of n.children) if (w(c)) any = true;
-    const m = n.top ? null : matchAt(q, n.text);
+    const k = n.top ? null : nodeMatch(q, n),
+      m = k === IN_NOTE ? [] : k; /* trafienie w notatce: wiersz zostaje, bez wyróżnionych liter */
     if (m) hit.set(n.id, m);
     if (m || any) keep.add(n.id);
     return !!m || any;

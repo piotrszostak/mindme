@@ -54,6 +54,11 @@ function matchAt(q, t) {
     for (let k = j; k < j + w.length; k++) r.add(at[k]);
   return r.size ? [...r] : null;
 }
+/** trafienie tylko w notatce (tekst węzła nie pasuje) – na liście dopisek „w notatce” (4.1) */
+const IN_NOTE = 'note';
+/** węzeł pasuje do szukania: pozycje liter w tekście, `IN_NOTE` – tylko w notatce, null – nie pasuje
+ * @param {string} q @param {MapNode} n @returns {number[] | 'note' | null} */
+const nodeMatch = (q, n) => matchAt(q, n.text) || (hasNote(n) && matchAt(q, n.note || '') ? IN_NOTE : null);
 /** słowa do dopasowania @param {string} s */
 const words = s =>
   plain(s)
@@ -213,7 +218,8 @@ function oneLine(text, hit = []) {
 /**
  * pozycje listy dla węzłów wszystkich map, w kolejności drzewa (jak szukanie): tekst w jednym wierszu i ścieżka
  * od korzenia mapy (pierwsze linie przodków, „ › ”; korzeń – bez ścieżki)
- * @param {(n: MapNode) => number[] | boolean | null} keep węzeł na liście? tablica – pozycje liter `[...n.text]` do wyróżnienia
+ * @param {(n: MapNode) => number[] | boolean | 'note' | null} keep węzeł na liście? tablica – pozycje liter `[...n.text]`
+ *   do wyróżnienia, `IN_NOTE` – trafienie tylko w notatce (dopisek „w notatce”)
  * @returns {ListItem[]}
  */
 function nodeItems(keep) {
@@ -221,7 +227,12 @@ function nodeItems(keep) {
   const out = [];
   (function w(/** @type {MapNode} */ n, /** @type {string[]} */ path) {
     const k = n.top ? null : keep(n);
-    if (k) out.push({ id: n.id, ...oneLine(n.text, Array.isArray(k) ? k : []), sub: path.join(' › ') });
+    if (k)
+      out.push({
+        id: n.id,
+        ...oneLine(n.text, Array.isArray(k) ? k : []),
+        sub: [k === IN_NOTE ? 'w notatce' : '', path.join(' › ')].filter(Boolean).join(' · '),
+      });
     const p = n.top ? path : [...path, n.text.split('\n')[0]];
     n.children.forEach(c => w(c, p));
   })(root, []);
@@ -246,7 +257,7 @@ let palMoved = false;
  * @param {string} q @returns {PalItem[]}
  */
 function nodeHits(q) {
-  const items = nodeItems(n => matchAt(q, n.text)),
+  const items = nodeItems(n => nodeMatch(q, n)),
     ids = items.map(it => it.id);
   return items.map((it, i) => ({
     id: 'n' + it.id,
@@ -475,7 +486,7 @@ function srAvail(on) {
 /* ---- lista trafień (2.5): Alt+Enter w polu ---- */
 /** @param {string} q zapytanie z pola */
 function hitList(q) {
-  const items = nodeItems(n => matchAt(q, n.text));
+  const items = nodeItems(n => nodeMatch(q, n));
   hits = items.map(it => it.id); /* te same trafienia co „/” (ta sama kolejność) – dalej n / N */
   hi = -1;
   if (!items.length) return info('0 trafień'); /* pole zostaje – można poprawić zapytanie */
