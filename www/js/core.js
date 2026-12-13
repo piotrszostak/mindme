@@ -138,6 +138,50 @@ const noteLines = note => {
   while (ls.length && !ls[ls.length - 1].trim()) ls.pop();
   return ls;
 };
+/* linki (4.2, decyzja 2026-12-13): `[tekst](url)` z http(s) albo mailto, `\[…](…)` dosłownie (zasada 0.18),
+   goły adres http(s) po spacji albo na początku – bez kropki, przecinka i nawiasu na końcu */
+const LINK_RE =
+  /(\\?)\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:)[^\s()]+)\)|(^|\s)(https?:\/\/[^\s<>]*[^\s<>.,;:!?)\]'"»”])/g;
+/* znaczniki w tekście wyświetlanym (prywatne znaki Unicode): początek linku nr i = E000+i, koniec, ikona ↗ */
+const LK_END = '',
+  LK_IC = '',
+  LK_MAX = 0xfe;
+/** goły adres skrócony na mapie: domena (bez www.) i pierwszy człon ścieżki, reszta jako „…” @param {string} u */
+function shortUrl(u) {
+  if (u.startsWith('mailto:')) return u.slice(7);
+  const m = /^https?:\/\/(?:www\.)?([^/?#]*)([^?#]*)(.*)$/.exec(u);
+  if (!m) return u;
+  const seg = m[2].split('/').filter(Boolean),
+    more = seg.length > 1 || !!m[3];
+  return m[1] + (seg.length ? '/' + seg[0] : '') + (more ? '…' : '');
+}
+/** tekst węzła → tekst wyświetlany ze znacznikami linków i lista linków (tekst na mapie, adres)
+ * @param {string} s @returns {{s: string, L: {t: string, u: string}[]}} */
+function linkScan(s) {
+  /** @type {{t: string, u: string}[]} */
+  const L = [];
+  let out = '',
+    last = 0;
+  for (const m of s.matchAll(LINK_RE)) {
+    out += s.slice(last, m.index);
+    last = /** @type {number} */ (m.index) + m[0].length;
+    if (m[3] && m[1]) {
+      out += m[0].slice(1);
+      continue;
+    }
+    if (!m[3]) out += m[4];
+    const t = m[3] ? m[2] : shortUrl(m[5]);
+    if (L.length >= LK_MAX) {
+      out += m[3] ? m[0] : m[5];
+      continue;
+    }
+    out += String.fromCharCode(0xe000 + L.length) + t + LK_END;
+    L.push({ t, u: m[3] || m[5] });
+  }
+  return { s: out + s.slice(last), L };
+}
+/** linki w tekście węzła, w kolejności @param {string} s */
+const linkList = s => (s.includes('](') || s.includes('://') ? linkScan(s).L : []);
 /** ikona notatki na mapie (4.1) */
 const NOTE_IC = '📝';
 /** czy węzeł ma notatkę (niepustą) @param {MapNode} n */

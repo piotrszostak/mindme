@@ -84,16 +84,48 @@ const segs = s =>
     .split(EMO_RE)
     .map((t, i) => /** @type {[string, boolean]} */ ([t, i % 2 === 1]))
     .filter(x => x[0]); /* [tekst, czy emoji] */
+/* znaczniki linków (core.js `linkScan`): początek E000–E0FD, koniec E0FF – bez szerokości; ikona ↗ – E0FE */
+const LK_MK = /[-]/g;
+/** linia bez znaczników linków, ikona jako „↗” @param {string} l */
+const unmark = l => l.replace(LK_MK, '').replaceAll(LK_IC, '↗');
 /** szerokość tekstu w px @param {string} s */
 const tw = s => {
-  if (!EMO_RE.test(s)) return cv.measureText(s).width;
-  let w = 0;
+  let ic = 0;
+  if (/[-]/.test(s)) {
+    ic = s.split(LK_IC).length - 1;
+    s = s.replace(LK_MK, '').replaceAll(LK_IC, '');
+  }
+  const wi = ic ? ic * cv.measureText('↗').width : 0;
+  if (!EMO_RE.test(s)) return cv.measureText(s).width + wi;
+  let w = wi;
   for (const [t, e] of segs(s)) w += (e ? cvE : cv).measureText(t).width;
   return w;
 };
+/** znaczniki linków w linii SVG → tspan: link w kolorze gałęzi i podkreślony (styl inline nadaje `nodeHTML`),
+ * ikona ↗ – w czcionce tekstu (U+FE0E), widoczna tylko na zaznaczonym węźle (CSS) @param {string} h */
+const linkHTML = h =>
+  h
+    .replace(/[-]/g, c => `<tspan class="lnk" data-l="${c.charCodeAt(0) - 0xe000}">`)
+    .replaceAll(LK_END, '</tspan>')
+    .replaceAll(LK_IC, '<tspan class="lk">↗︎</tspan>');
+/** linie z linkami: link przecięty zawinięciem domknięty na końcu linii i otwarty na początku następnej
+ * @param {string[]} L */
+const linkBalance = L => {
+  let open = '';
+  return L.map(l => {
+    let o = open + l;
+    for (const c of l) open = c >= '' && c <= '' ? c : c === LK_END ? '' : open;
+    return open ? o + LK_END : o;
+  });
+};
 /** linia węzła jako SVG (emoji w osobnych tspan; w pierwszej linii emoji na początku większe – rozmiar inline,
  * żeby działał też w eksporcie) @param {string} l @param {boolean} [first] */
-const lineHTML = (l, first) =>
+const lineHTML = (l, first) => {
+  const h = lineSegs(l, first);
+  return /[-]/.test(l) ? linkHTML(h) : h;
+};
+/** @param {string} l @param {boolean} [first] */
+const lineSegs = (l, first) =>
   segs(l)
     .map(([t, e], i) =>
       !e
@@ -161,10 +193,13 @@ function fit(n) {
     return n;
   }
   /* ikona notatki (4.1) na końcu tekstu, przed „…” zwiniętej gałęzi; `nodeHTML` robi z niej przycisk */
-  const s = n.text + (hasNote(n) ? ' ' + NOTE_IC : '') + (n.collapsed && n.children.length ? ' …' : '');
+  /* linki (4.2): tekst wyświetlany ze znacznikami, ↗ za tekstem – miejsce zawsze, widać ją na zaznaczonym węźle */
+  const lk = n.text.includes('](') || n.text.includes('://') ? linkScan(n.text) : null,
+    t = lk ? lk.s + (lk.L.length ? ' ' + LK_IC : '') : n.text;
+  const s = t + (hasNote(n) ? ' ' + NOTE_IC : '') + (n.collapsed && n.children.length ? ' …' : '');
   let r = wc.get(s);
   if (!r) {
-    const L = wrap(s);
+    const L = lk?.L.length ? linkBalance(wrap(s)) : wrap(s);
     const wl = L.map((l, i) => (i ? tw(l) : twFirst(l)));
     r = { L, w: Math.max(44, Math.ceil(Math.max(...wl)) + 2 * PX), h: Math.max(H, L.length * LH + emoExtra(L) + PY) };
     if (wc.size > 5000) wc.clear();
