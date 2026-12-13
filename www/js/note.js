@@ -106,14 +106,26 @@ noteT.addEventListener('keydown', e => {
 });
 $('noteX').innerHTML = icon('close');
 $('noteX').addEventListener('click', () => closeNote());
+/** notatka zamknięta naciśnięciem obok: węzeł i czas – ponowne kliknięcie 📝 (albo notatki w drzewku) zamyka,
+ * a nie otwiera od nowa (prośba użytkownika 2026-12-13) */
+let noteShut = { id: 0, t: -Infinity };
 /* kliknięcie obok zamyka i zapisuje; samo kliknięcie działa dalej (np. zaznacza inny węzeł) */
 document.addEventListener(
   'pointerdown',
   e => {
-    if (noteEd && !(e.target instanceof Node && noteEl.contains(e.target))) closeNote();
+    if (!noteEd) return void (noteShut = { id: 0, t: -Infinity }); /* liczy się tylko naciśnięcie, które zamknęło */
+    if (e.target instanceof Node && noteEl.contains(e.target)) return;
+    noteShut = { id: noteEd.id, t: performance.now() };
+    closeNote();
   },
   true
 );
+/** stuknięcie w 📝 albo w notatkę w drzewku: otwiera, a gdy to samo naciśnięcie właśnie ją zamknęło – nic
+ * @param {number} id */
+function noteTap(id) {
+  if (noteShut.id === id && performance.now() - noteShut.t < 1000) return void (noteShut = { id: 0, t: -Infinity });
+  openNote(id);
+}
 /* schowanie karty (inna aplikacja na telefonie, zamknięcie) – zapis bez zamykania, żeby nic nie zginęło */
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) noteCommit(true);

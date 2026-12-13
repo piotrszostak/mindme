@@ -1104,6 +1104,7 @@ body.v-tree #dots {
   flex: none;
   inline-size: 32px;
   block-size: 32px;
+  padding: 0; /* bez tego wspólne wcięcie przycisków (10 px) spychało ✕ w prawo */
   border: 0;
   border-radius: var(--btnR);
   background: none;

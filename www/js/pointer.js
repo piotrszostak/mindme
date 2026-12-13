@@ -127,7 +127,7 @@ sv.addEventListener('pointerup', e => {
   /* 📝 – otwiera notatkę (4.1); pole trafienia większe od ikony, palcem bardziej */
   if (!editing && noteHit(d.id, d.x, d.y, d.touch ? 12 : 4)) {
     lastTap = { t: 0, id: 0 };
-    return openNote(d.id);
+    return noteTap(d.id); /* drugie kliknięcie zamyka */
   }
   if (dbl) {
     const f = d.touch ? find(d.id) : null; /* palec: słowo pod palcem (prośba użytkownika 2026-12-04); mysz bez zmian */

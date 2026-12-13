@@ -231,7 +231,7 @@ $('tree').addEventListener('click', e => {
   const nt = /** @type {HTMLElement | null} */ (asEl(e.target)?.closest('#tree .trn'));
   if (nt) {
     if (editing) endEdit();
-    return openNote(+(nt.dataset.note || 0));
+    return noteTap(+(nt.dataset.note || 0));
   }
   const id = treeRowId(e.target);
   if (!id) return void (editing && endEdit()); /* klik obok wierszy zatwierdza edycję, jak na mapie */

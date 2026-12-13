@@ -229,6 +229,29 @@ test.describe('pole notatki', () => {
     expect(await texts(page)).toContain('  > jajka\n');
   });
 
+  test('drugie kliknięcie 📝 zamyka i zapisuje (nie otwiera od nowa); trzecie znowu otwiera', async ({ page }) => {
+    await loadMap(page, MD);
+    const ic = page.locator('#g .nt');
+    await ic.click();
+    await expect(page.locator('#note')).toBeVisible();
+    await page.keyboard.type(' i ser');
+    await ic.click();
+    await expect(page.locator('#note')).toBeHidden();
+    expect(await texts(page)).toContain('  > mleko, chleb i ser\n');
+    await ic.click();
+    await expect(page.locator('#note')).toBeVisible();
+  });
+
+  test('✕ na środku swojego przycisku', async ({ page }) => {
+    await loadMap(page, MD);
+    await page.evaluate(() => openNote(vis().find(n => n.text === 'Zakupy').id));
+    const [b, s] = await page.evaluate(() =>
+      [$('noteX'), $('noteX').querySelector('svg')].map(e => e.getBoundingClientRect().toJSON())
+    );
+    expect(Math.abs(s.x - b.x - (b.right - s.right))).toBeLessThan(1);
+    expect(Math.abs(s.y - b.y - (b.bottom - s.bottom))).toBeLessThan(1);
+  });
+
   test('Ctrl+Enter i kliknięcie obok też zapisują i zamykają; bez zmian – bez kroku cofania', async ({ page }) => {
     await loadMap(page, MD);
     const n = await page.evaluate(() => undoS.length);
