@@ -131,10 +131,12 @@ Format (decyzja 2026-11-25): cytat `>` pod węzłem, w kolumnie treści (głębo
 
 Model `n.note?: string`. Na mapie ikona 📝; edycja według projektu 3.2; komenda `:note`. Notatka w eksporcie Markdown i w drzewku (3.6); w SVG/PNG tylko ikona. Wygląd, edycja, skróty, szukanie – decyzja 2026-12-12.
 
-### 4.2 Linki i obrazki 🗳
+### 4.2 Linki i obrazki
 
-- `[tekst](url)` – „tekst” w kolorze gałęzi, podkreślony. Klik zaznacza jak dotąd; Ctrl/Cmd+klik albo ikona ↗ otwiera w nowej karcie (`noopener`); na dotyku – z menu.
-- `![opis](url)` – miniatura nad tekstem, szerokość najwyżej `ST.maxw`, wliczona do `fit()`; do wczytania obrazka miejsce zarezerwowane.
+Linki – ustalone w wywiadzie (decyzja 2026-12-13); obrazki – później, osobnym zadaniem.
+
+- `[tekst](url)` i goły `https://…` (skrócony na mapie) – „tekst” w kolorze gałęzi, podkreślony. Klik zaznacza jak dotąd; Ctrl/Cmd+klik albo ↗ (tylko na zaznaczonym węźle) otwiera w nowej karcie (`noopener`); „Otwórz link” w menu, palecie i „Więcej” (kilka linków – lista). Ctrl+V adresu na zaznaczony fragment w edycji robi link.
+- (później) `![opis](url)` – miniatura nad tekstem, szerokość najwyżej `ST.maxw`, wliczona do `fit()`; do wczytania obrazka miejsce zarezerwowane.
 - Eksport PNG z obrazkiem z innej domeny może się nie udać – wtedy `info()` z wyjaśnieniem, nigdy cicha awaria.
 
 ### 4.3 Zadania 🗳
