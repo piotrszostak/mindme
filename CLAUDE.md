@@ -120,6 +120,11 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Zmiana nazwy albo przeniesienie folderu projektu (2026-12-12: `mindmap-project` → `mindme`): bezwzględny `core.hooksPath` po cichu wyłączył bramkę, a worktree straciły połączenie z repozytorium → `core.hooksPath` względny (`.githooks`); po przeniesieniu sprawdź `git config core.hooksPath`, `git worktree list` (porzucone: `git worktree prune` robi użytkownik) i bezwzględne ścieżki w `.claude/settings.json`.
 - Prawdziwy zapis pliku w teście: uchwyt z OPFS (`navigator.storage.getDirectory()`) podstawiony do `showOpenFilePicker` (`files.spec.js`); w trakcie `createWritable` plik chwilowo znika (`NotFoundError`) → odczyt w `expect.poll` z `.catch(() => '')`.
 - Czy przeglądarka ma dostęp do plików (`showOpenFilePicker`) sprawdzaj na adresie aplikacji, nie `about:blank` – tam i Chromium go nie ma (to nie bezpieczny adres).
+- `boundingBox()` Playwrighta dla `tspan` w Firefoksie daje całą linię tekstu, nie fragment → prostokąt ikony w tekście (📝) przez `evaluate(e => e.getBoundingClientRect())`.
+- Panel, który otwiera się pod palcem (przytrzymanie → „Więcej”), dostaje kliknięcie dosłane po podniesieniu palca → `#menu` przyjmuje kliknięcie wskaźnika tylko po `pointerdown` w menu (`menuDown`); nowy taki panel – ta sama ochrona.
+- Przycisk-ikona o stałym rozmiarze: wspólny styl przycisków ma `padding: 6px 10px` i spycha ikonę w bok („✕ krzywo”) → `padding: 0`.
+- Pole zamykane „kliknięciem obok” (`pointerdown` w fazie przechwytywania) i otwierane tym samym przyciskiem w `pointerup` otwiera się od nowa → zapamiętaj, które naciśnięcie zamknęło (`noteShut` w note.js).
+- Sandbox nie widzi `~/Downloads` (nagrania, zrzuty użytkownika) → użytkownik kopiuje plik do `.roleplay/` (poza gitem); klatki z wideo: `ffmpeg -vf "fps=1,scale=480:-1,tile=4x2"`.
 - Plik testów spoza `testMatch` projektu `firefox` (np. `files.spec.js`) w prawdziwym Firefoksie: chwilowa konfiguracja w scratchpadzie (`-c`), z `webServer.cwd` = katalog projektu, inaczej serwer nie wstaje („Timed out waiting … config.webServer”).
 
 # Granice pracy
