@@ -132,5 +132,5 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 # Granice pracy
 
 - Pracujesz w sandboxie: tylko folder projektu, bez katalogu domowego, sieć tylko do domen z `.claude/settings.json`. Odmowa sandboxa albo blokady to informacja, nie przeszkoda do obejścia: powiedz, czego brakuje, i zaproponuj najwęższy wyjątek.
-- `.claude/settings.json` zmienia tylko użytkownik (zapis zablokowany): podajesz mu fragment do wklejenia i przypominasz o restarcie.
+- `.claude/settings.json` zmienia tylko użytkownik (zapis zablokowany): zapisujesz propozycję `.claude/do-centrali/<krótka-nazwa>.md` (nagłówek `rodzaj: ustawienie`, `cel: projekt`, `dlaczego:`, pod nim sam fragment JSON), użytkownik klika w edytorze centrali („Do zrobienia”) „Wgraj do projektu”; przypominasz o restarcie. Fragment do wklejenia tylko, gdy edytora nie ma pod ręką.
 - Przeglądarki Playwrighta leżą w `.pw-browsers/` (zmienna `PLAYWRIGHT_BROWSERS_PATH` z ustawień); po zmianie wersji Playwrighta `npx playwright install chromium-headless-shell firefox`.

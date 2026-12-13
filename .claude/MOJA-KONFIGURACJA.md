@@ -35,5 +35,6 @@ Utworzona 2026-11-24. Pierwszy przegląd zasad: 2026-12-08 (`/przeglad-zasad`). 
 ## Zmiany z edytora
 
 - 2026-12-13: aktualizacja z centrali 7ce0c3c → 5f42e77, naniesione proste zmiany: 3 (dla agenta zostały: 1)
+- 2026-12-13: dokończona aktualizacja 5f42e77 – `CLAUDE.md`: zmiany ustawień jako propozycja do „Wgraj do projektu”
 
 - 2026-12-05: skill sprawdz-izolacje: ze wzoru do mindmap-project
