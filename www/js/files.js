@@ -293,6 +293,7 @@ $('ask').addEventListener('cancel', e => {
 /** wczytaj mapę z Markdownu (cofalne) @param {string} txt @returns {number} linie, których mapa nie pokazuje */
 function load(txt) {
   if (editing) endEdit();
+  closeNote(); /* zapis notatki w starej mapie (jeden krok cofania) – nowa mapa ma inne id węzłów */
   snap();
   root = parse(txt);
   const n = root.skip || 0;

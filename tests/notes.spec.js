@@ -51,6 +51,11 @@ test.describe('ikona na mapie', () => {
     expect(s).not.toContain('mleko');
   });
 
+  test('eksport .md bez znaczników zostawia notatki', async ({ page }) => {
+    await loadMap(page, '# R <!--id:r1-->\n> o mapie\n\n- a <!--c-->\n  > n1\n  - b\n');
+    expect(await page.evaluate(() => plainMd(serialize(root)))).toBe('# R\n> o mapie\n\n- a\n  > n1\n  - b\n');
+  });
+
   test('zapis mapy bez zmian zostawia notatkę w pliku', async ({ page }) => {
     await loadMap(page, MD);
     expect(await texts(page)).toBe(MD);
@@ -275,6 +280,18 @@ test.describe('pole notatki', () => {
     await page.keyboard.type('o mapie');
     await page.keyboard.press('Escape');
     expect(await texts(page)).toBe(MD.replace('# R\n', '# R\n> o mapie\n'));
+  });
+
+  test('wczytanie innej mapy (np. plik zmieniony na dysku) najpierw zapisuje i zamyka notatkę; Ctrl+Z wraca', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    await page.evaluate(() => openNote(vis().find(n => n.text === 'Bez notatki').id));
+    await page.keyboard.type('przed');
+    await page.evaluate(() => load('# Inna\n\n- x\n'));
+    await expect(page.locator('#note')).toBeHidden();
+    await page.evaluate(() => undo());
+    expect(await texts(page)).toContain('- Bez notatki\n  > przed\n');
   });
 
   test('schowanie karty zapisuje notatkę bez zamykania pola', async ({ page }) => {

@@ -12,6 +12,7 @@ const curView = () => (tv ? 'md' : trv ? 'tree' : 'map');
 /** przełącza widok; wyjście z .md może zostać anulowane (niezapisane linie) @param {'map' | 'md' | 'tree'} v */
 async function setView(v) {
   if (v === curView()) return;
+  closeNote(); /* pole notatki stoi przy węźle / wierszu widoku, który znika */
   if (tv) {
     await toggleText();
     if (tv) return;
