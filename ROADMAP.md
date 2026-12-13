@@ -117,7 +117,7 @@ Przeniesione z etapu R (2026-11-27): etapy 4 i 5 zmieniają `parse`, `fit` i `no
 
 `parse()` (`core.js`) rozpoznaje tytuł, elementy listy, wcięte linie pod punktem (dalsze linie węzła), `<!--layout…-->` / `<!--style…-->` pod pierwszym tytułem i frontmatter; **inne linie pomija i liczy**. Rozszerzenie nie może pomylić swojego zapisu z dalszą linią węzła. Tekst w modelu zostaje surowym Markdownem; edycja pokazuje źródło, mapa – wersję wyrenderowaną. `tw`, `wrap`, `fit` mierzą **tekst wyświetlany** (np. bez `](url)`); każdy wyróżniony fragment to osobny `<tspan>`, jak emoji. Przy każdym zadaniu – zasada 0.18.
 
-### 4.1 Notatki do węzła 🗳
+### 4.1 Notatki do węzła ✅ (2026-12-13)
 
 Format (decyzja 2026-11-25): cytat `>` pod węzłem, w kolumnie treści (głębokość·2 + 2 spacje); kolejne linie `>` to ta sama notatka; wcięta linia bez `>` to dalszy ciąg tekstu węzła.
 
