@@ -18,6 +18,7 @@ Jeden plik = jeden obszar (szukaj testów po nazwie pliku, nie czytaj wszystkich
 | `nodebar.spec.js`                                                     | „+” (klik i przeciąganie), dolny pasek telefonu, także w **Firefoksie**                                                               |
 | `telefon.spec.js` (zestawy `telefon`, `telefon-firefox`)              | emulowany telefon (Pixel 7: dotyk, mobilny UA): przepływy palcem, nic nie wystaje poza ekran; zrzut z każdego testu w `test-results/` |
 | `nocny.spec.js`                                                       | „Tryb nocny” Brave / Chrome (flaga `forceDarkModeEnabled`): ekran z nim = ekran bez niego, oba motywy                                 |
+| `notes.spec.js`                                                       | notatki do węzła (4.1): ikona 📝, pole notatki, skróty, menu, drzewko, szukanie                                                       |
 | `relation.spec.js`                                                    | relacje (7.2): rysowanie, „Połącz” i „Usuń połączenia”                                                                                |
 | `selection.spec.js`                                                   | odznaczanie, praca bez zaznaczenia                                                                                                    |
 | `undo.spec.js`                                                        | cofanie i ponawianie po każdej operacji z `ops.js`, odrzucona operacja bez kroku w historii                                           |

@@ -102,6 +102,7 @@ const HELP = {
     ['<!--style:{…}-->', 'wygląd mapy z panelu „Wygląd” (pod tytułem)'],
     ['- tekst', 'węzeł; wcięcie o 2 spacje = dziecko'],
     ['  dalsza linia', 'wcięta linia tuż pod węzłem: kolejna linia jego tekstu'],
+    ['  > notatka', 'cytat pod węzłem (pod tytułem – tuż pod nim): notatka do węzła, na mapie ikona 📝'],
     ['<!--c-->', 'zwinięty węzeł (na końcu linii)'],
     ['<!--layout:both-->', 'układ mapy (pod tytułem)'],
     ['inne linie', 'akapity, ## itp.: poza mapą; zapis pyta, zanim je usunie'],

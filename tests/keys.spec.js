@@ -544,11 +544,18 @@ test.describe('dymek podpowiedzi klawiszy (2.6)', () => {
         'g',
         [
           ['g', 'Pierwszy węzeł'],
+          ['n', 'Notatka'],
           ['t', 'Drzewko'],
         ],
       ],
       ['y', [['y', 'Kopiuj gałąź']]],
-      ['d', [['d', 'Wytnij gałąź']]],
+      [
+        'd',
+        [
+          ['d', 'Wytnij gałąź'],
+          ['n', 'Usuń notatkę'],
+        ],
+      ],
     ]) {
       await keys(page, [k]);
       await page.waitForTimeout(WAIT);

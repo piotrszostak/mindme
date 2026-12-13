@@ -47,6 +47,7 @@ Każda czynność ma skrót zwykły i skrót vim:
 | przesuń, wsuń, wysuń (zgodnie z układem)        | Alt+strzałki (wysuń także Shift+Tab) | `K` `J`, `L`, `H`                                     |
 | przenieś do… (jako ostatnie dziecko)            | Ctrl+M                               | `m`, komenda `:m`                                     |
 | połącz z… (strzałka do węzła) / połączenia…     | Ctrl+L / Ctrl+Shift+L                | `r` / `R`, komendy `:link` / `:rels`                  |
+| notatka / usuń notatkę                          | Ctrl+Shift+Enter / Ctrl+Shift+Backspace | `gn` / `dn`, komendy `:note` / `:nonote`           |
 | cofnij / ponów                                  | Ctrl+Z / Ctrl+Shift+Z, Ctrl+Y        | `u` / Ctrl+R                                          |
 | szukaj, następne, poprzednie                    | Ctrl+F, Ctrl+G, Ctrl+Shift+G         | `/`, `n`, `N`                                         |
 | lista wszystkich trafień (w polu szukania)      | Alt+Enter                            | Alt+Enter                                             |
@@ -69,6 +70,8 @@ Gdy nic nie jest zaznaczone, Enter i wklejanie tworzą nową mapę (nowy korzeń
 **Połącz z…:** Ctrl+L (albo `r`, `:link`, menu podręczne, przycisk „Połącz” na telefonie) zaczyna wybieranie celu: zaznaczony węzeł dostaje przerywaną ramkę, a klik lub dotknięcie innego węzła rysuje do niego przerywaną strzałkę (relację). Z klawiatury: strzałki albo `hjkl` i Enter. Esc, ponowne Ctrl+L albo klik w tło anulują. Przeciągnięcie „+” i puszczenie go na innym węźle łączy od razu. Strzałka omija węzły, które stoją jej na drodze.
 
 **Menu połączenia:** klik albo stuknięcie w strzałkę (wystarczy obok niej) podświetla ją i otwiera menu: „Odwróć kierunek”, „W obie strony” (przy dwukierunkowej „W jedną stronę”), „Usuń połączenie”. Ctrl+Shift+L (`R`, `:rels`, „Połączenia…” w menu podręcznym) otwiera to menu przy strzałce zaznaczonego węzła: Tab, `j` / `k` albo strzałki chodzą po pozycjach, `h` / `l` przechodzą do poprzedniej / następnej strzałki węzła, Enter wykonuje, Esc zamyka; przy kilku połączeniach na dole jest „Usuń wszystkie połączenia węzła”. Ctrl+Z cofa każdą z tych zmian.
+
+**Notatka do węzła:** dłuższy tekst przy węźle; na mapie widać tylko ikonę 📝 na końcu tekstu. Kliknięcie albo stuknięcie 📝, Ctrl+Shift+Enter (`gn`, `:note`) albo „Notatka” w menu podręcznym otwiera pole – na komputerze okienko pod węzłem, na telefonie panel od dołu nad klawiaturą. Enter robi nową linię; Esc, Ctrl+Enter, ✕ albo kliknięcie obok zapisują i zamykają (cała edycja to jeden krok Ctrl+Z). Wyczyszczone pole albo „Usuń notatkę” (Ctrl+Shift+Backspace, `dn`, `:nonote`) usuwa notatkę. W pliku notatka to cytat `>` pod węzłem (pod tytułem mapy – tuż pod nim).
 
 **Przenieś do…:** Ctrl+M (albo `m`, `:m`, pozycja w menu podręcznym) na zaznaczonej gałęzi otwiera listę węzłów wszystkich map – bez samej gałęzi i jej potomków. Wpisane litery zawężają listę jak w palecie (pasuje tekst węzła), Enter albo klik przenosi gałąź jako ostatnie dziecko wybranego węzła, a zwinięte miejsce docelowe się rozwija. Zaznaczenie zostaje na przeniesionej gałęzi, Ctrl+Z cofa całość jednym krokiem, Esc nic nie zmienia.
 

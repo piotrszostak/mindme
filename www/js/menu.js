@@ -1,11 +1,27 @@
 /* Menu: podręczne (PPM / przytrzymanie / klawisz Menu), ☰, układ. */
 /* ---- menu kontekstowe (PPM / długie przytrzymanie / klawisz Menu) ---- */
+/* czy wskaźnik nacisnął w menu od jego otwarcia: kliknięcie dosłane po przytrzymaniu, które menu otworzyło, trafiało
+   w pozycję pod podniesionym palcem (panel urósł o „Notatkę” i przykrył miejsce przytrzymania – „Kopiuj gałąź”
+   zamykało panel); kliknięcie z klawiatury (`detail` = 0) przechodzi zawsze */
+let menuDown = false;
+$('menu').addEventListener('pointerdown', () => (menuDown = true), true);
+$('menu').addEventListener(
+  'click',
+  e => {
+    if (e.detail > 0 && !menuDown) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  },
+  true
+);
 /** @param {MenuEntry[]} items @param {number} x @param {number} y @param {boolean} [touch] otwarte palcem
     @param {string} [sheet] telefon: panel od dołu nad dolnym paskiem z tym tytułem, uchwytem i ✕ (`x`, `y` pominięte) */
 function openMenu(items, x, y, touch, sheet) {
   closeMenu(true);
   const m = $('menu');
   m.innerHTML = '';
+  menuDown = false;
   m.classList.remove('out', 'drag', 'sheet');
   m.style.pointerEvents = '';
   if (sheet) void m.offsetWidth; /* wjazd od nowa także wtedy, gdy panel jeszcze zjeżdżał */
@@ -324,6 +340,8 @@ function ctxItems(touch) {
       off: !!shutWhy(n) /* nie do zwiniętej gałęzi */,
     }),
     '-',
+    mi('note'),
+    ...(n && hasNote(n) ? [mi('delnote')] : []),
     mi('link'),
     ...(n && relCount(n) ? [mi('rels', { f: () => relMenuSel(touch) })] : []),
     '-' /* „Połączenia…” nie tuż nad „Usuń gałąź” (karta 2026-12-08) */,

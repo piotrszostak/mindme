@@ -57,6 +57,76 @@ test.describe('ikona na mapie', () => {
   });
 });
 
+test.describe('skróty, komendy i menu', () => {
+  const pick = (page, t) => page.evaluate(x => go(vis().find(n => n.text === x).id), t);
+
+  test('Ctrl+Shift+Enter i gn otwierają pole (bez wpisanego znaku); Ctrl+Shift+Backspace i dn usuwają', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    await pick(page, 'Bez notatki');
+    await page.keyboard.press('Control+Shift+Enter');
+    await expect(page.locator('#noteT')).toBeFocused();
+    await expect(page.locator('#noteT')).toHaveValue('');
+    await page.keyboard.type('a');
+    await page.keyboard.press('Escape');
+    await pick(page, 'Zakupy');
+    await page.keyboard.press('g');
+    await page.keyboard.press('n');
+    await expect(page.locator('#noteT')).toHaveValue('mleko, chleb');
+    await page.keyboard.press('Escape');
+    expect(await texts(page)).toBe('# R\n\n- Zakupy\n  > mleko, chleb\n- Bez notatki\n  > a\n');
+    await page.keyboard.press('d');
+    await page.keyboard.press('n');
+    expect(await texts(page)).toBe('# R\n\n- Zakupy\n- Bez notatki\n  > a\n');
+    await pick(page, 'Bez notatki');
+    await page.keyboard.press('Control+Shift+Backspace');
+    expect(await texts(page)).toBe('# R\n\n- Zakupy\n- Bez notatki\n');
+    await page.keyboard.press('d');
+    await page.keyboard.press('n'); /* bez notatki – tylko komunikat */
+    await expect(page.locator('#info')).toContainText('węzeł nie ma notatki');
+    expect(await page.evaluate(() => S().n.text)).toBe('Bez notatki');
+  });
+
+  test(':note z pola poleceń otwiera notatkę, Enter nie trafia do pola; :nonote usuwa', async ({ page }) => {
+    await loadMap(page, MD);
+    await pick(page, 'Zakupy');
+    await page.evaluate(() => openPal());
+    await page.locator('#sr').fill(':note');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#noteT')).toBeFocused();
+    await expect(page.locator('#noteT')).toHaveValue('mleko, chleb');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => exec('nonote'));
+    expect(await texts(page)).toBe('# R\n\n- Zakupy\n- Bez notatki\n');
+  });
+
+  test('menu podręczne: „Notatka”, a „Usuń notatkę” tylko przy węźle z notatką', async ({ page }) => {
+    await loadMap(page, MD);
+    for (const [t, has] of [
+      ['Zakupy', true],
+      ['Bez notatki', false],
+    ]) {
+      await pick(page, t);
+      await page.evaluate(() => ctxMenu(100, 100));
+      await expect(page.locator('#menu [data-act="note"]')).toBeVisible();
+      await expect(page.locator('#menu [data-act="delnote"]')).toHaveCount(has ? 1 : 0);
+      await page.keyboard.press('Escape');
+    }
+    await pick(page, 'Zakupy');
+    await page.evaluate(() => ctxMenu(100, 100));
+    await page.locator('#menu [data-act="note"]').click();
+    await expect(page.locator('#noteT')).toHaveValue('mleko, chleb');
+  });
+
+  test('pomoc wymienia skróty notatki', async ({ page }) => {
+    await page.evaluate(() => toggleHelp());
+    await expect(page.locator('#help')).toContainText('Ctrl+Shift+Enter');
+    await expect(page.locator('#help')).toContainText('usuń notatkę');
+    await expect(page.locator('#help')).toContainText('> notatka');
+  });
+});
+
 test.describe('pole notatki', () => {
   test('kliknięcie 📝 otwiera pole z notatką pod węzłem, Esc zapisuje zmianę; jedno Ctrl+Z cofa całą edycję', async ({
     page,

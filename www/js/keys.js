@@ -52,6 +52,8 @@ function normal(ev) {
         ? () => relMenuSel()
         : linkPick /* przeglądarka: pasek adresu – w trybie mapy oddaje skrót stronie (preventDefault) */,
       g: () => jump(sh ? -1 : 1),
+      Enter: sh ? () => openNote() : null /* notatka (4.1) */,
+      Backspace: sh ? () => delNote() : null,
       '/': toggleHelp,
       '.': () => {
         const [x, y] = nodeScreen();
@@ -120,7 +122,9 @@ function normal(ev) {
     cnt = 0;
     if (p === 'gg') go(first().id);
     else if (p === 'gt') setView(trv ? 'map' : 'tree');
+    else if (p === 'gn') openNote();
     else if (p === 'dd') cut();
+    else if (p === 'dn') delNote();
     else if (p === 'yy') copy();
     else if (p === 'za') fold();
     else if (p === 'zz') centerSel();
