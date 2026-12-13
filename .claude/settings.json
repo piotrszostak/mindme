@@ -23,7 +23,21 @@
       "mcp__computer-use__*",
       "mcp__remote-devices__*",
       "mcp__ccd_directory__change_directory",
-      "mcp__ccd_directory__request_directory"
+      "mcp__ccd_directory__request_directory",
+      "Read(~/.claude.json)",
+      "Read(~/.claude/.claude.json)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.claude/backups/**)",
+      "Read(~/.claude/sessions/**)",
+      "Read(~/.claude/session-env/**)",
+      "Read(~/.claude/shell-snapshots/**)",
+      "Read(~/.claude/file-history/**)",
+      "Read(~/.claude/ssh/**)",
+      "Read(~/.claude/daemon/**)",
+      "Read(~/.claude/bridge-spawn/**)",
+      "Read(~/.claude/child-logs/**)",
+      "Read(~/.claude/seed-admin/**)",
+      "Read(~/.claude/spares/**)"
     ],
     "ask": [
       "SendMessage",
@@ -38,7 +52,6 @@
       "Edit(/.claude/settings.json)",
       "Edit(/.claude/settings.local.json)",
       "Edit(/.claude/hooks/**)"
-
     ]
   },
   "sandbox": {
@@ -63,8 +76,8 @@
     },
     "filesystem": {
       "denyRead": ["~/", "/mnt", "/media", "/run/media", "/run/user", "/tmp/.X11-unix"],
-      "denyWrite": ["/home/ps/sandbox/mindme/.githooks"],
-      "allowRead": ["."]
+      "denyWrite": ["/home/ps/sandbox/mindme/.githooks", "./zbuduj", "./narzedzia", "./.githooks"],
+      "allowRead": [".", "~/.claude/skills", "~/.claude/projects"]
     },
     "network": {
       "allowedDomains": [
@@ -81,8 +94,22 @@
         "cdn.playwright.dev",
         "playwright.download.prss.microsoft.com"
       ]
-    }
-
+    },
+    "excludedCommands": [
+      "git merge *",
+      "git worktree remove *",
+      "git worktree prune",
+      "git config --remove-section *",
+      "adb *"
+    ]
   },
+  "skillOverrides": {
+    "prototyp": "user-invocable-only",
+    "drawing-board": "user-invocable-only",
+    "user-roleplay": "user-invocable-only",
+    "przeglad-zasad": "user-invocable-only",
+    "ocena-projektu": "user-invocable-only"
+  },
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false },
   "env": { "PLAYWRIGHT_BROWSERS_PATH": "/home/ps/sandbox/mindme/.pw-browsers" }
 }
