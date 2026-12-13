@@ -30,3 +30,7 @@ key.properties
 .pw-browsers/
 # Wyniki /post-mortem (zawierają Twoje prompty)
 .post-mortem/
+# Raporty połączeń kontenera
+.narzedzia/
+# Raport /sprawdz-izolacje (czyta go sesja centrali)
+.izolacja-wynik.md

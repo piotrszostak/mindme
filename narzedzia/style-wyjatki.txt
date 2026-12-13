@@ -1,0 +1,200 @@
+# Stare miejsca w stylach sprzed narzędzia narzedzia/style-zmienne.js: bramka commitu ich nie blokuje.
+# Jedna linia na miejsce: plik: właściwość: wartość (kolejność i numery linii nie mają znaczenia).
+# Nowe style biorą kolory, odstępy i zaokrąglenia ze zmiennych w :root. Poprawione miejsce można stąd usunąć.
+www/css/app.css: border-radius: 4px
+www/css/app.css: border-radius: 6px
+www/css/app.css: padding: 6px 10px
+www/css/app.css: gap: 2px
+www/css/app.css: gap: 8px
+www/css/app.css: gap: 6px
+www/css/app.css: padding: 0 10px
+www/css/app.css: margin: 6px 3px
+www/css/app.css: margin: 0 4px
+www/css/app.css: padding: 4px 8px
+www/css/app.css: border-radius: 6px
+www/css/app.css: padding: 5px 10px
+www/css/app.css: border-radius: 6px
+www/css/app.css: padding: calc(var(--topH) + 8px) 12px 12px
+www/css/app.css: padding: calc(var(--topH) + 8px) 12px calc(var(--barH, 48px) + 24px)
+www/css/app.css: margin: 0 -4px 0 2px
+www/css/app.css: border-radius: 2px
+www/css/app.css: margin: 0 0 6px 4px
+www/css/app.css: gap: 6px
+www/css/app.css: padding: 4px 6px
+www/css/app.css: border-radius: 8px
+www/css/app.css: margin-top: 7.5px
+www/css/app.css: padding-top: 2px
+www/css/app.css: padding: 4px 0 0 4px
+www/css/app.css: margin-inline-start: 47px
+www/css/app.css: padding: 0 6px 6px 0
+www/css/app.css: margin-left: 15px
+www/css/app.css: padding-left: 10px
+www/css/app.css: border-radius: 8px
+www/css/app.css: gap: 10px
+www/css/app.css: padding: 6px 10px
+www/css/app.css: padding: 8px 14px
+www/css/app.css: margin: -4px -8px -4px 8px
+www/css/app.css: padding: 4px 10px
+www/css/app.css: box-shadow: 0 -8px 24px #0003
+www/css/app.css: gap: 10px
+www/css/app.css: padding: 6px 8px 6px 16px
+www/css/app.css: padding: 4px 16px 20px
+www/css/app.css: gap: 4px 32px
+www/css/app.css: margin: 12px 0 6px
+www/css/app.css: gap: 5px 14px
+www/css/app.css: border-radius: 5px
+www/css/app.css: padding: 0 6px
+www/css/app.css: padding: var(--islPad) var(--islPad) var(--islPad) 16px
+www/css/app.css: padding: 0 16px 32px
+www/css/app.css: margin: 20px 0 8px
+www/css/app.css: margin-top: 10px
+www/css/app.css: padding: 1px 7px
+www/css/app.css: border-radius: 10px
+www/css/app.css: box-shadow: 0 6px 24px #0004
+www/css/app.css: padding: 4px
+www/css/app.css: padding: 3px 8px 6px
+www/css/app.css: margin-bottom: 4px
+www/css/app.css: gap: 10px
+www/css/app.css: padding: 6px 8px
+www/css/app.css: border-radius: 6px
+www/css/app.css: column-gap: 10px
+www/css/app.css: padding-left: 16px
+www/css/app.css: margin: 4px 0
+www/css/app.css: padding: 0 6px 6px
+www/css/app.css: padding: 18px 8px 6px 16px
+www/css/app.css: margin: 0 -6px
+www/css/app.css: margin-left: -22px
+www/css/app.css: border-radius: 2px
+www/css/app.css: margin: -8px 0
+www/css/app.css: gap: 6px
+www/css/app.css: padding: 8px 4px
+www/css/app.css: gap: 6px
+www/css/app.css: padding: 4px 2px
+www/css/app.css: border-radius: 8px
+www/css/app.css: margin-right: 6px
+www/css/app.css: padding: 12px 10px
+www/css/app.css: inset: -4px -1px
+www/css/app.css: border-radius: 10px
+www/css/app.css: box-shadow: 0 6px 24px #0004
+www/css/app.css: padding: 6px
+www/css/app.css: gap: 4px
+www/css/app.css: padding: 4px 6px 6px
+www/css/app.css: gap: 6px
+www/css/app.css: padding-inline-start: 4px
+www/css/app.css: border-radius: calc(var(--islR) - 4px)
+www/css/app.css: padding: 6px 8px
+www/css/app.css: margin-block: -6px
+www/css/app.css: gap: 2px
+www/css/app.css: padding-bottom: 4px
+www/css/app.css: padding: 4px 0
+www/css/app.css: border-radius: 6px
+www/css/app.css: padding: 4px 4px 2px
+www/css/app.css: gap: 2px
+www/css/app.css: padding: 4px 0
+www/css/app.css: border-radius: 6px
+www/css/app.css: padding: 14px 16px
+www/css/app.css: border-radius: 10px
+www/css/app.css: box-shadow: 0 6px 24px #0004
+www/css/app.css: background: #0003
+www/css/app.css: margin: 0 0 14px
+www/css/app.css: margin: -6px 0 14px
+www/css/app.css: padding: 6px 0
+www/css/app.css: gap: 10px
+www/css/app.css: padding: 3px 0
+www/css/app.css: margin: 0 0 14px
+www/css/app.css: padding: 8px
+www/css/app.css: border-radius: 6px
+www/css/app.css: gap: 8px
+www/css/app.css: padding: 7px 12px
+www/css/app.css: border-radius: 6px
+www/css/app.css: box-shadow: 0 2px 6px #0003
+www/css/app.css: gap: 3px 14px
+www/css/app.css: padding: 8px 12px
+www/css/app.css: border-radius: 10px
+www/css/app.css: box-shadow: 0 6px 24px #0004
+www/css/app.css: padding: 6px 0
+www/css/app.css: filter: drop-shadow(0 6px 10px #0005)
+www/css/app.css: gap: 6px
+www/css/app.css: gap: 5px
+www/css/app.css: padding: 0 8px
+www/css/app.css: background: #3d7fe0
+www/css/app.css: background: #2e9e57
+www/css/app.css: border: 2px solid #c08400
+www/css/app.css: background: #e5484d
+www/css/app.css: border-top-left-radius: 10px
+www/css/app.css: gap: 8px
+www/css/app.css: padding: 6px 8px 6px 16px
+www/css/app.css: padding: 0 16px
+www/css/app.css: margin: 18px -16px 8px
+www/css/app.css: padding: 12px 16px 0
+www/css/app.css: margin-top: 6px
+www/css/app.css: gap: 6px
+www/css/app.css: gap: 2px
+www/css/app.css: padding: 6px 2px
+www/css/app.css: border-radius: 8px
+www/css/app.css: gap: 4px
+www/css/app.css: padding: 6px 0
+www/css/app.css: gap: 6px
+www/css/app.css: margin-top: 4px
+www/css/app.css: border-radius: 6px
+www/css/app.css: padding: 0 8px
+www/css/app.css: border-radius: 8px
+www/css/app.css: margin: 6px 0 10px
+www/css/app.css: gap: 8px
+www/css/app.css: margin-bottom: 4px
+www/css/app.css: gap: 8px
+www/css/app.css: padding: 0 2px
+www/css/app.css: padding: 0 6px
+www/css/app.css: border-radius: 6px
+www/css/app.css: padding-top: 7px
+www/css/app.css: border-radius: 8px
+www/css/app.css: padding: 4px
+www/css/app.css: margin: 18px -16px 0
+www/css/app.css: padding: 14px 16px 18px
+www/css/app.css: gap: 8px
+www/css/app.css: border-radius: 8px
+www/css/app.css: padding-top: 18px
+www/css/app.css: margin-left: -22px
+www/css/app.css: border-radius: 2px
+www/css/app.css: margin-bottom: 6px
+www/css/app.css: margin-top: 6px
+www/css/app.css: gap: 10px
+www/css/app.css: padding-top: 14px
+www/css/app.css: gap: 6px
+www/css/app.css: padding: 0 8px 0 10px
+www/css/app.css: padding: 0 5px
+www/css/app.css: border-radius: 4px
+www/css/app.css: border-radius: 10px 10px 0 0
+www/css/app.css: margin-top: -1px
+www/css/app.css: border-radius: 0 0 10px 10px
+www/css/app.css: padding: 2px 6px 6px
+www/css/app.css: box-shadow: 0 8px 24px #0004
+www/css/app.css: padding: 6px 8px 2px
+www/css/app.css: margin: 8px 8px 4px
+www/css/app.css: gap: 8px
+www/css/app.css: padding: 0 8px
+www/css/app.css: border-radius: 6px
+www/css/app.css: padding: 0 5px
+www/css/app.css: border-radius: 4px
+www/css/app.css: padding: 8px
+www/css/app.css: margin: 0 8px
+www/css/app.css: gap: 6px
+www/css/app.css: padding: 0 calc(var(--btnH) + 8px) 0 10px
+www/css/app.css: padding: 4px
+www/css/app.css: color: #fff
+www/css/app.css: stroke: #fff
+www/css/app.css: border-radius: 6px
+www/css/app.css: gap: 2px
+www/css/app.css: padding: 3px
+www/css/app.css: border-radius: 7px
+www/css/app.css: gap: 6px
+www/css/app.css: padding: 3px 3px 3px 6px
+www/css/app.css: padding: 0 8px
+www/css/app.css: border-radius: 7px
+www/css/app.css: padding-top: calc(var(--topH) + 52px)
+www/css/app.css: padding-bottom: calc(48px + 2 * var(--barGap))
+www/css/app.css: padding: 3px
+www/css/app.css: border-radius: 10px
+www/css/app.css: box-shadow: 0 2px 10px #0002
+www/css/app.css: padding-top: calc(var(--topH) + 64px)
+www/css/app.css: border-radius: 2px
