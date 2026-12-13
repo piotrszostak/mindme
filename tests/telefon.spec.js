@@ -751,4 +751,12 @@ test('notatka: stuknięcie 📝 otwiera panel od dołu na całą szerokość, �
   await expect(p).toBeHidden();
   expect(await texts(page)).toBe('# R\n\n- Zakupy\n  > mleko\n  > chleb\n- b\n');
   await noSideScroll(page);
+  /* drzewko: notatka pod wierszem, stuknięcie – ten sam panel */
+  await viewPick(page, 'vtree');
+  await press(page, page.locator('#tree .trn'));
+  await expect(p).toHaveClass(/sheet/);
+  await expect(page.locator('#noteT')).toHaveValue('mleko\nchleb');
+  await press(page, page.locator('#noteX'));
+  await expect(p).toBeHidden();
+  await expectOnScreen(page, '#tree .trn', true);
 });

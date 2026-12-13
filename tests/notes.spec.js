@@ -127,6 +127,38 @@ test.describe('skróty, komendy i menu', () => {
   });
 });
 
+test.describe('drzewko', () => {
+  const TREE = '# R\n\n- Lista\n  - Zakupy\n    > mleko, chleb\n    > masło\n  - Sprzątanie\n';
+
+  test('cała notatka szara pod wierszem; znika ze zwiniętą gałęzią; stuknięcie otwiera pole pod wierszem', async ({
+    page,
+  }) => {
+    await loadMap(page, TREE);
+    await page.evaluate(() => setView('tree'));
+    const n = page.locator('#tree .trn');
+    await expect(n).toHaveCount(1);
+    await expect(n).toHaveText('mleko, chleb\nmasło');
+    const row = await page.locator('#tree .trw', { hasText: 'Zakupy' }).boundingBox(),
+      nb = await n.boundingBox();
+    expect(nb.y).toBeGreaterThanOrEqual(row.y + row.height - 1);
+    const [c, f] = await n.evaluate(e => [getComputedStyle(e).color, getComputedStyle(e.previousElementSibling).color]);
+    expect(c).not.toBe(f);
+    await n.click();
+    await expect(page.locator('#noteT')).toHaveValue('mleko, chleb\nmasło');
+    const wb = await page.locator('#note').boundingBox();
+    expect(wb.y).toBeGreaterThanOrEqual(row.y + row.height - 1);
+    await page.keyboard.type('\nser');
+    await page.keyboard.press('Escape');
+    await expect(n).toHaveText('mleko, chleb\nmasło\nser');
+    expect(await page.evaluate(() => trv)).toBe(true);
+    await page.evaluate(() => {
+      sel = vis().find(n => n.text === 'Lista').id;
+      fold();
+    });
+    await expect(page.locator('#tree .trn')).toHaveCount(0);
+  });
+});
+
 test.describe('pole notatki', () => {
   test('kliknięcie 📝 otwiera pole z notatką pod węzłem, Esc zapisuje zmianę; jedno Ctrl+Z cofa całą edycję', async ({
     page,

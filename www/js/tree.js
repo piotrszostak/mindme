@@ -68,7 +68,11 @@ function treeRow(n, col, d) {
     `<span class="tt">${treeText(n)}</span>${more}` +
     /* uchwyt do przeciągania – bez niego przy korzeniu mapy (całej mapy się nie przenosi) */
     (d ? `<span class="trh" title="Przeciągnij, żeby przenieść">${icon('grip')}</span>` : '') +
-    '</div>';
+    '</div>' +
+    /* notatka (4.1, decyzja 2026-12-12): cała, szara, pod wierszem; stuknięcie otwiera pole notatki */
+    (hasNote(n)
+      ? `<div class="trn" data-note="${n.id}" title="Edytuj notatkę">${esc(noteLines(n.note).join('\n'))}</div>`
+      : '');
   if (!open) return row;
   /* kolor gałęzi jak na mapie: dzieci korzenia dostają kolejne kolory palety, głębsze – kolor rodzica; przy
      zawężaniu indeks z pełnej listy, więc kolor się nie zmienia */
@@ -222,6 +226,11 @@ let trHold = 0,
 $('tree').addEventListener('click', e => {
   if (trHeld) return void (trHeld = false);
   if (performance.now() - trDropT < 400 || asEl(e.target)?.closest('.trh')) return; /* po przeciąganiu za uchwyt */
+  const nt = /** @type {HTMLElement | null} */ (asEl(e.target)?.closest('#tree .trn'));
+  if (nt) {
+    if (editing) endEdit();
+    return openNote(+(nt.dataset.note || 0));
+  }
   const id = treeRowId(e.target);
   if (!id) return void (editing && endEdit()); /* klik obok wierszy zatwierdza edycję, jak na mapie */
   const to = /** @type {HTMLElement | null} */ (asEl(e.target)?.closest('.trl'));

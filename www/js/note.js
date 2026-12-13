@@ -81,7 +81,10 @@ function noteHit(id, x, y, pad) {
 /** komputer: okienko pod węzłem (nad nim, gdy brak miejsca), w granicach ekranu; telefon – CSS (panel od dołu) */
 function notePlace() {
   if (!noteEd || noteEl.classList.contains('sheet')) return;
-  const r = document.querySelector(`#g .n[data-id="${noteEd.id}"] rect`)?.getBoundingClientRect();
+  /* drzewko: pod wierszem (przykrywa jego notatkę – to ona jest w polu), mapa: pod węzłem */
+  const r = document
+    .querySelector(trv ? `#tree .trw[data-id="${noteEd.id}"]` : `#g .n[data-id="${noteEd.id}"] rect`)
+    ?.getBoundingClientRect();
   if (!r) return;
   const w = noteEl.offsetWidth,
     h = noteEl.offsetHeight,

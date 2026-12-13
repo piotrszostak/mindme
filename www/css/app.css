@@ -459,6 +459,18 @@ body.v-tree #dots {
   font-size: 12px;
   padding: 4px 0 0 4px;
 }
+/* notatka pod wierszem (4.1): od kolumny tekstu (strzałka 20 + kropka 9 + dwa odstępy 6 + brzeg 6 px) */
+#tree .trn {
+  margin-inline-start: 47px;
+  padding: 0 6px 6px 0;
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: normal;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
 /* pionowa linia wcięcia pod rozwiniętym rodzicem, w kolorze gałęzi – na wysokości jego strzałki */
 #tree .tg {
   margin-left: 15px;

@@ -19,7 +19,7 @@ const MAPA = {
   'www/js/side.js': ['style', 'nocny', 'telefon'],
   'www/js/mdbar.js': ['mdbar', 'topbar'],
   'www/js/mdvim.js': ['mdvim'],
-  'www/js/tree.js': ['tree', 'nodebar', 'topbar'],
+  'www/js/tree.js': ['tree', 'nodebar', 'topbar', 'notes'],
   'www/js/actions.js': ['palette', 'keys', 'menu', 'view'],
   'www/js/palette.js': ['palette'],
   'www/js/whichkey.js': ['keys'],
