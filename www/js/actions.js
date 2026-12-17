@@ -193,12 +193,25 @@ const ACT = [
     f: () => delNote(),
     off: () => needSel() || (hasNote(/** @type {Found} */ (S()).n) ? '' : 'węzeł nie ma notatki'),
   },
+  /* zadanie z polem wyboru (4.3, decyzja 2026-12-17) */
+  {
+    id: 'task',
+    ic: 'task',
+    t: 'Zadanie',
+    k: ['Ctrl+Enter'],
+    v: ['t'],
+    c: 'task',
+    tip: 'Pole wyboru przed tekstem: zwykły → do zrobienia → zrobione → zwykły',
+    d: 'zwykły → [ ] → [x] → zwykły; klik w pole odhacza',
+    f: () => toggleTask(),
+    off: taskWhy,
+  },
   /* link z tekstu węzła (4.2, decyzja 2026-12-13; `:link` to już „Połącz z…”) */
   {
     id: 'url',
     ic: 'url',
     t: 'Otwórz link',
-    k: ['Ctrl+Enter'],
+    k: ['Alt+Enter'],
     v: ['gx'],
     c: 'url',
     tip: 'Link z tekstu węzła w nowej karcie; kilka linków – lista do wyboru',

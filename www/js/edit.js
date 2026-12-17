@@ -8,18 +8,22 @@ function placeEd() {
   const n = f.n,
     e = $('ed'),
     b = 2,
-    q = pos.get(n.id) || n;
+    q = pos.get(n.id) || n,
+    /* zadanie (4.3): pole wyboru zostaje widoczne – edycja zaczyna się tuż za nim, tekst w tym samym miejscu co na mapie */
+    ti = taskIn(n),
+    sh = ti ? PX + TB + 2 : 0,
+    pl = PX + ti - sh;
   Object.assign(e.style, {
-    left: q.x * k + tx + 'px',
+    left: (q.x + sh) * k + tx + 'px',
     top: (q.y - n.h / 2) * k + ty + 'px',
-    width: n.w * k + 'px',
+    width: (n.w - sh) * k + 'px',
     height: n.h * k + 'px',
     fontSize: ST.fs * k + 'px',
     fontFamily: ff(),
     fontWeight: fw(),
     lineHeight: LH * k + 'px',
     borderRadius: ST.radius * k + 'px',
-    padding: `${Math.max(0, ((n.h - n.lines.length * LH) / 2) * k - b)}px ${Math.max(0, PX * k - b - 2)}px ${Math.max(0, ((n.h - n.lines.length * LH) / 2) * k - b)}px ${Math.max(0, PX * k - b)}px`,
+    padding: `${Math.max(0, ((n.h - n.lines.length * LH) / 2) * k - b)}px ${Math.max(0, PX * k - b - 2)}px ${Math.max(0, ((n.h - n.lines.length * LH) / 2) * k - b)}px ${Math.max(0, pl * k - b)}px`,
   });
   e.scrollTop = 0;
   e.scrollLeft = 0;
@@ -51,7 +55,7 @@ function wordAt(n, mx, my) {
     li = Math.max(0, Math.min(L.length - 1, Math.floor((my - top - ex) / LH))),
     l = L[li],
     m = li ? tw : twFirst,
-    dx = mx - n.x - PX;
+    dx = mx - n.x - PX - taskIn(n);
   /* znak pod palcem (po grafemach – emoji w całości) */
   let c = -1,
     acc = '';

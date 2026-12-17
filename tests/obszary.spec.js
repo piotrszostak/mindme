@@ -11,7 +11,9 @@ test.describe('bramka: testy obszaru', () => {
   test('plik aplikacji → jego testy; zmieniony test → on sam; bez powtórzeń, po kolei', () => {
     expect(obszary(['www/js/nodebar.js', 'tests/edit.spec.js', 'www/js/edit.js'])).toEqual([
       'tests/edit.spec.js',
+      'tests/links.spec.js',
       'tests/nodebar.spec.js',
+      'tests/tasks.spec.js',
       'tests/telefon.spec.js',
       'tests/wrap.spec.js',
     ]);

@@ -25,6 +25,8 @@ function applyStyle() {
   LH = Math.round(18 * f);
   PX = Math.round(11 * f);
   PY = Math.round(12 * f);
+  TB = Math.round(13 * f);
+  TG = Math.round(6 * f);
   MAXT = ST.maxw;
   GAP = ST.gapY;
   COL = ST.colors;
@@ -141,37 +143,37 @@ const graphemes = w =>
     ? [...new Intl.Segmenter('pl', { granularity: 'grapheme' }).segment(w)].map(x => x.segment)
     : Array.from(w);
 /** linie tekstu węzła: najpierw złamania z tekstu (Ctrl+Enter), potem zawijanie każdej do szerokości MAXT
- * @param {string} s @returns {string[]} */
-function wrap(s) {
-  if (!s.includes('\n')) return wrap1(s, true);
+ * @param {string} s @param {number} [max] szerokość (węższa przy polu zadania) @returns {string[]} */
+function wrap(s, max = MAXT) {
+  if (!s.includes('\n')) return wrap1(s, true, max);
   let first = true;
   return s.split('\n').flatMap(p => {
     if (!p.trim()) return [];
-    const L = wrap1(p, first);
+    const L = wrap1(p, first, max);
     first = false;
     return L;
   });
 }
-/** zawijanie jednej linii do szerokości MAXT; `first` – pierwsza linia węzła (większe emoji na początku)
- * @param {string} s @param {boolean} [first] @returns {string[]} */
-function wrap1(s, first) {
+/** zawijanie jednej linii do szerokości `max`; `first` – pierwsza linia węzła (większe emoji na początku)
+ * @param {string} s @param {boolean} [first] @param {number} [max] @returns {string[]} */
+function wrap1(s, first, max = MAXT) {
   const out = [];
   let line = '';
   /** @param {string} t */
   const m = t => (first && !out.length ? twFirst(t) : tw(t));
   for (let word of s.split(/\s+/).filter(Boolean)) {
     const t = line ? line + ' ' + word : word;
-    if (m(t) <= MAXT) {
+    if (m(t) <= max) {
       line = t;
       continue;
     }
     if (line) out.push(line);
     /* zbyt długie słowo dzielone po grafemach – nigdy w środku emoji */
-    if (m(word) > MAXT) {
+    if (m(word) > max) {
       let g = graphemes(word),
         cur = '';
       for (const ch of g) {
-        if (cur && m(cur + ch) > MAXT) {
+        if (cur && m(cur + ch) > max) {
           out.push(cur);
           cur = '';
         }
@@ -184,6 +186,11 @@ function wrap1(s, first) {
   if (line || !out.length) out.push(line);
   return out;
 }
+/** pole zadania (4.3): bok kwadratu `TB` i odstęp do tekstu `TG` w px (z rozmiarem tekstu, przelicza `applyStyle`) */
+let TB = 13,
+  TG = 6;
+/** wcięcie tekstu przez pole zadania (0 – zwykły węzeł) @param {MapNode} n */
+const taskIn = n => (n.task === undefined ? 0 : TB + TG);
 /** @type {Map<string, {L: string[], w: number, h: number}>} pamięć pomiaru tekstu */
 const wc = new Map();
 /** rozmiar węzła i jego linie (z pamięci `wc`) @param {MapNode} n */
@@ -197,13 +204,20 @@ function fit(n) {
   const lk = n.text.includes('](') || n.text.includes('://') ? linkScan(n.text) : null,
     t = lk ? lk.s + (lk.L.length ? ' ' + LK_IC : '') : n.text;
   const s = t + (hasNote(n) ? ' ' + NOTE_IC : '') + (n.collapsed && n.children.length ? ' …' : '');
-  let r = wc.get(s);
+  /* zadanie (4.3): pole przed tekstem – cały tekst wcięty o `ti`, w pamięci pomiaru osobny klucz */
+  const ti = taskIn(n),
+    key = ti ? '\u0001' + s : s;
+  let r = wc.get(key);
   if (!r) {
-    const L = lk?.L.length ? linkBalance(wrap(s)) : wrap(s);
+    const L = lk?.L.length ? linkBalance(wrap(s, MAXT - ti)) : wrap(s, MAXT - ti);
     const wl = L.map((l, i) => (i ? tw(l) : twFirst(l)));
-    r = { L, w: Math.max(44, Math.ceil(Math.max(...wl)) + 2 * PX), h: Math.max(H, L.length * LH + emoExtra(L) + PY) };
+    r = {
+      L,
+      w: Math.max(44, Math.ceil(Math.max(...wl)) + 2 * PX + ti),
+      h: Math.max(H, L.length * LH + emoExtra(L) + PY),
+    };
     if (wc.size > 5000) wc.clear();
-    wc.set(s, r);
+    wc.set(key, r);
   }
   n.lines = r.L;
   n.w = r.w;

@@ -124,6 +124,11 @@ sv.addEventListener('pointerup', e => {
   } /* tło: dotyk – stuknięcie odznacza (chyba że zamknęło menu), mysz – dwuklik odznacza;
        telefon z otwartym „Wyglądem mapy” – zamyka panel, zaznaczenie zostaje (karta 2026-12-05) */
   if (editing && editing.id !== d.id) endEdit();
+  /* pole zadania (4.3): odhacza od razu, bez zmiany zaznaczenia; drugie szybkie kliknięcie – znowu odhacza, nie edycja */
+  if (!editing && taskHit(d.id, d.x, d.y, d.touch ? 10 : 3)) {
+    lastTap = { t: 0, id: 0 };
+    return tickTask(d.id);
+  }
   /* 📝 – otwiera notatkę (4.1); pole trafienia większe od ikony, palcem bardziej */
   if (!editing && noteHit(d.id, d.x, d.y, d.touch ? 12 : 4)) {
     lastTap = { t: 0, id: 0 };

@@ -565,6 +565,29 @@ function fold(v) {
   f.n.collapsed = v === undefined ? !f.n.collapsed : v;
   changed();
 }
+/* zadania (4.3, decyzja 2026-12-17) */
+/** „Zadanie”: zwykły → [ ] → [x] → zwykły; tytuł mapy nie bywa zadaniem */
+const taskWhy = () => {
+  const f = S();
+  return !f ? 'najpierw zaznacz węzeł' : f.p === root ? 'tytuł mapy nie może być zadaniem' : '';
+};
+function toggleTask() {
+  const why = taskWhy();
+  if (why) return info(why);
+  const n = /** @type {Found} */ (S()).n;
+  snap();
+  if (n.task === 1) delete n.task;
+  else n.task = n.task === 0 ? 1 : 0;
+  changed(true);
+}
+/** klik w pole: [ ] ↔ [x] bez zmiany zaznaczenia @param {number} id */
+function tickTask(id) {
+  const f = find(id);
+  if (!f || f.n.task === undefined) return;
+  snap();
+  f.n.task = f.n.task ? 0 : 1;
+  changed(true);
+}
 /** @param {boolean} v true – zwiń wszystko poniżej korzeni */
 function foldAll(v) {
   snap();

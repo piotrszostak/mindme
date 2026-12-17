@@ -243,6 +243,11 @@ const linkAt = (id, x, y) => {
     if (inRect(e.getBoundingClientRect(), x, y, 2)) return Number(/** @type {SVGElement} */ (e).dataset.l);
   return -1;
 };
+/** czy punkt ekranu trafia w pole zadania węzła `id` (z zapasem `pad` px) @param {number} id @param {number} x @param {number} y @param {number} pad */
+const taskHit = (id, x, y, pad) => {
+  const e = document.querySelector(`#g .n[data-id="${id}"] .tb`);
+  return !!e && inRect(e.getBoundingClientRect(), x, y, pad);
+};
 /** @param {MapNode} n @param {string} col kolor gałęzi @param {string} [extra] dodatkowe klasy */
 function nodeHTML(n, col, extra = '') {
   const cl = col || 'var(--acc)';
@@ -252,11 +257,10 @@ function nodeHTML(n, col, extra = '') {
     'n' + (n.id === sel ? ' sel' : '') + (n.id === pick ? ' pick' : '') + (n.id === edId ? ' ed' : '') + extra;
   /* większe emoji na początku: pierwsza linia wyższa o `ex`, kolejne niżej o `ex` */
   const ex = emoExtra(n.lines),
-    top = n.y - (n.lines.length * LH + ex) / 2;
+    top = n.y - (n.lines.length * LH + ex) / 2,
+    tx = n.x + PX + taskIn(n);
   let ts = n.lines
-    .map(
-      (l, i) => `<tspan x="${n.x + PX}" y="${top + (i ? ex : ex / 2) + (i + 0.5) * LH}">${lineHTML(l, i === 0)}</tspan>`
-    )
+    .map((l, i) => `<tspan x="${tx}" y="${top + (i ? ex : ex / 2) + (i + 0.5) * LH}">${lineHTML(l, i === 0)}</tspan>`)
     .join('');
   if (hasNote(n)) ts = noteMark(ts);
   /* link (4.2): podkreślony, w kolorze gałęzi (przy pełnym wypełnieniu biały jak tekst) – inline, działa w eksporcie */
@@ -270,7 +274,21 @@ function nodeHTML(n, col, extra = '') {
     fs = on ? ` style="fill:${cl};fill-opacity:${ST.fill === 'tint' ? 0.16 : 1}"` : '',
     tf = on && ST.fill === 'solid' ? ' style="fill:#fff"' : '';
   const pd = n.id === sel && !extra ? plusDisc(cl) : '';
-  return `${pd && plusMask(n)}<g class="${cls}" data-id="${n.id}"><title>${esc(n.text)}</title>${pd}<rect x="${n.x}" y="${n.y - n.h / 2}" width="${n.w}" height="${n.h}" rx="${ST.radius}" stroke="${cl}"${fs}/>${n.id === sel ? selRing(n) : ''}<text${tf}>${ts}</text></g>`;
+  return `${pd && plusMask(n)}<g class="${cls}" data-id="${n.id}"><title>${esc(n.text)}</title>${pd}<rect x="${n.x}" y="${n.y - n.h / 2}" width="${n.w}" height="${n.h}" rx="${ST.radius}" stroke="${cl}"${fs}/>${n.id === sel ? selRing(n) : ''}${taskBox(n, top + ex / 2 + LH / 2, cl)}<text${tf}>${ts}</text></g>`;
+}
+/** pole zadania (4.3) na wysokości pierwszej linii; kolor gałęzi, przy pełnym wypełnieniu biały – styl inline (eksport)
+ * @param {MapNode} n @param {number} cy środek pierwszej linii @param {string} cl kolor gałęzi */
+function taskBox(n, cy, cl) {
+  if (n.task === undefined) return '';
+  const x = n.x + PX,
+    y = cy - TB / 2,
+    solid = ST.fill === 'solid',
+    c = solid ? '#fff' : cl,
+    r = `<rect x="${x}" y="${y}" width="${TB}" height="${TB}" rx="${Math.round(TB / 5)}" style="fill:${n.task ? c : 'none'};stroke:${c};stroke-width:1.5;stroke-dasharray:none"/>`,
+    k = n.task
+      ? `<path d="M${x + TB * 0.24} ${y + TB * 0.52}l${TB * 0.2} ${TB * 0.2} ${TB * 0.34}-${TB * 0.42}" style="fill:none;stroke:${solid ? cl : 'var(--card)'};stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"/>`
+      : '';
+  return `<g class="tb${n.task ? ' on' : ''}">${r}${k}</g>`;
 }
 /** kółko „+” pod zaznaczonym węzłem (2026-12-02): przed prostokątem, więc węzeł zasłania jego wewnętrzną połowę;
     ukryte, dopóki `nbSync` nie pokaże, położenie i rozmiar – `placeNb` (nodebar.js); w eksporcie wycinane
@@ -289,6 +307,7 @@ const selRing = n =>
   `<rect class="si" x="${n.x + 4}" y="${n.y - n.h / 2 + 4}" width="${n.w - 8}" height="${n.h - 8}" rx="${Math.max(0, ST.radius - 3)}"/>`;
 /** układ + przebudowa SVG; `keepView` – nie przesuwaj widoku do zaznaczenia @param {boolean} [keepView] */
 function render(keepView) {
+  for (const r of root.children) delete r.task; /* tytuł mapy nie bywa zadaniem (4.3) – np. po wysunięciu zadania */
   lay();
   let nd = '';
   /** @type {[MapNode, string] | null} rodzic miejsca upuszczenia i jego kolor */

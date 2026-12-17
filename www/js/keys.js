@@ -52,7 +52,7 @@ function normal(ev) {
         ? () => relMenuSel()
         : linkPick /* przeglądarka: pasek adresu – w trybie mapy oddaje skrót stronie (preventDefault) */,
       g: () => jump(sh ? -1 : 1),
-      Enter: sh ? () => openNote() : () => openLinks() /* notatka (4.1) / otwórz link (4.2) */,
+      Enter: sh ? () => openNote() : toggleTask /* notatka (4.1) / zadanie (4.3) */,
       Backspace: sh ? () => delNote() : null,
       '/': toggleHelp,
       '.': () => {
@@ -82,6 +82,9 @@ function normal(ev) {
     if (c.startsWith('Arrow')) {
       ev.preventDefault();
       shift(c); /* zgodnie z układem, jak strzałki */
+    } else if (c === 'Enter' && !sh) {
+      ev.preventDefault();
+      openLinks(); /* otwórz link (4.2; od 4.3 Ctrl+Enter to „Zadanie”) */
     }
     return;
   }
@@ -229,6 +232,9 @@ function normal(ev) {
     }
     case 'm':
       moveList();
+      break;
+    case 't':
+      toggleTask();
       break;
     case 'r':
       linkPick();

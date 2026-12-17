@@ -341,6 +341,7 @@ function ctxItems(touch) {
     }),
     '-',
     ...(n && linkList(n.text).length ? [mi('url', { f: () => openLinks(sel, undefined, touch) })] : []),
+    ...(n && !isRoot ? [mi('task')] : []) /* zadanie (4.3); na telefonie przez „Więcej” */,
     mi('note'),
     ...(n && hasNote(n) ? [mi('delnote')] : []),
     mi('link'),

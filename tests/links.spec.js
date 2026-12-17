@@ -162,23 +162,23 @@ test.describe('na mapie i otwieranie', () => {
     expect(await opened(page)).toEqual([['https://example.org/b', '_blank', 'noopener']]);
   });
 
-  test('Ctrl+Enter, gx i :url otwierają jedyny link; bez linku – komunikat', async ({ page }) => {
+  test('Alt+Enter, gx i :url otwierają jedyny link; bez linku – komunikat', async ({ page }) => {
     await pick(page, one);
-    await page.keyboard.press('Control+Enter');
+    await page.keyboard.press('Alt+Enter');
     await page.keyboard.press('g');
     await page.keyboard.press('x');
     await page.evaluate(() => exec('url'));
     expect((await opened(page)).map(o => o[0])).toEqual(Array(3).fill('https://example.net'));
     expect(await page.evaluate(() => editing)).toBeFalsy();
     await pick(page, 'Bez linku');
-    await page.keyboard.press('Control+Enter');
+    await page.keyboard.press('Alt+Enter');
     await expect(page.locator('#info')).toContainText('węzeł nie ma linku');
     expect((await opened(page)).length).toBe(3);
   });
 
   test('kilka linków – lista nazw do wyboru', async ({ page }) => {
     await pick(page, two);
-    await page.keyboard.press('Control+Enter');
+    await page.keyboard.press('Alt+Enter');
     await expect(page.locator('#menu [data-act="url-0"]')).toContainText('Strona');
     await expect(page.locator('#menu [data-act="url-1"]')).toContainText('Druga');
     expect(await opened(page)).toEqual([]);
