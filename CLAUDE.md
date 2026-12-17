@@ -6,7 +6,7 @@ Bieżąca praca – notatka z `/przekazanie` (lokalna, poza gitem) wczytuje się
 
 ## Polecenia
 
-- `npm run serve` – podgląd (http://localhost:3000, port ze zmiennej `PORT`); w aplikacji desktopowej panel podglądu, serwer `mindme` z `.claude/launch.json` – każda rozmowa dostaje własny wolny port (`autoPort`), więc adres bierz z `preview_start`, nie zakładaj :3000
+- `npm run serve` – podgląd (http://localhost:3000, port ze zmiennej `PORT`); w aplikacji desktopowej panel podglądu, serwer `mindme` z `.claude/launch.json` – każda rozmowa dostaje własny wolny port (`autoPort`), więc adres bierz z `preview_start`, nie zakładaj :3000; gdy mimo to odmawia („Port configured is already in use”), najpierw `preview_list` i użyj serwera, który już działa, dopiero potem nowa nazwa wpisu i port
 - `npx playwright test tests/menu.spec.js` – jeden obszar w trakcie pracy; `-g "nazwa"` – jeden test
 - `npm run check` – TypeScript (JSDoc, tryb strict) – szybki, uruchamiaj po każdej zmianie
 - `npm run format` – Oxfmt (zamiast Prettiera od 2026-12-05, wersja przypięta – aktualizacja tylko świadomie, z przejrzeniem różnic; uruchamiasz na końcu kroku, przed commitem); `npm run format:check` – samo sprawdzenie; bramka `.githooks/pre-commit` – typy + format + testy tylko obszaru zmienionych plików (wybór: `scripts/obszary.js`, mapa plik → testy; nowy plik w `www/js/` dopisz tam); `npm run verify` – typy + format + wszystkie testy + pomiar wydajności, tylko przy kamieniu milowym (tag `v*`; `.githooks/pre-push` uruchamia je sam przed wysłaniem tagu). To zastępuje globalne „całość przed commitem” (decyzja 2026-12-05)
@@ -132,5 +132,5 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 # Granice pracy
 
 - Pracujesz w sandboxie: tylko folder projektu, bez katalogu domowego, sieć tylko do domen z `.claude/settings.json`. Odmowa sandboxa albo blokady to informacja, nie przeszkoda do obejścia: powiedz, czego brakuje, i zaproponuj najwęższy wyjątek.
-- `.claude/settings.json` zmienia tylko użytkownik (zapis zablokowany): zapisujesz propozycję `.claude/do-centrali/<krótka-nazwa>.md` (nagłówek `rodzaj: ustawienie`, `cel: projekt`, `dlaczego:`, pod nim sam fragment JSON), użytkownik klika w edytorze centrali („Do zrobienia”) „Wgraj do projektu”; przypominasz o restarcie. Fragment do wklejenia tylko, gdy edytora nie ma pod ręką.
+- `.claude/settings*.json` i `.claude/hooks/` zmienia tylko użytkownik (zapis zablokowany; nie zmieniasz ich także wtedy, gdy narzędzie zapyta o zgodę): zapisujesz propozycję `.claude/do-centrali/<krótka-nazwa>.md` (nagłówek `rodzaj: ustawienie`, `cel: projekt`, `dlaczego:`, pod nim sam fragment JSON), użytkownik klika w edytorze centrali („Do zrobienia”) „Wgraj do projektu”; przypominasz o restarcie. Fragment do wklejenia tylko, gdy edytora nie ma pod ręką.
 - Przeglądarki Playwrighta leżą w `.pw-browsers/` (zmienna `PLAYWRIGHT_BROWSERS_PATH` z ustawień); po zmianie wersji Playwrighta `npx playwright install chromium-headless-shell firefox`.
