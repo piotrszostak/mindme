@@ -113,8 +113,8 @@ function startEdit(id, isNew, back, blank, word) {
   render();
   if (sheet() && k < 1) centerSel(true); /* telefon: nie pisz w drobnym węźle po „Dopasuj” (przegląd UX 2026-12-04) */
   const e = $('ed');
-  /* zwykły węzeł z tekstem jak pole zadania – w edycji z `\`, inaczej zatwierdzenie zrobiłoby z niego zadanie (4.3) */
-  e.value = (f.p !== root && f.n.task === undefined && TASK_RE.test(f.n.text) ? '\\' : '') + f.n.text;
+  /* tekst jak pole zadania – w edycji z `\`, inaczej zatwierdzenie zrobiłoby z niego (nowe) pole (4.3) */
+  e.value = (f.p !== root && TASK_RE.test(f.n.text) ? '\\' : '') + f.n.text;
   const shown = e.value;
   edNl = (e.value.match(/\n/g) || []).length;
   e.style.display = 'block';

@@ -185,6 +185,15 @@ test.describe('„[ ] ” w edycji', () => {
     expect(await page.evaluate(() => undoS.length)).toBe(hist);
   });
 
+  test('zadanie z tekstem „[ ] …”: edycja bez zmian nic nie zmienia', async ({ page }) => {
+    await loadMap(page, '# R\n\n- [x] [ ] x\n');
+    await pick(page, '[ ] x');
+    await page.keyboard.press('i');
+    expect(await page.locator('#ed').inputValue()).toBe('\\[ ] x');
+    await page.keyboard.press('Enter');
+    expect(await texts(page)).toBe('# R\n\n- [x] [ ] x\n');
+  });
+
   test('tytuł mapy: „[ ] ” zostaje tekstem', async ({ page }) => {
     await loadMap(page, MD);
     await typeIn(page, 'Dom', '[ ] Dom');

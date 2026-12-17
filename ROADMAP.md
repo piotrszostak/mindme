@@ -139,7 +139,7 @@ Linki – ustalone w wywiadzie (decyzja 2026-12-13), zrobione: mapa, drzewko, sz
 - (później) `![opis](url)` – miniatura nad tekstem, szerokość najwyżej `ST.maxw`, wliczona do `fit()`; do wczytania obrazka miejsce zarezerwowane.
 - Eksport PNG z obrazkiem z innej domeny może się nie udać – wtedy `info()` z wyjaśnieniem, nigdy cicha awaria.
 
-### 4.3 Zadania
+### 4.3 Zadania ✅ (2026-12-17)
 
 Ustalone w wywiadzie (decyzja 2026-12-17). Format `- [ ] tekst` / `- [x] tekst`, model `n.task?: 0 | 1`. Pole wyboru przed tekstem (i przed emotką); klik w pole odhacza; „Zadanie” (Ctrl+Enter, vim `t`) przełącza zwykły → `[ ]` → `[x]` → zwykły; „Otwórz link” przechodzi na Alt+Enter. Wykonane – przygaszone i przekreślone. Rodzic z zadaniami w dzieciach pokazuje „3/5”. Przełączenie da się cofnąć. Terminy – rozszerzenie 8.3.
 
