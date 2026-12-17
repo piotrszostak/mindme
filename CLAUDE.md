@@ -127,6 +127,8 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Przycisk-ikona o stałym rozmiarze: wspólny styl przycisków ma `padding: 6px 10px` i spycha ikonę w bok („✕ krzywo”) → `padding: 0`.
 - Pole zamykane „kliknięciem obok” (`pointerdown` w fazie przechwytywania) i otwierane tym samym przyciskiem w `pointerup` otwiera się od nowa → zapamiętaj, które naciśnięcie zamknęło (`noteShut` w note.js).
 - Sandbox nie widzi `~/Downloads` (nagrania, zrzuty użytkownika) → użytkownik kopiuje plik do `.roleplay/` (poza gitem); klatki z wideo: `ffmpeg -vf "fps=1,scale=480:-1,tile=4x2"`.
+- Bramka sprawdza CSS (`narzedzia/style-zmienne.js`): odstęp, zaokrąglenie albo kolor na sztywno poza `:root` zatrzymuje commit → nowa wartość jako zmienna w bloku `:root` obok reguły (np. `--taskR`); sprawdzenie przed commitem `node narzedzia/style-zmienne.js`.
+- Nowy test w `scripts/obszary.js` (plik → testy) zmienia listę oczekiwaną w `tests/obszary.spec.js` (np. dla `edit.js`) – popraw ją w tym samym commicie.
 - Plik testów spoza `testMatch` projektu `firefox` (np. `files.spec.js`) w prawdziwym Firefoksie: chwilowa konfiguracja w scratchpadzie (`-c`), z `webServer.cwd` = katalog projektu, inaczej serwer nie wstaje („Timed out waiting … config.webServer”).
 
 # Granice pracy
