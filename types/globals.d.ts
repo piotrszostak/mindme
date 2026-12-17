@@ -17,6 +17,8 @@ interface MapNode {
   rel?: string[];
   /** notatka do węzła (4.1): surowy tekst, w pliku linie `>` pod węzłem; brak = bez notatki */
   note?: string;
+  /** zadanie (4.3): 0 – do zrobienia `[ ]`, 1 – zrobione `[x]`; brak = zwykły węzeł (korzeń nigdy) */
+  task?: 0 | 1;
   /** liczba linii, których mapa nie pokazuje – tylko w kontenerze zwróconym przez `parse` */
   skip?: number;
   /** numery tych linii (od 1, razem z frontmatterem) – tylko w kontenerze zwróconym przez `parse` */

@@ -128,6 +128,19 @@ const lineOut = (n, first) =>
   (n.key ? ` <!--id:${n.key}-->` : '') +
   (n.rel && n.rel.length ? ` <!--rel:${n.rel.join(',')}-->` : '') +
   (n.collapsed && n.children.length ? ' <!--c-->' : '');
+/* zadanie (4.3): `[ ] ` / `[x] ` na początku punktu listy; tekst zwykłego węzła, który tak się zaczyna, ma w pliku `\[`
+   (zasada 0.18) */
+const TASK_RE = /^\[([ xX])\](?: |$)/,
+  TASK_ESC = /^\\(\[[ xX]\](?: |$))/;
+/** punkt listy z pliku → węzeł (pole zadania, tekst, znaczniki) @param {string} x */
+function mkItem(x) {
+  const m = TASK_RE.exec(x),
+    n = mkMarked(m ? x.slice(m[0].length) : x.replace(TASK_ESC, '$1'));
+  if (m) n.task = m[1] === ' ' ? 0 : 1;
+  return n;
+}
+/** początek punktu listy w pliku: pole zadania albo `\` przed tekstem, który wyglądałby jak pole @param {MapNode} n @param {string} first */
+const taskOut = (n, first) => (n.task === undefined ? (TASK_RE.test(first) ? '\\' : '') : n.task ? '[x] ' : '[ ] ');
 /* linia dalszego ciągu tekstu węzła, która w pliku znaczyłaby co innego (lista, nagłówek, cytat, numer, tabela,
    blok kodu, znacznik), dostaje `\` na początku; bez `\` taka linia nie jest dalszym ciągiem */
 const ESC_RE = /^([-*+>#|\\]|\d+[.)]|<!--|```|~~~)/;
@@ -206,6 +219,7 @@ const branchMd = (n, d = 0) => {
   return (
     pad +
     '- ' +
+    taskOut(n, first) +
     lineOut(n, first) +
     '\n' +
     rest
@@ -316,7 +330,7 @@ function parse(md) {
         st = [r];
       }
       let d = Math.min(Math.floor(m[1].length / 2), st.length - 1),
-        n = mkMarked(m[2] || '');
+        n = mkItem(m[2] || '');
       st[d].children.push(n);
       st.length = d + 1;
       st.push(n);
@@ -336,7 +350,7 @@ function parse(md) {
 }
 /* próbka dla `:test` z rozszerzeniami formatu (frontmatter, wiele linii w węźle); nowe rozszerzenie = dopisz je tutaj */
 const SELF_MD =
-  '---\ntags:\n  - test\n---\n# Test\n> notatka\n\n- a\n  druga linia\n  \\- nie lista\n  > notatka\n  >\n  > druga\n- b <!--id:k1--> <!--rel:k2-->\n- c <!--id:k2-->\n- d <\\!--c-->\n';
+  '---\ntags:\n  - test\n---\n# Test\n> notatka\n\n- a\n  druga linia\n  \\- nie lista\n  > notatka\n  >\n  > druga\n- b <!--id:k1--> <!--rel:k2-->\n- c <!--id:k2-->\n- d <\\!--c-->\n- [ ] e\n  - [x] f\n- \\[ ] g\n';
 /** `:test`: zapis i odczyt bieżącej mapy oraz próbki dają ten sam tekst */
 function selfTest() {
   const d = dir,
@@ -429,6 +443,7 @@ const clone = n =>
     ...(n.key ? { key: n.key } : {}),
     ...(n.rel ? { rel: [...n.rel] } : {}),
     ...(n.note !== undefined ? { note: n.note } : {}),
+    ...(n.task !== undefined ? { task: n.task } : {}),
   });
 /**
  * Przed wstawieniem gałęzi (wklej, duplikuj): identyfikator, który już jest w mapie, to kopia – kopia dostaje nowy węzeł

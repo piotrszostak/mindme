@@ -385,9 +385,12 @@ function textNodes(t) {
     }
     const ind = m ? m[1].length : l.length - l.trimStart().length,
       d = Math.min(Math.floor((ind - base) / 2), st.length),
-      x = (m ? m[2] : l.trim()).trimEnd(),
+      x0 = (m ? m[2] : l.trim()).trimEnd(),
+      tk = m ? TASK_RE.exec(x0) : null /* zadanie tylko w punkcie listy, jak w pliku */,
+      x = tk ? x0.slice(tk[0].length) : m ? x0.replace(TASK_ESC, '$1') : x0,
       n = mk(marks(x).t);
     n.collapsed = marks(x).c;
+    if (tk) n.task = tk[1] === ' ' ? 0 : 1;
     (d ? st[d - 1].children : h.into()).push(n);
     st.length = d;
     st.push(n);

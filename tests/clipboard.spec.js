@@ -185,6 +185,17 @@ test('tekst z zewnątrz: cytat `>` pod punktem to notatka (gałąź z innej kart
   expect(await md(page)).toBe('# R\n\n- a <!--c-->\n  - a1\n- b\n- c\n  - x\n    > n1\n    >\n    > n2\n    - x1\n');
 });
 
+test('tekst z zewnątrz: `- [ ]` / `- [x]` to zadania, `\\[ ]` i zwykła linia „[ ] …” – tekst (4.3)', async ({
+  page,
+}) => {
+  await loadMap(page, MD);
+  await select(page, 'c');
+  await page.evaluate(() => pasteText('- [ ] x\n  - [X] x1\n- \\[ ] y\n\n[ ] z\n', true));
+  expect(await md(page)).toBe(
+    '# R\n\n- a <!--c-->\n  - a1\n- b\n- c\n  - [ ] x\n    - [x] x1\n  - \\[ ] y\n  - \\[ ] z\n'
+  );
+});
+
 test('wklejony tekst kilku linii jako nowa mapa: tytuł mapy w jednej linii', async ({ page }) => {
   await loadMap(page, MD);
   await copyOutside(page, 'pierwsza\ndruga');

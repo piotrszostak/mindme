@@ -548,3 +548,79 @@ test.describe('znaczniki na końcu linii: identyfikator i relacje (R.5)', () => 
     expect(out.dup).toBe('# R\n\n- b <!--id:k2-->\n- b\n- c\n  - a <!--id:k1--> <!--rel:k2-->\n  - a\n');
   });
 });
+
+// Strażnik formatu zadań (4.3, decyzja 2026-12-17): `- [ ] tekst` / `- [x] tekst` – pole przed tekstem i emotką. Nie zmieniać.
+const FORMAT_TASK =
+  '# Dom [ ] nie zadanie\n\n' +
+  '- [ ] 🛒 Zakupy <!--id:z1--> <!--c-->\n  - [x] mleko\n  - chleb\n' +
+  '- [x] Zrobione\n  druga linia\n  > notatka\n' +
+  '- \\[ ] dosłownie\n' +
+  '- [ ] \n' +
+  '- [ ]bez spacji\n';
+
+test.describe('zadania (4.3)', () => {
+  const nodes = (page, md) =>
+    page.evaluate(m => {
+      const a = [];
+      const w = n => {
+        if (!n.top) a.push({ text: n.text, task: n.task ?? null });
+        n.children.forEach(w);
+      };
+      const r = parse(m);
+      w(r);
+      return { a, out: serialize(r), skip: r.skip };
+    }, md);
+
+  test('strażnik formatu zadań: odczyt bez strat, zapis co do znaku', async ({ page }) => {
+    const got = await nodes(page, FORMAT_TASK);
+    expect(got.skip).toBe(0);
+    expect(got.a).toEqual([
+      { text: 'Dom [ ] nie zadanie', task: null },
+      { text: '🛒 Zakupy', task: 0 },
+      { text: 'mleko', task: 1 },
+      { text: 'chleb', task: null },
+      { text: 'Zrobione\ndruga linia', task: 1 },
+      { text: '[ ] dosłownie', task: null },
+      { text: '', task: 0 },
+      { text: '[ ]bez spacji', task: null },
+    ]);
+    expect(got.out).toBe(FORMAT_TASK);
+  });
+
+  test('[X] wczytuje się jako zrobione, zapis jako [x]', async ({ page }) => {
+    const got = await nodes(page, '# R\n\n- [X] duże\n');
+    expect(got.a[1]).toEqual({ text: 'duże', task: 1 });
+    expect(got.out).toBe('# R\n\n- [x] duże\n');
+  });
+
+  test('tekst zaczynający się od „[ ] ” w zwykłym węźle zapisuje się z \\ i wraca bez zmian', async ({ page }) => {
+    const back = await page.evaluate(() => {
+      const r = parse('# R\n\n- a\n- b\n');
+      r.children[0].children[0].text = '[ ] a';
+      r.children[0].children[1].text = '[x] b';
+      const s = serialize(r);
+      return { s, t: parse(s).children[0].children.map(n => [n.text, n.task ?? null]) };
+    });
+    expect(back.s).toBe('# R\n\n- \\[ ] a\n- \\[x] b\n');
+    expect(back.t).toEqual([
+      ['[ ] a', null],
+      ['[x] b', null],
+    ]);
+  });
+
+  test('zadanie przeżywa kopię, cofanie i ponowienie; :test zna zadania', async ({ page }) => {
+    const out = await page.evaluate(() => {
+      root = parse('# R\n\n- [x] a\n  - [ ] b\n');
+      const c = clone(root.children[0].children[0]);
+      snap();
+      root.children[0].children[0].task = 0;
+      undo();
+      const afterUndo = root.children[0].children[0].task;
+      redo();
+      return { c: [c.task, c.children[0].task], afterUndo, afterRedo: root.children[0].children[0].task };
+    });
+    expect(out).toEqual({ c: [1, 0], afterUndo: 1, afterRedo: 0 });
+    expect(await page.evaluate(() => SELF_MD.includes('- [ ] ') && SELF_MD.includes('- [x] '))).toBe(true);
+    expect(await page.evaluate(() => selfTest())).toBe(true);
+  });
+});
