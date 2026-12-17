@@ -458,6 +458,43 @@ body.v-tree #dots {
   overflow-wrap: anywhere;
   padding-top: 2px;
 }
+/* zadanie (4.3): pole w kolorze gałęzi jak na mapie, na wysokości pierwszej linii; zrobione – wypełnione z ptaszkiem */
+:root {
+  --taskR: 3px; /* zaokrąglenie pola zadania (na mapie bok / 5) */
+  --taskTop: 4.5px; /* pole na środku pierwszej linii wiersza drzewka */
+  --tapPad: 8px; /* zapas pola trafienia palcem wokół małego elementu */
+}
+#tree .tc {
+  flex: none;
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
+  margin-top: var(--taskTop);
+  border: 1.5px solid var(--c);
+  border-radius: var(--taskR);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+#tree .tc::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--tapPad)); /* większe pole trafienia palcem, bez zmiany wyglądu */
+}
+#tree .tc.on {
+  background: var(--c);
+}
+#tree .tc svg {
+  width: 13px;
+  height: 13px;
+  stroke: var(--card);
+  stroke-width: 3;
+}
+#tree .done .tt {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
 #tree .tn {
   flex: none;
   color: var(--mut);

@@ -61,11 +61,20 @@ function treeRow(n, col, d) {
   const tw = kids
     ? `<span class="tw" aria-hidden="true">${icon(open ? 'fold' : 'unfold')}</span>`
     : '<span class="tw"></span>';
-  const more = (kids && !open && !trShow ? `<span class="tn">+${treeCount(n)}</span>` : '') + treeRels(n);
+  const cs = TCNT.get(n.id),
+    more =
+      (cs ? `<span class="tn tcn" title="zrobione / wszystkie zadania w gałęzi">${cs}</span>` : '') +
+      (kids && !open && !trShow ? `<span class="tn">+${treeCount(n)}</span>` : '') +
+      treeRels(n);
+  /* zadanie (4.3): pole przed tekstem, stuknięcie odhacza; zrobione przekreślone (CSS `.done`) */
+  const tc =
+    n.task === undefined
+      ? ''
+      : `<span class="tc${n.task ? ' on' : ''}" role="checkbox" aria-checked="${!!n.task}" title="Odhacz">${n.task ? icon('check') : ''}</span>`;
   const row =
-    `<div class="trw${n.id === sel ? ' sel' : ''}${d ? '' : ' top'}${trShow?.hit.has(n.id) ? ' hit' : ''}"` +
+    `<div class="trw${n.id === sel ? ' sel' : ''}${d ? '' : ' top'}${trShow?.hit.has(n.id) ? ' hit' : ''}${n.task ? ' done' : ''}"` +
     ` role="treeitem" data-id="${n.id}" aria-level="${d + 1}" aria-selected="${n.id === sel}"` +
-    `${kids ? ` aria-expanded="${!!open}"` : ''} style="--c:${cl}">${tw}<span class="td"></span>` +
+    `${kids ? ` aria-expanded="${!!open}"` : ''} style="--c:${cl}">${tw}<span class="td"></span>${tc}` +
     `<span class="tt">${treeText(n)}</span>${more}` +
     /* uchwyt do przeciągania – bez niego przy korzeniu mapy (całej mapy się nie przenosi) */
     (d ? `<span class="trh" title="Przeciągnij, żeby przenieść">${icon('grip')}</span>` : '') +
@@ -243,6 +252,12 @@ $('tree').addEventListener('click', e => {
   }
   const id = treeRowId(e.target);
   if (!id) return void (editing && endEdit()); /* klik obok wierszy zatwierdza edycję, jak na mapie */
+  if (asEl(e.target)?.closest('.tc')) {
+    /* pole zadania (4.3): odhacza bez zmiany zaznaczenia; drugie szybkie kliknięcie – znowu odhacza, nie edycja */
+    trTap = { id: 0, t: 0 };
+    if (editing) endEdit();
+    return tickTask(id);
+  }
   const to = /** @type {HTMLElement | null} */ (asEl(e.target)?.closest('.trl'));
   if (to) {
     /* połączenie: skok do celu, droga do niego się rozwija (jak przy szukaniu) */

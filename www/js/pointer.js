@@ -312,6 +312,7 @@ async function exportSvg() {
   const inner = $('g')
     .innerHTML.replace(/var\(--acc\)/g, v('--acc'))
     .replace(/var\(--fg\)/g, v('--fg')) /* relacje */
+    .replace(/var\(--card\)/g, v('--card')) /* ptaszek zadania (4.3) */
     .replace(/<rect class="si"[^>]*>(<\/rect>)?/g, '') /* obwódka zaznaczenia */
     .replace(/<tspan class="lk">[^<]*<\/tspan>/g, '') /* ↗ linku (4.2) – tylko na ekranie */
     .replace(/<g class="pd"[\s\S]*?<\/g>/g, '') /* kółko „+” (bez zagnieżdżonych <g>) */

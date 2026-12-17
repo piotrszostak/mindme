@@ -789,3 +789,33 @@ test('notatka: stuknięcie 📝 otwiera panel od dołu na całą szerokość, �
   await expect(p).toBeHidden();
   await expectOnScreen(page, '#tree .trn', true);
 });
+
+/* zadania (4.3): stuknięcie w pole odhacza (bez edycji), „Zadanie” w „Więcej”, pole w drzewku */
+test('zadanie: stuknięcie w pole odhacza, „Zadanie” w „Więcej” przełącza, w drzewku pole też', async ({ page }) => {
+  await loadMap(page, '# R\n\n- [ ] mleko\n- Pranie\n');
+  await page.evaluate(() => {
+    k = 1;
+    render(true);
+  });
+  await page.waitForTimeout(1000);
+  const tb = await page.evaluate(() => {
+    const n = vis().find(n => n.text === 'mleko'),
+      r = document.querySelector(`#g .n[data-id="${n.id}"] .tb`).getBoundingClientRect();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  });
+  await pressAt(page, ...tb);
+  expect(await page.evaluate(() => vis().find(n => n.text === 'mleko').task)).toBe(1);
+  expect(await page.evaluate(() => editing)).toBeFalsy();
+  await pressAt(page, ...(await box(page, 'Pranie').then(b => [b.cx, b.cy])));
+  await press(page, page.locator('#pbar [data-pb="menu"]'));
+  const m = page.locator('#menu');
+  await expect(m.locator('[data-act="task"]')).toBeVisible();
+  await press(page, m.locator('[data-act="task"]'));
+  expect(await texts(page)).toContain('- [ ] Pranie\n');
+  await expect(m).toBeHidden();
+  await viewPick(page, 'vtree');
+  const c = page.locator('#tree .trw', { hasText: 'Pranie' }).locator('.tc');
+  await press(page, c);
+  expect(await texts(page)).toContain('- [x] Pranie\n');
+  await expectOnScreen(page, '#tree .tc', true);
+});

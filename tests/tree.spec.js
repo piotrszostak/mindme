@@ -334,3 +334,51 @@ test.describe('czynności jak na mapie', () => {
     expect(await texts(page)).toContain('- Dwa!');
   });
 });
+
+test.describe('zadania (4.3)', () => {
+  const T = '# Dom\n\n- Zakupy\n  - [ ] mleko\n  - [x] chleb\n- Pranie\n';
+
+  test('pole przed tekstem, zrobione przekreślone, licznik przy rodzicu; tekst bez „[ ]”', async ({ page }) => {
+    await loadMap(page, T);
+    await page.locator('#btr').click();
+    await expect(row(page, 'mleko').locator('.tc')).toHaveCount(1);
+    await expect(row(page, 'mleko').locator('.tc.on')).toHaveCount(0);
+    await expect(row(page, 'chleb').locator('.tc.on')).toHaveCount(1);
+    await expect(row(page, 'Pranie').locator('.tc')).toHaveCount(0);
+    expect(
+      await row(page, 'chleb')
+        .locator('.tt')
+        .evaluate(e => getComputedStyle(e).textDecorationLine)
+    ).toBe('line-through');
+    expect(
+      await row(page, 'mleko')
+        .locator('.tt')
+        .evaluate(e => getComputedStyle(e).textDecorationLine)
+    ).toBe('none');
+    await expect(row(page, 'Zakupy').locator('.tcn')).toHaveText('1/2');
+    await expect(row(page, 'Dom').locator('.tcn')).toHaveText('1/2');
+    await expect(row(page, 'Pranie').locator('.tcn')).toHaveCount(0);
+  });
+
+  test('klik w pole odhacza bez zmiany zaznaczenia i bez edycji; jeden krok cofania', async ({ page }) => {
+    await loadMap(page, T);
+    await page.locator('#btr').click();
+    await row(page, 'Pranie').click();
+    await row(page, 'mleko').locator('.tc').dblclick();
+    expect(await page.evaluate(() => S().n.text)).toBe('Pranie');
+    expect(await page.evaluate(() => editing)).toBeFalsy();
+    expect(await texts(page)).toBe(T); // dwa odhaczenia – z powrotem
+    await row(page, 'mleko').locator('.tc').click();
+    expect(await texts(page)).toContain('- [x] mleko\n');
+    await page.keyboard.press('Control+z');
+    expect(await texts(page)).toBe(T);
+  });
+
+  test('Ctrl+Enter w drzewku przełącza zaznaczony wiersz', async ({ page }) => {
+    await loadMap(page, T);
+    await page.locator('#btr').click();
+    await row(page, 'Pranie').click();
+    await page.keyboard.press('Control+Enter');
+    await expect(row(page, 'Pranie').locator('.tc')).toHaveCount(1);
+  });
+});

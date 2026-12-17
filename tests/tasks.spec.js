@@ -243,3 +243,15 @@ test.describe('wygląd zrobionych i licznik', () => {
     expect(await cnt(page, 'Dom')).toBe('3/3');
   });
 });
+
+test.describe('eksport', () => {
+  test('SVG: pole z ptaszkiem, przekreślenie i licznik; bez zmiennych CSS; .md bez zmian', async ({ page }) => {
+    await loadMap(page, MD);
+    const svg = await page.evaluate(async () => (await exportSvg()).s);
+    expect(svg.match(/<g class="tb( on)?">/g)).toHaveLength(2);
+    expect(svg).toContain('line-through');
+    expect(svg).toMatch(/<tspan class="cnt"[^>]*> 1\/2<\/tspan>/);
+    expect(svg).not.toContain('var(--');
+    expect(await page.evaluate(() => plainMd(serialize(root)))).toContain('- [ ] mleko\n  - [x] chleb\n');
+  });
+});
