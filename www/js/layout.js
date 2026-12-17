@@ -191,6 +191,27 @@ let TB = 13,
   TG = 6;
 /** wcięcie tekstu przez pole zadania (0 – zwykły węzeł) @param {MapNode} n */
 const taskIn = n => (n.task === undefined ? 0 : TB + TG);
+/** licznik zadań (4.3): id węzła → „zrobione/wszystkie” w całej gałęzi (bez niego samego); tylko węzły z zadaniami w gałęzi */
+let TCNT = new Map();
+/** przelicza `TCNT` jednym przejściem drzewa (przed każdym układem) */
+function taskCount() {
+  TCNT = new Map();
+  /** @param {MapNode} n @returns {[number, number]} zrobione i wszystkie zadania w gałęzi razem z `n` */
+  const w = n => {
+    let d = 0,
+      t = 0;
+    for (const c of n.children) {
+      const [cd, ct] = w(c);
+      d += cd;
+      t += ct;
+    }
+    if (t && !n.top) TCNT.set(n.id, d + '/' + t);
+    return n.task === undefined ? [d, t] : [d + n.task, t + 1];
+  };
+  w(root);
+}
+/** licznik mniejszy od tekstu (CSS / styl inline w `nodeHTML`) */
+const CNT_FS = 0.8;
 /** @type {Map<string, {L: string[], w: number, h: number}>} pamięć pomiaru tekstu */
 const wc = new Map();
 /** rozmiar węzła i jego linie (z pamięci `wc`) @param {MapNode} n */
@@ -205,12 +226,15 @@ function fit(n) {
     t = lk ? lk.s + (lk.L.length ? ' ' + LK_IC : '') : n.text;
   const s = t + (hasNote(n) ? ' ' + NOTE_IC : '') + (n.collapsed && n.children.length ? ' …' : '');
   /* zadanie (4.3): pole przed tekstem – cały tekst wcięty o `ti`, w pamięci pomiaru osobny klucz */
+  /* licznik „2/3” za ostatnią linią (poza tekstem – nie zawija się, nie trafia do szukania) */
   const ti = taskIn(n),
-    key = ti ? '\u0001' + s : s;
+    cs = TCNT.get(n.id) || '',
+    key = (ti ? '\u0001' : '') + s + (cs ? '\u0002' + cs : '');
   let r = wc.get(key);
   if (!r) {
     const L = lk?.L.length ? linkBalance(wrap(s, MAXT - ti)) : wrap(s, MAXT - ti);
     const wl = L.map((l, i) => (i ? tw(l) : twFirst(l)));
+    if (cs) wl[wl.length - 1] += tw(' ' + cs) * CNT_FS;
     r = {
       L,
       w: Math.max(44, Math.ceil(Math.max(...wl)) + 2 * PX + ti),
@@ -346,6 +370,7 @@ function shXY(n, dx, dy) {
 }
 function lay() {
   applyStyle();
+  taskCount();
   let off = 0;
   for (const r of root.children) {
     layTree(r);

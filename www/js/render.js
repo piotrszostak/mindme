@@ -258,9 +258,16 @@ function nodeHTML(n, col, extra = '') {
   /* większe emoji na początku: pierwsza linia wyższa o `ex`, kolejne niżej o `ex` */
   const ex = emoExtra(n.lines),
     top = n.y - (n.lines.length * LH + ex) / 2,
-    tx = n.x + PX + taskIn(n);
+    tx = n.x + PX + taskIn(n),
+    cs = TCNT.get(n.id),
+    /* licznik zadań (4.3) w ostatniej linii: mniejszy i przygaszony – styl inline, działa w eksporcie */
+    cnt = cs ? `<tspan class="cnt" style="font-size:${CNT_FS}em;opacity:.6"> ${cs}</tspan>` : '',
+    lastL = n.lines.length - 1;
   let ts = n.lines
-    .map((l, i) => `<tspan x="${tx}" y="${top + (i ? ex : ex / 2) + (i + 0.5) * LH}">${lineHTML(l, i === 0)}</tspan>`)
+    .map(
+      (l, i) =>
+        `<tspan x="${tx}" y="${top + (i ? ex : ex / 2) + (i + 0.5) * LH}">${lineHTML(l, i === 0)}${i === lastL ? cnt : ''}</tspan>`
+    )
     .join('');
   if (hasNote(n)) ts = noteMark(ts);
   /* link (4.2): podkreślony, w kolorze gałęzi (przy pełnym wypełnieniu biały jak tekst) – inline, działa w eksporcie */
@@ -272,7 +279,11 @@ function nodeHTML(n, col, extra = '') {
   /* wypełnienie inline (wygrywa z CSS i działa w eksporcie) */
   const on = ST.fill !== 'none',
     fs = on ? ` style="fill:${cl};fill-opacity:${ST.fill === 'tint' ? 0.16 : 1}"` : '',
-    tf = on && ST.fill === 'solid' ? ' style="fill:#fff"' : '';
+    /* zrobione zadanie (4.3): przekreślone i przygaszone */
+    tst =
+      (on && ST.fill === 'solid' ? 'fill:#fff;' : '') +
+      (n.task === 1 ? 'text-decoration:line-through;opacity:.55' : ''),
+    tf = tst ? ` style="${tst}"` : '';
   const pd = n.id === sel && !extra ? plusDisc(cl) : '';
   return `${pd && plusMask(n)}<g class="${cls}" data-id="${n.id}"><title>${esc(n.text)}</title>${pd}<rect x="${n.x}" y="${n.y - n.h / 2}" width="${n.w}" height="${n.h}" rx="${ST.radius}" stroke="${cl}"${fs}/>${n.id === sel ? selRing(n) : ''}${taskBox(n, top + ex / 2 + LH / 2, cl)}<text${tf}>${ts}</text></g>`;
 }

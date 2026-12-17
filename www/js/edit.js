@@ -113,7 +113,9 @@ function startEdit(id, isNew, back, blank, word) {
   render();
   if (sheet() && k < 1) centerSel(true); /* telefon: nie pisz w drobnym węźle po „Dopasuj” (przegląd UX 2026-12-04) */
   const e = $('ed');
-  e.value = f.n.text;
+  /* zwykły węzeł z tekstem jak pole zadania – w edycji z `\`, inaczej zatwierdzenie zrobiłoby z niego zadanie (4.3) */
+  e.value = (f.p !== root && f.n.task === undefined && TASK_RE.test(f.n.text) ? '\\' : '') + f.n.text;
+  const shown = e.value;
   edNl = (e.value.match(/\n/g) || []).length;
   e.style.display = 'block';
   e.focus({ preventScroll: true });
@@ -126,7 +128,7 @@ function startEdit(id, isNew, back, blank, word) {
   /* Android potrafi zwinąć zaznaczenie przy wysuwaniu klawiatury – raz jeszcze w następnej klatce, jeśli nic się nie zmieniło */
   if (all)
     requestAnimationFrame(() => {
-      if (editing && editing.id === id && document.activeElement === e && e.value === f.n.text)
+      if (editing && editing.id === id && document.activeElement === e && e.value === shown)
         e.setSelectionRange(ra, rb);
     });
   placeEd();
@@ -144,11 +146,18 @@ function endEdit(keepFocus) {
   const f = find(ed.id);
   if (f) {
     /* każda linia osobno: spacje zwinięte, puste linie usunięte; tytuł mapy w jednej linii */
-    const t = e.value
+    let t = e.value
       .split('\n')
       .map(l => l.replace(/\s+/g, ' ').trim())
       .filter(Boolean)
       .join(f.p === root ? ' ' : '\n');
+    /* „[ ] ” / „[x] ” na początku – zadanie, „\[ ] ” – dosłownie (4.3, zasada 0.18); tytuł mapy – zawsze tekst */
+    const task0 = f.n.task,
+      tk = f.p === root ? null : TASK_RE.exec(t);
+    if (tk) {
+      f.n.task = tk[1] === ' ' ? 0 : 1;
+      t = t.slice(tk[0].length) || (ed.isNew ? '' : ed.old);
+    } else if (f.p !== root) t = t.replace(TASK_ESC, '$1');
     if (!t) {
       if (ed.isNew && f.p) {
         f.p.children.splice(f.p.children.indexOf(f.n), 1);
@@ -158,7 +167,7 @@ function endEdit(keepFocus) {
       } else f.n.text = ed.old;
     } else {
       f.n.text = t;
-      if (!ed.isNew && t !== ed.old) {
+      if (!ed.isNew && (t !== ed.old || f.n.task !== task0)) {
         undoS.push(ed.pre);
         redoS = [];
       }

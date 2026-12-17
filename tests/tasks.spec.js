@@ -144,3 +144,102 @@ test.describe('pole na mapie', () => {
     expect(await task(page, 'mleko')).toBe(0);
   });
 });
+
+test.describe('„[ ] ” w edycji', () => {
+  /** wpisuje tekst w zaznaczony węzeł (zastępuje) i zatwierdza */
+  const typeIn = async (page, t, s) => {
+    await pick(page, t);
+    await page.keyboard.press('i');
+    await page.locator('#ed').fill(s);
+    await page.keyboard.press('Enter');
+  };
+
+  test('„[ ] ” / „[x] ” na początku zamienia węzeł w zadanie; jeden krok cofania', async ({ page }) => {
+    await loadMap(page, MD);
+    await typeIn(page, 'Pranie', '[ ] Pranie ręczników');
+    expect(await task(page, 'Pranie ręczników')).toBe(0);
+    await typeIn(page, 'Pranie ręczników', '[x] Pranie ręczników');
+    expect(await task(page, 'Pranie ręczników')).toBe(1);
+    await typeIn(page, 'chleb', '[ ] chleb');
+    expect(await task(page, 'chleb')).toBe(0);
+    await page.keyboard.press('Control+z');
+    expect(await task(page, 'chleb')).toBe(1);
+    await page.keyboard.press('Control+z');
+    await page.keyboard.press('Control+z');
+    expect(await texts(page)).toBe(MD);
+  });
+
+  test('„\\[ ] ” – dosłownie; taki węzeł w edycji pokazuje „\\[ ]”, bez zmian – bez kroku cofania', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    await typeIn(page, 'Pranie', '\\[ ] dosłownie');
+    expect(await task(page, '[ ] dosłownie')).toBe(null);
+    expect(await texts(page)).toContain('- \\[ ] dosłownie\n');
+    const hist = await page.evaluate(() => undoS.length);
+    await pick(page, '[ ] dosłownie');
+    await page.keyboard.press('i');
+    expect(await page.locator('#ed').inputValue()).toBe('\\[ ] dosłownie');
+    await page.keyboard.press('Enter');
+    expect(await task(page, '[ ] dosłownie')).toBe(null);
+    expect(await page.evaluate(() => undoS.length)).toBe(hist);
+  });
+
+  test('tytuł mapy: „[ ] ” zostaje tekstem', async ({ page }) => {
+    await loadMap(page, MD);
+    await typeIn(page, 'Dom', '[ ] Dom');
+    expect(await task(page, '[ ] Dom')).toBe(null);
+  });
+});
+
+test.describe('wygląd zrobionych i licznik', () => {
+  const COUNT = '# Dom\n\n- Zakupy\n  - [ ] mleko\n    - [x] wnuk\n  - [x] chleb\n  - zwykły\n- Pranie\n';
+  /** tekst licznika węzła albo null */
+  const cnt = (page, t) =>
+    page.evaluate(x => {
+      const n = vis().find(n => n.text === x);
+      return document.querySelector(`#g .n[data-id="${n.id}"] .cnt`)?.textContent.trim() ?? null;
+    }, t);
+
+  test('zrobione: tekst przekreślony i przygaszony (styl w SVG – działa w eksporcie); dzieci normalnie', async ({
+    page,
+  }) => {
+    await loadMap(page, COUNT);
+    const st = await page.evaluate(() =>
+      ['chleb', 'mleko', 'wnuk', 'zwykły'].map(t => {
+        const n = vis().find(n => n.text === t);
+        return document.querySelector(`#g .n[data-id="${n.id}"] text`).getAttribute('style') || '';
+      })
+    );
+    expect(st[0]).toContain('line-through');
+    expect(st[0]).toContain('opacity');
+    expect(st[1]).not.toContain('line-through');
+    expect(st[2]).toContain('line-through');
+    expect(st[3]).not.toContain('line-through');
+  });
+
+  test('licznik: zrobione / wszystkie zadania w całej gałęzi, bez siebie; tylko gdy w gałęzi są zadania', async ({
+    page,
+  }) => {
+    await loadMap(page, COUNT);
+    expect(await cnt(page, 'Dom')).toBe('2/3');
+    expect(await cnt(page, 'Zakupy')).toBe('2/3');
+    expect(await cnt(page, 'mleko')).toBe('1/1');
+    expect(await cnt(page, 'Pranie')).toBe(null);
+    expect(await cnt(page, 'chleb')).toBe(null);
+    /* licznik wliczony do szerokości węzła */
+    const w = await page.evaluate(() => vis().find(n => n.text === 'Pranie').w);
+    await loadMap(page, '# Dom\n\n- Pranie\n  - [ ] x\n');
+    expect(await page.evaluate(() => vis().find(n => n.text === 'Pranie').w)).toBeGreaterThan(w + 10);
+  });
+
+  test('licznik nadąża za odhaczaniem i jest też przy zwiniętej gałęzi', async ({ page }) => {
+    await loadMap(page, COUNT);
+    await page.evaluate(() => tickTask(vis().find(n => n.text === 'mleko').id));
+    expect(await cnt(page, 'Zakupy')).toBe('3/3');
+    await pick(page, 'Zakupy');
+    await page.keyboard.press('Shift+Space');
+    expect(await cnt(page, 'Zakupy')).toBe('3/3');
+    expect(await cnt(page, 'Dom')).toBe('3/3');
+  });
+});
