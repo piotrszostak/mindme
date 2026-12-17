@@ -2,6 +2,39 @@
 
 What changed in each release of mindme. Details and reasons (in Polish): [`docs/decyzje.md`](docs/decyzje.md).
 
+## 0.5.0 – 2026-12-17
+
+Node content: notes, links and tasks. Files saved by 0.3 and 0.4 open without changes.
+
+**Notes**
+
+- A note under any node, saved in the file as a `>` quote under the node; 📝 on the map opens it.
+- Desktop: note box under the node; phone: panel sliding up from the bottom.
+- Ctrl+Shift+Enter, `gn`, `:note`, “Note” and “Delete note” in menus; search also finds text in notes; notes are shown in the tree view and in the Markdown export.
+
+**Links**
+
+- `[text](url)` and bare `https://…` (shortened on the map), underlined in the branch colour.
+- Ctrl/Cmd+click or ↗ on the selected node opens the link in a new tab; “Open link” (Alt+Enter) in menus and palette, a list when there are several.
+- Pasting an address onto selected text while editing makes a link; search also matches inside addresses.
+
+**Tasks**
+
+- `- [ ] text` / `- [x] text` in the file; a checkbox in front of the node text – click to tick it.
+- “Task” (Ctrl+Enter, `t`) cycles plain → open → done → plain; can be undone.
+- Done tasks are faded and struck through; a parent shows how many of its tasks are done (“3/5”).
+- Tasks in the tree view and in SVG / PNG export.
+
+**Tree view**
+
+- Outline of the map (Ctrl+Shift+O, `gt`, `:tree`): arrows and `hjkl` like an outliner, Alt+arrows / `HJKL` move nodes, editing in the row, context menu, filter field, arrow targets, drag by the ⋮⋮ handle (mouse and touch).
+
+**Other**
+
+- The whole map fits the view on start and after opening a file, also on desktop.
+- Saving without file access downloads a copy and says the original is unchanged, with a hint how to overwrite it.
+- More tests: undo / redo after every operation, navigation and dragging in every layout, a format guard with all markers at once.
+
 ## 0.4.0 – 2026-12-09
 
 First tagged release. Files saved by 0.3 open without changes.
