@@ -206,6 +206,65 @@ test.describe('na mapie i otwieranie', () => {
   });
 });
 
+test.describe('szukanie, drzewko i eksport', () => {
+  const S_MD =
+    '# R\n\n- [Strona klienta](https://example.com/oferta) i reszta\n- https://docs.example.org/a/b\n- Klienci\n';
+  const found = page => page.evaluate(() => hits.map(id => find(id).n.text));
+
+  test('szukanie po tekście widocznym i po adresie, nie po samym zapisie Markdown', async ({ page }) => {
+    await loadMap(page, S_MD);
+    await page.evaluate(() => search('klien'));
+    expect(await found(page)).toEqual(['[Strona klienta](https://example.com/oferta) i reszta', 'Klienci']);
+    await page.evaluate(() => search('oferta'));
+    expect(await found(page)).toEqual(['[Strona klienta](https://example.com/oferta) i reszta']);
+    await page.evaluate(() => search('docs.example.org/a/b'));
+    expect(await found(page)).toEqual(['https://docs.example.org/a/b']);
+    await page.evaluate(() => search(']('));
+    expect(await found(page)).toEqual([]);
+  });
+
+  test('lista trafień: tekst widoczny z wyróżnieniem; trafienie tylko w adresie – dopisek „w adresie”', async ({
+    page,
+  }) => {
+    await loadMap(page, S_MD);
+    const rows = async q => {
+      await page.evaluate(x => hitList(x), q);
+      return page.$$eval('#srL .pi', r =>
+        r.map(x => [
+          x.querySelector('.pt').textContent,
+          [...x.querySelectorAll('.pt .m')].map(m => m.textContent).join(''),
+          x.querySelector('.ps')?.textContent ?? '',
+        ])
+      );
+    };
+    expect(await rows('strona')).toEqual([['Strona klienta i reszta', 'Strona', 'R']]);
+    expect(await rows('oferta')).toEqual([['Strona klienta i reszta', '', 'w adresie · R']]);
+  });
+
+  test('drzewko: link podkreślony, bez ↗; zawężanie wyróżnia litery w tekście widocznym', async ({ page }) => {
+    await loadMap(page, S_MD);
+    await page.evaluate(() => setView('tree'));
+    const row = page.locator('#tree .trw .tt').nth(1);
+    await expect(row).toHaveText('Strona klienta i reszta');
+    await expect(row.locator('.trk')).toHaveText('Strona klienta');
+    expect(await row.locator('.trk').evaluate(e => getComputedStyle(e).textDecorationLine)).toBe('underline');
+    await expect(page.locator('#tree .trw .tt').nth(2)).toHaveText('docs.example.org/a…');
+    await expect(page.locator('#tree')).not.toContainText('↗');
+    await page.evaluate(() => treeFilter('klienta i'));
+    await expect(row.locator('mark')).toHaveText(['klienta', ' i']);
+    await page.evaluate(() => treeFilter('oferta'));
+    await expect(page.locator('#tree .trw .tt')).toHaveText(['R', 'Strona klienta i reszta']);
+  });
+
+  test('eksport .md bez znaczników: link zostaje w zapisie Markdown', async ({ page }) => {
+    await loadMap(page, '# R\n\n- [Strona](https://example.com) <!--id:k3-->\n- https://example.org\n');
+    const md = await page.evaluate(() => plainMd(serialize(root)));
+    expect(md).toContain('- [Strona](https://example.com)\n');
+    expect(md).toContain('- https://example.org\n');
+    expect(md).not.toContain('<!--');
+  });
+});
+
 test.describe('wklejanie adresu w edycji', () => {
   /** edycja węzła „Strona domowa” z zaznaczonym fragmentem [s, e) */
   const editSel = async (page, s, e) => {

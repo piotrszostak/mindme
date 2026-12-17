@@ -142,7 +142,7 @@ function treeMatches(q) {
     let any = false;
     for (const c of n.children) if (w(c)) any = true;
     const k = n.top ? null : nodeMatch(q, n),
-      m = k === IN_NOTE ? [] : k; /* trafienie w notatce: wiersz zostaje, bez wyróżnionych liter */
+      m = typeof k === 'string' ? [] : k; /* trafienie w notatce / adresie: wiersz zostaje, bez wyróżnionych liter */
     if (m) hit.set(n.id, m);
     if (m || any) keep.add(n.id);
     return !!m || any;
@@ -169,20 +169,28 @@ function treeFilterMove(d) {
   const i = ids.indexOf(sel);
   go(ids[i < 0 ? 0 : Math.max(0, Math.min(ids.length - 1, i + d))]);
 }
-/** tekst wiersza z wyróżnionymi literami trafienia @param {MapNode} n */
+/** tekst wiersza tak, jak go widać: linki podkreślone (`.trk`, bez ↗ – decyzja 2026-12-13), litery trafienia
+ * wyróżnione (pozycje w `linkShown`) @param {MapNode} n */
 function treeText(n) {
-  const m = trShow?.hit.get(n.id);
+  const m = trShow?.hit.get(n.id),
+    lk = n.text.includes('](') || n.text.includes('://');
   if (!n.text) return '&nbsp;';
-  if (!m) return esc(n.text);
-  const h = new Set(m);
+  if (!m && !lk) return esc(n.text);
+  const h = new Set(m),
+    t = lk ? linkScan(n.text).s : n.text;
   let s = '',
-    on = false;
-  [...n.text].forEach((c, i) => {
-    if (h.has(i) !== on) {
-      s += (on = !on) ? '<mark>' : '</mark>';
+    on = false,
+    i = 0;
+  for (const c of t) {
+    const st = c >= '' && c < '';
+    if (st || c === LK_END) {
+      /* <mark> domknięty przed granicą linku i otwarty za nią – poprawne zagnieżdżenie */
+      s += (on ? '</mark>' : '') + (st ? '<span class="trk">' : '</span>') + (on ? '<mark>' : '');
+      continue;
     }
+    if (h.has(i++) !== on) s += (on = !on) ? '<mark>' : '</mark>';
     s += esc(c);
-  });
+  }
   return s + (on ? '</mark>' : '');
 }
 

@@ -56,9 +56,15 @@ function matchAt(q, t) {
 }
 /** trafienie tylko w notatce (tekst węzła nie pasuje) – na liście dopisek „w notatce” (4.1) */
 const IN_NOTE = 'note';
-/** węzeł pasuje do szukania: pozycje liter w tekście, `IN_NOTE` – tylko w notatce, null – nie pasuje
- * @param {string} q @param {MapNode} n @returns {number[] | 'note' | null} */
-const nodeMatch = (q, n) => matchAt(q, n.text) || (hasNote(n) && matchAt(q, n.note || '') ? IN_NOTE : null);
+/** trafienie tylko w adresie linku (4.2) – dopisek „w adresie” */
+const IN_URL = 'url';
+/** węzeł pasuje do szukania: pozycje liter w tekście widocznym (`linkShown`), `IN_URL` – tylko w adresie linku,
+ * `IN_NOTE` – tylko w notatce, null – nie pasuje
+ * @param {string} q @param {MapNode} n @returns {number[] | 'url' | 'note' | null} */
+const nodeMatch = (q, n) =>
+  matchAt(q, linkShown(n.text)) ||
+  (linkList(n.text).some(l => matchAt(q, l.u)) ? IN_URL : null) ||
+  (hasNote(n) && matchAt(q, n.note || '') ? IN_NOTE : null);
 /** słowa do dopasowania @param {string} s */
 const words = s =>
   plain(s)
@@ -218,8 +224,8 @@ function oneLine(text, hit = []) {
 /**
  * pozycje listy dla węzłów wszystkich map, w kolejności drzewa (jak szukanie): tekst w jednym wierszu i ścieżka
  * od korzenia mapy (pierwsze linie przodków, „ › ”; korzeń – bez ścieżki)
- * @param {(n: MapNode) => number[] | boolean | 'note' | null} keep węzeł na liście? tablica – pozycje liter `[...n.text]`
- *   do wyróżnienia, `IN_NOTE` – trafienie tylko w notatce (dopisek „w notatce”)
+ * @param {(n: MapNode) => number[] | boolean | 'url' | 'note' | null} keep węzeł na liście? tablica – pozycje liter
+ *   tekstu widocznego (`linkShown`) do wyróżnienia, `IN_URL` / `IN_NOTE` – trafienie tylko w adresie / notatce (dopisek)
  * @returns {ListItem[]}
  */
 function nodeItems(keep) {
@@ -230,10 +236,12 @@ function nodeItems(keep) {
     if (k)
       out.push({
         id: n.id,
-        ...oneLine(n.text, Array.isArray(k) ? k : []),
-        sub: [k === IN_NOTE ? 'w notatce' : '', path.join(' › ')].filter(Boolean).join(' · '),
+        ...oneLine(linkShown(n.text), Array.isArray(k) ? k : []),
+        sub: [k === IN_NOTE ? 'w notatce' : k === IN_URL ? 'w adresie' : '', path.join(' › ')]
+          .filter(Boolean)
+          .join(' · '),
       });
-    const p = n.top ? path : [...path, n.text.split('\n')[0]];
+    const p = n.top ? path : [...path, linkShown(n.text).split('\n')[0]];
     n.children.forEach(c => w(c, p));
   })(root, []);
   return out;

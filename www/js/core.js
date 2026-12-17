@@ -182,6 +182,8 @@ function linkScan(s) {
 }
 /** linki w tekście węzła, w kolejności @param {string} s */
 const linkList = s => (s.includes('](') || s.includes('://') ? linkScan(s).L : []);
+/** tekst węzła tak, jak go widać: bez adresów i znaczników (szukanie, lista trafień, drzewko) @param {string} s */
+const linkShown = s => (s.includes('](') || s.includes('://') ? linkScan(s).s.replace(/[-]/g, '') : s);
 /** ikona notatki na mapie (4.1) */
 const NOTE_IC = '📝';
 /** czy węzeł ma notatkę (niepustą) @param {MapNode} n */
