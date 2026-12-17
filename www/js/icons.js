@@ -19,6 +19,7 @@ const IC = {
   del: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6',
   note: 'M4 4h16v10l-6 6H4z M14 20v-6h6 M8 9h8 M8 13h4', // karteczka z zagiętym rogiem i liniami: notatka do węzła
   delnote: 'M4 4h16v10l-6 6H4z M14 20v-6h6 M9 8l5 5 M14 8l-5 5', // karteczka z krzyżykiem: usuń notatkę
+  url: 'M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6', // strzałka z ramki: otwórz link w nowej karcie (4.2)
   copy: 'M8 8h12v12H8z M4 16V4h12',
   dup: 'M8 8h12v12H8z M4 16V4h12 M14 11v6 M11 14h6',
   cut: 'M9 6a3 3 0 1 1-6 0a3 3 0 1 1 6 0 M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0 M8.2 8.2L20 20 M8.2 15.8L20 4', // nożyczki: rączki i skrzyżowane ostrza

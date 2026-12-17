@@ -129,6 +129,17 @@ sv.addEventListener('pointerup', e => {
     lastTap = { t: 0, id: 0 };
     return noteTap(d.id); /* drugie kliknięcie zamyka */
   }
+  /* linki (4.2): ↗ na zaznaczonym węźle otwiera (kilka linków – lista); Ctrl/Cmd+klik w tekst linku – ten link */
+  if (!editing && d.id === sel && linkIcHit(d.id, d.x, d.y, d.touch ? 12 : 4)) {
+    lastTap = { t: 0, id: 0 };
+    return openLinks(d.id, { x: d.x, y: d.y }, d.touch);
+  }
+  const li = !editing && (e.ctrlKey || e.metaKey) ? linkAt(d.id, d.x, d.y) : -1;
+  if (li >= 0) {
+    lastTap = { t: 0, id: 0 };
+    go(d.id, true);
+    return openUrl(linkList(/** @type {Found} */ (find(d.id)).n.text)[li].u);
+  }
   if (dbl) {
     const f = d.touch ? find(d.id) : null; /* palec: słowo pod palcem (prośba użytkownika 2026-12-04); mysz bez zmian */
     return startEdit(d.id, false, undefined, false, f && wordAt(f.n, ...mapPt(d.x, d.y)));
@@ -297,6 +308,7 @@ async function exportSvg() {
     .innerHTML.replace(/var\(--acc\)/g, v('--acc'))
     .replace(/var\(--fg\)/g, v('--fg')) /* relacje */
     .replace(/<rect class="si"[^>]*>(<\/rect>)?/g, '') /* obwódka zaznaczenia */
+    .replace(/<tspan class="lk">[^<]*<\/tspan>/g, '') /* ↗ linku (4.2) – tylko na ekranie */
     .replace(/<g class="pd"[\s\S]*?<\/g>/g, '') /* kółko „+” (bez zagnieżdżonych <g>) */
     .replace(/<mask id="pdm"[\s\S]*?<\/mask>/g, '') /* i jego maska */
     .replace(/ class="n[^"]*"/g, '');

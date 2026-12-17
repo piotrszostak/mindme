@@ -1162,6 +1162,14 @@ body.v-tree #dots {
 .n .nt {
   cursor: pointer;
 }
+/* linki (4.2): ↗ – miejsce zawsze, widać ją na zaznaczonym węźle */
+.n .lk {
+  visibility: hidden;
+  cursor: pointer;
+}
+.n.sel .lk {
+  visibility: visible;
+}
 #emo .tabs {
   display: flex;
   gap: 2px;

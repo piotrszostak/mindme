@@ -732,6 +732,35 @@ test('drzewko: przeciągnięcie palcem za uchwyt ⋮⋮ przenosi gałąź, lista
   await expect(page.locator('#menu')).toBeHidden(); // bez menu przytrzymania
 });
 
+test('link (4.2): stuknięcie ↗ zaznaczonego węzła otwiera; kilka linków – lista; „Otwórz link” w „Więcej”', async ({
+  page,
+}) => {
+  await loadMap(page, '# R\n\n- Raport https://example.com/r\n- [A](https://a.example) [B](https://b.example)\n');
+  await page.evaluate(() => {
+    window._opened = [];
+    window.open = u => (window._opened.push(u), null);
+  });
+  const pickT = t => page.evaluate(x => go(vis().find(n => n.text.startsWith(x)).id), t);
+  const ic = () => page.locator('#g .n.sel .lk').evaluate(e => e.getBoundingClientRect().toJSON());
+  await pickT('Raport');
+  await page.waitForTimeout(300);
+  let r = await ic();
+  await pressAt(page, r.x + r.width / 2, r.y + r.height / 2);
+  await expect.poll(() => page.evaluate(() => window._opened)).toEqual(['https://example.com/r']);
+  await expect(page.locator('#ed')).toBeHidden();
+  await pickT('[A]');
+  await page.waitForTimeout(300);
+  r = await ic();
+  await pressAt(page, r.x + r.width / 2, r.y + r.height / 2);
+  await expect(page.locator('#menu [data-act="url-1"]')).toBeVisible();
+  await expectOnScreen(page, '#menu');
+  await press(page, page.locator('#menu [data-act="url-1"]'));
+  await expect.poll(() => page.evaluate(() => window._opened.at(-1))).toBe('https://b.example');
+  await expect(page.locator('#menu')).toBeHidden();
+  await press(page, page.locator('#pbar [data-pb="menu"]'));
+  await expect(page.locator('#menu [data-act="url"]')).toBeVisible();
+});
+
 test('notatka: stuknięcie 📝 otwiera panel od dołu na całą szerokość, ✕ zapisuje', async ({ page }) => {
   await loadMap(page, '# R\n\n- Zakupy\n  > mleko\n- b\n');
   await page.waitForTimeout(300);

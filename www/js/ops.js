@@ -105,6 +105,33 @@ function unlink() {
   info('usunięto połączenia (Ctrl+Z – cofnij)', false, { t: 'Cofnij', f: undo }); /* jak przy usunięciu węzła */
   changed(true);
 }
+/* ---- linki (4.2, decyzja 2026-12-13) ---- */
+/** adres w nowej karcie; `noopener` – nowa karta nie sięga do aplikacji @param {string} u */
+function openUrl(u) {
+  window.open(u, '_blank', 'noopener');
+}
+/** „Otwórz link”: jeden link – od razu, kilka – lista nazw przy węźle (albo w punkcie `at`)
+ * @param {number} [id] @param {{ x: number, y: number }} [at] @param {boolean} [touch] */
+function openLinks(id = sel, at, touch) {
+  const f = id ? find(id) : null;
+  if (!f) return info('najpierw zaznacz węzeł');
+  const L = linkList(f.n.text);
+  if (!L.length) return info('węzeł nie ma linku');
+  if (L.length === 1) return openUrl(L[0].u);
+  const [x, y] = at ? [at.x, at.y] : nodeScreen();
+  openMenu(
+    [
+      { head: 'Otwórz link' },
+      ...L.map((l, i) => {
+        const s = shortUrl(l.u);
+        return { id: 'url-' + i, ic: 'url', t: l.t, tip: l.u, f: () => openUrl(l.u), ...(s !== l.t ? { sub: s } : {}) };
+      }),
+    ],
+    x,
+    y,
+    touch
+  );
+}
 /** identyfikatory, których po zmianie nic nie używa, znikają z pliku (tylko u węzłów, których dotyczyła zmiana)
  * @param {Iterable<MapNode>} touched */
 function dropKeys(touched) {

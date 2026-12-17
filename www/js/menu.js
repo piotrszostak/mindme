@@ -340,6 +340,7 @@ function ctxItems(touch) {
       off: !!shutWhy(n) /* nie do zwiniętej gałęzi */,
     }),
     '-',
+    ...(n && linkList(n.text).length ? [mi('url', { f: () => openLinks(sel, undefined, touch) })] : []),
     mi('note'),
     ...(n && hasNote(n) ? [mi('delnote')] : []),
     mi('link'),

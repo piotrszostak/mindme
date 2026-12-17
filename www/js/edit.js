@@ -211,7 +211,10 @@ function edKey(key, shift) {
   } /* Shift+Tab: nie wychodź z pola */
   return false;
 }
+/** ostatni klawisz w polu to Ctrl+Shift+V – wklejenie dosłowne (zdarzenie `paste` tego nie mówi) */
+let edPlainPaste = false;
 ed.addEventListener('keydown', ev => {
+  edPlainPaste = (ev.ctrlKey || ev.metaKey) && ev.shiftKey && ev.code === 'KeyV';
   if (!editing) return;
   ev.stopPropagation();
   if (emoOpen && ev.key === 'Escape') {
@@ -243,7 +246,10 @@ ed.addEventListener('keydown', ev => {
 /* wklejanie w edycji: tylko tekst; nowe linie zostają liniami węzła (w tytule mapy – spacje); bez tego nowa linia
    zatwierdziłaby edycję jak Enter z klawiatury ekranowej */
 ed.addEventListener('paste', e => {
-  const t = e.clipboardData?.getData('text/plain');
+  const t = e.clipboardData?.getData('text/plain'),
+    plain = edPlainPaste;
+  edPlainPaste = false;
+  if (editing && t && !plain && pasteLink(t)) return e.preventDefault();
   if (!editing || !t || !/[\r\n]/.test(t)) return;
   e.preventDefault();
   const f = find(editing.id),
@@ -255,6 +261,25 @@ ed.addEventListener('paste', e => {
   ed.setRangeText(one, ed.selectionStart, ed.selectionEnd, 'end');
   ed.dispatchEvent(new Event('input'));
 });
+/** wklejony sam adres przy zaznaczonym fragmencie → `[fragment](adres)`, kursor za `)`; przez execCommand, więc
+ * Ctrl+Z w polu cofa; true = wstawiono link @param {string} clip tekst ze schowka */
+function pasteLink(clip) {
+  /* nawiasy w adresie (np. Wikipedia) zakodowane – inaczej `linkScan` nie uzna `[…](…)` za link */
+  const url = clip.trim().replace(/\(/g, '%28').replace(/\)/g, '%29'),
+    s = ed.selectionStart,
+    e = ed.selectionEnd,
+    frag = ed.value.slice(s, e);
+  if (!/^(https?:\/\/|mailto:)\S+$/i.test(url) || !frag || /[\n[\]]/.test(frag)) return false;
+  const link = `[${frag}](${url})`,
+    want = ed.value.slice(0, s) + link + ed.value.slice(e);
+  if (!document.execCommand('insertText', false, link) || ed.value !== want) {
+    /* przeglądarka bez execCommand w polu: zmiana bez kroku cofania */
+    ed.value = want;
+    ed.setSelectionRange(s + link.length, s + link.length);
+    ed.dispatchEvent(new Event('input'));
+  }
+  return true;
+}
 ed.addEventListener('blur', () => {
   if (editing && document.hasFocus()) endEdit();
 });

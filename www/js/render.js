@@ -230,6 +230,19 @@ const noteMark = ts => {
     open = ts.lastIndexOf('<tspan class="emo', at);
   return at < 0 || open < 0 ? ts : ts.slice(0, open) + '<tspan class="nt emo' + ts.slice(open + 17);
 };
+/** czy punkt w prostokącie (z zapasem `pad` px) @param {DOMRect} r @param {number} x @param {number} y @param {number} pad */
+const inRect = (r, x, y, pad) => x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+/** czy punkt ekranu trafia w ↗ linku węzła `id` (4.2) @param {number} id @param {number} x @param {number} y @param {number} pad */
+const linkIcHit = (id, x, y, pad) => {
+  const e = document.querySelector(`#g .n[data-id="${id}"] .lk`);
+  return !!e && inRect(e.getBoundingClientRect(), x, y, pad);
+};
+/** numer linku pod punktem ekranu w węźle `id` albo −1 @param {number} id @param {number} x @param {number} y */
+const linkAt = (id, x, y) => {
+  for (const e of document.querySelectorAll(`#g .n[data-id="${id}"] .lnk`))
+    if (inRect(e.getBoundingClientRect(), x, y, 2)) return Number(/** @type {SVGElement} */ (e).dataset.l);
+  return -1;
+};
 /** @param {MapNode} n @param {string} col kolor gałęzi @param {string} [extra] dodatkowe klasy */
 function nodeHTML(n, col, extra = '') {
   const cl = col || 'var(--acc)';
@@ -246,6 +259,12 @@ function nodeHTML(n, col, extra = '') {
     )
     .join('');
   if (hasNote(n)) ts = noteMark(ts);
+  /* link (4.2): podkreślony, w kolorze gałęzi (przy pełnym wypełnieniu biały jak tekst) – inline, działa w eksporcie */
+  if (ts.includes('class="lnk"'))
+    ts = ts.replaceAll(
+      '<tspan class="lnk"',
+      `<tspan class="lnk" style="text-decoration:underline${ST.fill === 'solid' ? '' : ';fill:' + cl}"`
+    );
   /* wypełnienie inline (wygrywa z CSS i działa w eksporcie) */
   const on = ST.fill !== 'none',
     fs = on ? ` style="fill:${cl};fill-opacity:${ST.fill === 'tint' ? 0.16 : 1}"` : '',

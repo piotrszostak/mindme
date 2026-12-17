@@ -193,6 +193,19 @@ const ACT = [
     f: () => delNote(),
     off: () => needSel() || (hasNote(/** @type {Found} */ (S()).n) ? '' : 'węzeł nie ma notatki'),
   },
+  /* link z tekstu węzła (4.2, decyzja 2026-12-13; `:link` to już „Połącz z…”) */
+  {
+    id: 'url',
+    ic: 'url',
+    t: 'Otwórz link',
+    k: ['Ctrl+Enter'],
+    v: ['gx'],
+    c: 'url',
+    tip: 'Link z tekstu węzła w nowej karcie; kilka linków – lista do wyboru',
+    d: 'w nowej karcie; kilka linków – lista; też ↗ na zaznaczonym węźle i Ctrl+klik w link',
+    f: () => openLinks(),
+    off: () => needSel() || (linkList(/** @type {Found} */ (S()).n.text).length ? '' : 'węzeł nie ma linku'),
+  },
   {
     id: 'undo',
     ic: 'undo',

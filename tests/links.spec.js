@@ -96,3 +96,167 @@ test.describe('pomiar', () => {
     }
   });
 });
+
+test.describe('na mapie i otwieranie', () => {
+  const MD =
+    '# R\n\n- [Strona](https://example.com/a) i [Druga](https://example.org/b)\n- Jeden https://example.net\n- Bez linku\n';
+  const two = '[Strona](https://example.com/a) i [Druga](https://example.org/b)',
+    one = 'Jeden https://example.net';
+  const pick = (page, t) => page.evaluate(x => go(vis().find(n => n.text === x).id), t);
+  /** okna otwarte przez `window.open` zamiast prawdziwych kart */
+  const stubOpen = page =>
+    page.evaluate(() => {
+      window._opened = [];
+      window.open = (u, t, f) => (window._opened.push([u, t, f]), null);
+    });
+  const opened = page => page.evaluate(() => window._opened);
+  const rectOf = (page, t, sel) =>
+    page.evaluate(
+      ([x, s]) => {
+        const id = vis().find(n => n.text === x).id;
+        const r = document.querySelector(`#g .n[data-id="${id}"] ${s}`).getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      },
+      [t, sel]
+    );
+
+  test.beforeEach(async ({ page }) => {
+    await loadMap(page, MD);
+    await stubOpen(page);
+  });
+
+  test('tekst linku podkreślony; ↗ widać tylko na zaznaczonym węźle, a węzeł nie zmienia szerokości', async ({
+    page,
+  }) => {
+    await page.evaluate(() => deselect());
+    const id = await page.evaluate(x => vis().find(n => n.text === x).id, one);
+    const lk = page.locator(`#g .n[data-id="${id}"] .lk`);
+    await expect(lk).toHaveCSS('visibility', 'hidden');
+    await expect(page.locator(`#g .n[data-id="${id}"] .lnk`)).toHaveAttribute('style', /underline/);
+    const w0 = await page.evaluate(i => find(i).n.w, id);
+    await pick(page, one);
+    await expect(page.locator(`#g .n[data-id="${id}"] .lk`)).toHaveCSS('visibility', 'visible');
+    expect(await page.evaluate(i => find(i).n.w, id)).toBe(w0);
+  });
+
+  test('klik w ↗ zaznaczonego węzła otwiera link w nowej karcie (noopener)', async ({ page }) => {
+    await pick(page, one);
+    const p = await rectOf(page, one, '.lk');
+    await page.mouse.click(p.x, p.y);
+    expect(await opened(page)).toEqual([['https://example.net', '_blank', 'noopener']]);
+  });
+
+  test('klik w tekst linku tylko zaznacza; Ctrl+klik otwiera ten link', async ({ page }) => {
+    await page.evaluate(() => deselect());
+    const ids = await page.evaluate(x => vis().find(n => n.text === x).id, two);
+    const p = await page.evaluate(i => {
+      const r = document.querySelectorAll(`#g .n[data-id="${i}"] .lnk`)[1].getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }, ids);
+    await page.mouse.click(p.x, p.y);
+    expect(await page.evaluate(() => S().n.text)).toBe(two);
+    expect(await opened(page)).toEqual([]);
+    await page.keyboard.down('Control');
+    await page.mouse.click(p.x, p.y);
+    await page.keyboard.up('Control');
+    expect(await opened(page)).toEqual([['https://example.org/b', '_blank', 'noopener']]);
+  });
+
+  test('Ctrl+Enter, gx i :url otwierają jedyny link; bez linku – komunikat', async ({ page }) => {
+    await pick(page, one);
+    await page.keyboard.press('Control+Enter');
+    await page.keyboard.press('g');
+    await page.keyboard.press('x');
+    await page.evaluate(() => exec('url'));
+    expect((await opened(page)).map(o => o[0])).toEqual(Array(3).fill('https://example.net'));
+    expect(await page.evaluate(() => editing)).toBeFalsy();
+    await pick(page, 'Bez linku');
+    await page.keyboard.press('Control+Enter');
+    await expect(page.locator('#info')).toContainText('węzeł nie ma linku');
+    expect((await opened(page)).length).toBe(3);
+  });
+
+  test('kilka linków – lista nazw do wyboru', async ({ page }) => {
+    await pick(page, two);
+    await page.keyboard.press('Control+Enter');
+    await expect(page.locator('#menu [data-act="url-0"]')).toContainText('Strona');
+    await expect(page.locator('#menu [data-act="url-1"]')).toContainText('Druga');
+    expect(await opened(page)).toEqual([]);
+    await page.locator('#menu [data-act="url-1"]').click();
+    expect(await opened(page)).toEqual([['https://example.org/b', '_blank', 'noopener']]);
+  });
+
+  test('menu podręczne: „Otwórz link” tylko przy węźle z linkiem', async ({ page }) => {
+    for (const [t, has] of [
+      [one, 1],
+      ['Bez linku', 0],
+    ]) {
+      await pick(page, t);
+      await page.evaluate(() => ctxMenu(100, 100));
+      await expect(page.locator('#menu [data-act="url"]')).toHaveCount(has);
+      await page.keyboard.press('Escape');
+    }
+  });
+
+  test('eksport SVG: link podkreślony, bez ↗ (zaznaczony węzeł)', async ({ page }) => {
+    await pick(page, one);
+    const s = await page.evaluate(async () => (await exportSvg()).s);
+    expect(s).toContain('text-decoration:underline');
+    expect(s).not.toContain('↗');
+  });
+});
+
+test.describe('wklejanie adresu w edycji', () => {
+  /** edycja węzła „Strona domowa” z zaznaczonym fragmentem [s, e) */
+  const editSel = async (page, s, e) => {
+    await loadMap(page, '# R\n\n- Strona domowa\n');
+    await page.evaluate(() => startEdit(vis().find(n => n.text === 'Strona domowa').id));
+    await page.evaluate(([a, b]) => $('ed').setSelectionRange(a, b), [s, e]);
+  };
+  /** zdarzenie `paste` z tekstem; true = aplikacja przejęła wklejanie @param {boolean} [plain] najpierw Ctrl+Shift+V */
+  const paste = (page, t, plain = false) =>
+    page.evaluate(
+      ([x, p]) => {
+        const ed = $('ed');
+        ed.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'V', code: 'KeyV', ctrlKey: true, shiftKey: p, bubbles: true })
+        );
+        const dt = new DataTransfer();
+        dt.setData('text/plain', x);
+        const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true });
+        ed.dispatchEvent(ev);
+        return ev.defaultPrevented;
+      },
+      [t, plain]
+    );
+  const ed = page => page.evaluate(() => [$('ed').value, $('ed').selectionStart]);
+
+  test('adres przy zaznaczonym fragmencie → [fragment](adres), kursor za „)”; Ctrl+Z w polu cofa', async ({ page }) => {
+    await editSel(page, 0, 6);
+    expect(await paste(page, ' https://example.com/a \n')).toBe(true);
+    expect(await ed(page)).toEqual(['[Strona](https://example.com/a) domowa', 31]);
+    await page.keyboard.press('Control+z');
+    expect((await ed(page))[0]).toBe('Strona domowa');
+  });
+
+  test('mailto: też; bez zaznaczenia, inny tekst albo Ctrl+Shift+V – zwykłe wklejanie', async ({ page }) => {
+    await editSel(page, 7, 13);
+    expect(await paste(page, 'mailto:a@b.pl')).toBe(true);
+    expect((await ed(page))[0]).toBe('Strona [domowa](mailto:a@b.pl)');
+    await editSel(page, 0, 6);
+    expect(await paste(page, 'https://pl.wikipedia.org/wiki/Foo_(bar)')).toBe(true);
+    const v = (await ed(page))[0];
+    expect(v).toBe('[Strona](https://pl.wikipedia.org/wiki/Foo_%28bar%29) domowa');
+    expect(await page.evaluate(t => linkList(t).length, v)).toBe(1);
+    for (const [s, e, t, plain] of [
+      [3, 3, 'https://example.com', false],
+      [0, 6, 'zwykły tekst', false],
+      [0, 6, 'ftp://example.com', false],
+      [0, 6, 'https://example.com', true],
+    ]) {
+      await editSel(page, s, e);
+      expect(await paste(page, t, plain)).toBe(false);
+      expect((await ed(page))[0]).toBe('Strona domowa');
+    }
+  });
+});

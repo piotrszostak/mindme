@@ -48,6 +48,7 @@ Każda czynność ma skrót zwykły i skrót vim:
 | przenieś do… (jako ostatnie dziecko)            | Ctrl+M                               | `m`, komenda `:m`                                     |
 | połącz z… (strzałka do węzła) / połączenia…     | Ctrl+L / Ctrl+Shift+L                | `r` / `R`, komendy `:link` / `:rels`                  |
 | notatka / usuń notatkę                          | Ctrl+Shift+Enter / Ctrl+Shift+Backspace | `gn` / `dn`, komendy `:note` / `:nonote`           |
+| otwórz link (kilka – lista do wyboru)           | Ctrl+Enter                           | `gx`, komenda `:url`                                  |
 | cofnij / ponów                                  | Ctrl+Z / Ctrl+Shift+Z, Ctrl+Y        | `u` / Ctrl+R                                          |
 | szukaj, następne, poprzednie                    | Ctrl+F, Ctrl+G, Ctrl+Shift+G         | `/`, `n`, `N`                                         |
 | lista wszystkich trafień (w polu szukania)      | Alt+Enter                            | Alt+Enter                                             |

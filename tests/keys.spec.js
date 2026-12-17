@@ -545,6 +545,7 @@ test.describe('dymek podpowiedzi klawiszy (2.6)', () => {
         [
           ['g', 'Pierwszy węzeł'],
           ['n', 'Notatka'],
+          ['x', 'Otwórz link'],
           ['t', 'Drzewko'],
         ],
       ],
