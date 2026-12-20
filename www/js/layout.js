@@ -27,6 +27,7 @@ function applyStyle() {
   PY = Math.round(12 * f);
   TB = Math.round(13 * f);
   TG = Math.round(6 * f);
+  TP = Math.round(5 * f);
   MAXT = ST.maxw;
   GAP = ST.gapY;
   COL = ST.colors;
@@ -89,15 +90,24 @@ const segs = s =>
 /* znaczniki linków (core.js `linkScan`): początek E000–E0FD, koniec E0FF – bez szerokości; ikona ↗ – E0FE */
 const LK_MK = /[-]/g;
 /** linia bez znaczników linków, ikona jako „↗” @param {string} l */
-const unmark = l => l.replace(LK_MK, '').replaceAll(LK_IC, '↗');
+const unmark = l => l.replace(LK_MK, '').replaceAll(LK_IC, '↗').replace(TG_MK, '');
+/* znaczniki tagu (core.js `tagMark`) – każdy ma szerokość odstępu w pigułce `TP` */
+const TG_MK = /[]/g;
+/** odstęp tekstu tagu od brzegu pigułki w px (z rozmiarem tekstu, przelicza `applyStyle`) */
+let TP = 5;
 /** szerokość tekstu w px @param {string} s */
 const tw = s => {
-  let ic = 0;
+  let ic = 0,
+    tp = 0;
+  if (s.includes(TG_S) || s.includes(TG_E)) {
+    tp = (s.match(TG_MK) || []).length * TP;
+    s = s.replace(TG_MK, '');
+  }
   if (/[-]/.test(s)) {
     ic = s.split(LK_IC).length - 1;
     s = s.replace(LK_MK, '').replaceAll(LK_IC, '');
   }
-  const wi = ic ? ic * cv.measureText('↗').width : 0;
+  const wi = (ic ? ic * cv.measureText('↗').width : 0) + tp;
   if (!EMO_RE.test(s)) return cv.measureText(s).width + wi;
   let w = wi;
   for (const [t, e] of segs(s)) w += (e ? cvE : cv).measureText(t).width;
@@ -122,7 +132,51 @@ const linkBalance = L => {
 };
 /** linia węzła jako SVG (emoji w osobnych tspan; w pierwszej linii emoji na początku większe – rozmiar inline,
  * żeby działał też w eksporcie) @param {string} l @param {boolean} [first] */
-const lineHTML = (l, first) => {
+const lineHTML = (l, first) => (l.includes(TG_S) ? tagHTML(lineHTML0(l, first)) : lineHTML0(l, first));
+/** znaczniki tagów w linii SVG → tspan `.tag` przesunięty o `TP` od brzegu pigułki; tekst za tagiem w tspan
+ * przesuniętym o `TP` (domknięty na końcu linii; tło pigułki rysuje `tagRects`) @param {string} h */
+const tagHTML = h => {
+  let k = 0;
+  return (
+    h.replaceAll(TG_S, `<tspan class="tag" dx="${TP}">`).replaceAll(TG_E, () => {
+      k++;
+      return `</tspan><tspan dx="${TP}">`;
+    }) + '</tspan>'.repeat(k)
+  );
+};
+/** linie z tagami: tag przecięty zawinięciem (bardzo długie słowo) domknięty na końcu linii i otwarty w następnej
+ * @param {string[]} L */
+const tagBalance = L => {
+  let open = false;
+  return L.map(l => {
+    const o = (open ? TG_S : '') + l;
+    for (const c of l) open = c === TG_S ? true : c === TG_E ? false : open;
+    return open ? o + TG_E : o;
+  });
+};
+/** tło pigułek tagów w liniach węzła: jasne w kolorze gałęzi (przy pełnym wypełnieniu białe), styl inline – eksport
+ * @param {MapNode} n @param {number} top @param {number} ex @param {number} tx początek tekstu @param {string} cl */
+function tagRects(n, top, ex, tx, cl) {
+  let out = '';
+  const h = Math.round(ST.fs * 1.35),
+    st =
+      ST.fill === 'solid'
+        ? 'fill:#fff;fill-opacity:.3;stroke:none'
+        : `fill:${cl};fill-opacity:${ST.fill === 'tint' ? 0.22 : 0.16};stroke:none`;
+  n.lines.forEach((l, i) => {
+    const m = i ? tw : twFirst,
+      cy = top + (i ? ex : ex / 2) + (i + 0.5) * LH;
+    for (let a = l.indexOf(TG_S); a >= 0; a = l.indexOf(TG_S, a + 1)) {
+      const b = l.indexOf(TG_E, a),
+        x = tx + m(l.slice(0, a)),
+        w = tw(l.slice(a, b < 0 ? l.length : b + 1));
+      out += `<rect class="tgp" x="${x}" y="${cy - h / 2}" width="${w}" height="${h}" rx="${h / 2}" style="${st}"/>`;
+    }
+  });
+  return out;
+}
+/** linia węzła jako SVG bez tagów @param {string} l @param {boolean} [first] */
+const lineHTML0 = (l, first) => {
   const h = lineSegs(l, first);
   return /[-]/.test(l) ? linkHTML(h) : h;
 };
@@ -223,7 +277,7 @@ function fit(n) {
   /* ikona notatki (4.1) na końcu tekstu, przed „…” zwiniętej gałęzi; `nodeHTML` robi z niej przycisk */
   /* linki (4.2): tekst wyświetlany ze znacznikami, ↗ za tekstem – miejsce zawsze, widać ją na zaznaczonym węźle */
   const lk = n.text.includes('](') || n.text.includes('://') ? linkScan(n.text) : null,
-    t = lk ? lk.s + (lk.L.length ? ' ' + LK_IC : '') : n.text;
+    t = tagMark(lk ? lk.s : n.text) + (lk?.L.length ? ' ' + LK_IC : '');
   const s = t + (hasNote(n) ? ' ' + NOTE_IC : '') + (n.collapsed && n.children.length ? ' …' : '');
   /* zadanie (4.3): pole przed tekstem – cały tekst wcięty o `ti`, w pamięci pomiaru osobny klucz */
   /* licznik „2/3” za ostatnią linią (poza tekstem – nie zawija się, nie trafia do szukania) */
@@ -232,7 +286,8 @@ function fit(n) {
     key = (ti ? '\u0001' : '') + s + (cs ? '\u0002' + cs : '');
   let r = wc.get(key);
   if (!r) {
-    const L = lk?.L.length ? linkBalance(wrap(s, MAXT - ti)) : wrap(s, MAXT - ti);
+    let L = lk?.L.length ? linkBalance(wrap(s, MAXT - ti)) : wrap(s, MAXT - ti);
+    if (s.includes(TG_S)) L = tagBalance(L);
     const wl = L.map((l, i) => (i ? tw(l) : twFirst(l)));
     if (cs) wl[wl.length - 1] += tw(' ' + cs) * CNT_FS;
     r = {

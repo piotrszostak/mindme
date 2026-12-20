@@ -386,6 +386,16 @@ body.tree-drag #tree .trh {
   outline: 2px solid var(--acc);
   outline-offset: -2px;
 }
+/* tag w wierszu (4.4): pigułka jak na mapie – jasne tło w kolorze gałęzi */
+:root {
+  --tagPadX: 5px;
+  --tagR: 999px;
+}
+#tree .trg {
+  padding: 0 var(--tagPadX);
+  border-radius: var(--tagR);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+}
 /* link w wierszu (4.2): jak na mapie – kolor gałęzi i podkreślenie, bez ↗ */
 #tree .trk {
   color: var(--c);

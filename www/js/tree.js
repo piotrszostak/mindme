@@ -182,11 +182,12 @@ function treeFilterMove(d) {
  * wyróżnione (pozycje w `linkShown`) @param {MapNode} n */
 function treeText(n) {
   const m = trShow?.hit.get(n.id),
-    lk = n.text.includes('](') || n.text.includes('://');
+    lk = n.text.includes('](') || n.text.includes('://'),
+    tg = n.text.includes('#');
   if (!n.text) return '&nbsp;';
-  if (!m && !lk) return esc(n.text);
+  if (!m && !lk && !tg) return esc(n.text);
   const h = new Set(m),
-    t = lk ? linkScan(n.text).s : n.text;
+    t = tagMark(lk ? linkScan(n.text).s : n.text);
   let s = '',
     on = false,
     i = 0;
@@ -195,6 +196,11 @@ function treeText(n) {
     if (st || c === LK_END) {
       /* <mark> domknięty przed granicą linku i otwarty za nią – poprawne zagnieżdżenie */
       s += (on ? '</mark>' : '') + (st ? '<span class="trk">' : '</span>') + (on ? '<mark>' : '');
+      continue;
+    }
+    if (c === TG_S || c === TG_E) {
+      /* tag (4.4): pigułka jak na mapie */
+      s += (on ? '</mark>' : '') + (c === TG_S ? '<span class="trg">' : '</span>') + (on ? '<mark>' : '');
       continue;
     }
     if (h.has(i++) !== on) s += (on = !on) ? '<mark>' : '</mark>';

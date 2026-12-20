@@ -67,13 +67,15 @@ function wordAt(n, mx, my) {
     acc += g;
   }
   if (c < 0) c = l.length - 1;
+  if (l[c] === TG_S) c++; /* znaczniki tagu (4.4) – litera obok */
+  if (l[c] === TG_E && c > 0) c--;
   if (l[c] === ' ' && c > 0) c--; /* odstęp – słowo po lewej */
   /* pozycja w linii → pozycja w `n.text`: znaki poza odstępami są te same, odstępy i nowe linie się sklejają */
   let p = 0;
   for (let j = 0; j <= li; j++)
     for (let q = 0; q < L[j].length; q++) {
       while (p < s.length && /\s/.test(s[p])) p++;
-      if (L[j][q] === ' ') continue;
+      if (L[j][q] === ' ' || L[j][q] === TG_S || L[j][q] === TG_E) continue;
       if (j === li && q === c) {
         if (!wordCh(s[p] || '')) return null;
         let a = p,

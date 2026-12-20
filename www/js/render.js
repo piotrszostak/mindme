@@ -285,7 +285,7 @@ function nodeHTML(n, col, extra = '') {
       (n.task === 1 ? 'text-decoration:line-through;opacity:.55' : ''),
     tf = tst ? ` style="${tst}"` : '';
   const pd = n.id === sel && !extra ? plusDisc(cl) : '';
-  return `${pd && plusMask(n)}<g class="${cls}" data-id="${n.id}"><title>${esc(n.text)}</title>${pd}<rect x="${n.x}" y="${n.y - n.h / 2}" width="${n.w}" height="${n.h}" rx="${ST.radius}" stroke="${cl}"${fs}/>${n.id === sel ? selRing(n) : ''}${taskBox(n, top + ex / 2 + LH / 2, cl)}<text${tf}>${ts}</text></g>`;
+  return `${pd && plusMask(n)}<g class="${cls}" data-id="${n.id}"><title>${esc(n.text)}</title>${pd}<rect x="${n.x}" y="${n.y - n.h / 2}" width="${n.w}" height="${n.h}" rx="${ST.radius}" stroke="${cl}"${fs}/>${n.id === sel ? selRing(n) : ''}${taskBox(n, top + ex / 2 + LH / 2, cl)}${ts.includes('class="tag"') ? tagRects(n, top, ex, tx, cl) : ''}<text${tf}>${ts}</text></g>`;
 }
 /** pole zadania (4.3) na wysokości pierwszej linii; kolor gałęzi, przy pełnym wypełnieniu biały – styl inline (eksport)
  * @param {MapNode} n @param {number} cy środek pierwszej linii @param {string} cl kolor gałęzi */

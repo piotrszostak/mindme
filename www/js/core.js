@@ -209,6 +209,17 @@ const tagList = s => {
   for (const m of tagSrc(s).matchAll(TAG_RE)) out.add(m[2].toLowerCase());
   return [...out];
 };
+/* znaczniki tagu w tekście wyświetlanym (prywatne znaki Unicode, poza zakresem linków E000–E0FF): początek, koniec */
+const TG_S = '',
+  TG_E = '';
+/** tekst wyświetlany (już po `linkScan`) z tagami w znacznikach; w tekście linku tagów nie ma @param {string} s */
+const tagMark = s =>
+  s.includes('#')
+    ? s
+        .split(/([-][^]*)/)
+        .map((p, i) => (i % 2 ? p : p.replace(TAG_RE, (_, a, t) => a + TG_S + '#' + t + TG_E)))
+        .join('')
+    : s;
 /** wszystkie tagi z pliku: nazwa małymi → pisownia z pierwszego wystąpienia i liczba węzłów @returns {Map<string, {t: string, c: number}>} */
 function tagCounts() {
   /** @type {Map<string, {t: string, c: number}>} */
