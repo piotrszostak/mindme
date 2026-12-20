@@ -151,7 +151,7 @@ Tag: `(^|\s)#[\p{L}\d_-]+` (flaga `u`), nie wewnątrz URL; wyświetlany jako pig
 
 **Ustalenia z wywiadu 2026-12-20 w `docs/decyzje.md` – mają pierwszeństwo przed opisem niżej** (m.in. węzeł stoi jak korzeń, przodkowie tylko w ścieżce pod paskiem; Ctrl+E). `f` i `:focus` włączają i wyłączają, Esc wyłącza. Widać tylko ścieżkę od korzenia i poddrzewo zaznaczonego węzła; reszta ukryta i nie zajmuje miejsca (stan widoku, nie zapisuje się do pliku). Wejście i wyjście – istniejące sprężyny i „duchy”. Na pasku górnym klikalna ścieżka „Projekt › Marketing › Strona www” (decyzja 2026-11-26): klik przenosi skupienie.
 
-### 4.6 Widok Markdown na żywo
+### 4.6 Widok Markdown na żywo ✅ (2026-12-20)
 
 **Ustalenia z wywiadu 2026-12-20 w `docs/decyzje.md` – mają pierwszeństwo przed opisem niżej** (m.in. mapa nadąża mimo linii, których nie pokaże; cały pobyt w .md = jeden krok cofania; pusty tekst nie zmienia mapy).
 

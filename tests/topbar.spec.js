@@ -422,6 +422,72 @@ test.describe('widok Markdown: linie, których mapa nie pokaże', () => {
   });
 });
 
+/* 4.6: mapa dogania tekst w trakcie pisania (decyzja 2026-12-20) – autozapis łapie pisanie, cały pobyt w .md to jeden krok cofania. */
+test.describe('widok Markdown na żywo', () => {
+  const vt = page => page.evaluate(() => vis().map(n => n.text));
+  const toMap = async page => {
+    await page.keyboard.press('Escape'); // pisanie → tryb vim
+    await page.click('#bv');
+    await expect(page.locator('#txt')).toBeHidden();
+  };
+  test.beforeEach(async ({ page }) => {
+    await page.evaluate(() => load('# T\n\n- a\n- b\n'));
+    await page.click('#bt');
+  });
+
+  test('pisanie zmienia mapę w tle i autozapis, tekst zostaje na ekranie', async ({ page }) => {
+    await page.fill('#txt', '# T\n\n- a\n- b\n- c\n');
+    await expect.poll(() => vt(page)).toEqual(['T', 'a', 'b', 'c']);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('mm.md'))).toContain('- c');
+    await expect(page.locator('#txt')).toBeVisible();
+  });
+
+  test('akapit nie zatrzymuje mapy; pasek stanu podaje numer jego linii; po poprawce mapa nadąża', async ({ page }) => {
+    await page.fill('#txt', '# T\n\nAkapit.\n\n- a\n- x\n');
+    await expect.poll(() => vt(page)).toEqual(['T', 'a', 'x']);
+    await expect(page.locator('#info')).toContainText('linia 3');
+    await page.fill('#txt', '# T\n\n- Akapit.\n\n- a\n- x\n');
+    await expect.poll(() => vt(page)).toEqual(['T', 'Akapit.', 'a', 'x']);
+  });
+
+  test('cały pobyt w .md to jeden krok cofania na mapie', async ({ page }) => {
+    const u0 = await page.evaluate(() => undoS.length);
+    await page.fill('#txt', '# T\n\n- a\n- b\n- c\n');
+    await expect.poll(() => vt(page)).toEqual(['T', 'a', 'b', 'c']);
+    await page.fill('#txt', '# T\n\n- a\n- b\n- c\n- d\n');
+    await expect.poll(() => vt(page)).toEqual(['T', 'a', 'b', 'c', 'd']);
+    await toMap(page);
+    expect(await page.evaluate(() => undoS.length)).toBe(u0 + 1);
+    expect(await vt(page)).toEqual(['T', 'a', 'b', 'c', 'd']);
+    await page.evaluate(() => undo());
+    expect(await vt(page)).toEqual(['T', 'a', 'b']);
+  });
+
+  test('zaznaczenie zostaje na węźle o tej samej ścieżce', async ({ page }) => {
+    await toMap(page);
+    await page.evaluate(() => go(first().children[1].id)); // „b”
+    await page.click('#bt');
+    await page.fill('#txt', '# T\n\n- nowy\n- a\n- b\n');
+    await expect.poll(() => vt(page)).toEqual(['T', 'nowy', 'a', 'b']);
+    expect(await page.evaluate(() => S().n.text)).toBe('b');
+  });
+
+  test('pusty tekst nie zmienia mapy ani autozapisu', async ({ page }) => {
+    await page.fill('#txt', '# T\n\n- a\n- b\n- c\n');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('mm.md'))).toContain('- c');
+    await page.fill('#txt', '');
+    await page.waitForTimeout(900); // dłużej niż opóźnienie mapy (300 ms) i autozapisu (500 ms)
+    expect(await vt(page)).toEqual(['T', 'a', 'b', 'c']);
+    expect(await page.evaluate(() => localStorage.getItem('mm.md'))).toContain('- c');
+  });
+
+  test('wyjście od razu po pisaniu: mapa ma ostatni tekst bez czekania', async ({ page }) => {
+    await page.fill('#txt', '# T\n\n- a\n- b\n- z\n');
+    await toMap(page);
+    expect(await vt(page)).toEqual(['T', 'a', 'b', 'z']);
+  });
+});
+
 test.describe('tło w kropki', () => {
   const dotsShown = page => page.locator('#dots').evaluate(e => getComputedStyle(e).display !== 'none');
   const dotsXY = page =>

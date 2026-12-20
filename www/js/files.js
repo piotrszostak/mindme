@@ -137,8 +137,7 @@ async function save() {
   if (editing) endEdit();
   if (tv) {
     if (!(await textLossOk('Zapisz mimo to'))) return;
-    root = parse($('txt').value);
-    syncLayout();
+    mdLive();
   }
   fhConflict = false; /* Ctrl+S sprawdza plik na dysku od nowa (i pyta, jeśli się zmienił) */
   if (fh && fhSkip) {
@@ -355,10 +354,13 @@ async function newMapAsk(t) {
 function loadFile(txt) {
   const t = $('txt');
   /* widok .md: niezapisany tekst trafia najpierw do mapy (Ctrl+Z na mapie go przywróci), a pole dostaje treść pliku */
-  if (tv && t.value !== tvOrig) load(t.value);
+  mdLive();
   fhSkip = load(txt);
   dirty = false;
-  if (tv) t.value = tvOrig = serialize(root);
+  if (tv) {
+    t.value = tvOrig = mdLiveLast = serialize(root);
+    mdLiveSnap = false; /* dalsze pisanie – nowy krok cofania, po wczytaniu pliku */
+  }
   if (fhSkip) info(skipInfo(fhSkip));
   return fhSkip;
 }
@@ -455,6 +457,60 @@ async function textLossOk(go) {
   $('txt').focus();
   return false;
 }
+/* ---- widok .md na żywo (4.6, decyzja 2026-12-20) ---- */
+/** opóźnienie mapy za tekstem (ms po ostatnim klawiszu) */
+const MD_LIVE_MS = 300;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let mdLiveT;
+/** tekst ostatnio przeniesiony na mapę */
+let mdLiveLast = '';
+/** pobyt w .md ma już swój krok cofania (cały pobyt = jeden krok) */
+let mdLiveSnap = false;
+/** numer pierwszej linii, której mapa nie pokaże, już podany w pasku stanu (0 – brak) */
+let mdLiveBad = 0;
+/** ścieżka węzła od korzenia mapy: tekst i miejsce wśród rodzeństwa na każdym poziomie @param {number} id */
+function nodePath(id) {
+  const p = [];
+  for (let f = find(id); f && f.p; f = find(f.p.id)) p.unshift({ t: f.n.text, i: f.p.children.indexOf(f.n) });
+  return p;
+}
+/** węzeł o tej ścieżce w bieżącej mapie: ten sam tekst (najpierw na tym samym miejscu), inaczej to samo miejsce;
+ * gdy poziomu brak – najgłębszy znaleziony (0 – żaden) @param {{ t: string, i: number }[]} p */
+function byPath(p) {
+  let n = root;
+  for (const s of p) {
+    const c = n.children;
+    if (!c.length) break;
+    n = c[s.i]?.text === s.t ? c[s.i] : c.find(x => x.text === s.t) || c[Math.min(s.i, c.length - 1)];
+  }
+  return n === root ? 0 : n.id;
+}
+/** tekst z widoku .md na mapę (bez widoku i bez czekania); pusty tekst mapy nie zmienia */
+function mdLive() {
+  clearTimeout(mdLiveT);
+  const v = $('txt').value;
+  if (!tv || v === mdLiveLast || !v.trim()) return;
+  mdLiveLast = v;
+  const ps = sel ? nodePath(sel) : null,
+    pf = fc ? nodePath(fc) : null;
+  if (!mdLiveSnap) snap();
+  mdLiveSnap = true;
+  root = parse(v);
+  const bad = root.skipAt?.[0] || 0;
+  delete root.skip;
+  delete root.skipAt;
+  if (bad && bad !== mdLiveBad) info(`linia ${bad}: mapa jej nie pokaże`);
+  mdLiveBad = bad;
+  syncLayout();
+  syncSide();
+  fc = pf ? byPath(pf) : 0;
+  sel = (ps && byPath(ps)) || first()?.id || 0;
+  changed(true);
+}
+$('txt').addEventListener('input', () => {
+  clearTimeout(mdLiveT);
+  mdLiveT = setTimeout(mdLive, MD_LIVE_MS);
+});
 /** panel wyglądu był otwarty przed wejściem w widok .md */
 let sideBack = false;
 async function toggleText() {
@@ -466,18 +522,20 @@ async function toggleText() {
     sideBack = $('side').classList.contains('open');
     if (sideBack) toggleSide();
     tv = true;
-    t.value = tvOrig = serialize(root);
+    t.value = tvOrig = mdLiveLast = serialize(root);
+    mdLiveSnap = false;
+    mdLiveBad = 0;
     t.style.display = 'block';
     t.focus();
     setMode('TEKST');
     hint('Esc – wróć do mapy');
   } else {
     if (t.value !== tvOrig && !(await textLossOk('Zamknij mimo to'))) return;
+    mdLive(); /* ostatnie klawisze, na które mapa jeszcze czekała */
     tv = false;
     t.style.display = 'none';
     setMode('NORMAL');
     hint('');
-    if (t.value !== tvOrig) load(t.value);
     if (sideBack) toggleSide();
     sideBack = false;
   }

@@ -475,6 +475,17 @@ test('widok .md: przełącznik, pasek edycji na ekranie, zmiana tekstu wraca na 
   await expect.poll(() => texts(page)).toContain('- Cztery\n');
 });
 
+/* 4.6 (decyzja 2026-12-20): telefon nie ma paska stanu – numer linii, której mapa nie pokaże, mówi dymek */
+test('widok .md na żywo: akapit – dymek z numerem linii, mapa w tle nadąża', async ({ page }) => {
+  await viewPick(page, 'vmd');
+  await press(page, page.locator('#txt'));
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type('Akapit\n- Pięć\n');
+  await expect(page.locator('#toast')).toContainText('mapa jej nie pokaże');
+  await expect.poll(() => page.evaluate(() => vis().map(n => n.text))).toContain('Pięć');
+  await expect(page.locator('#txt')).toBeVisible();
+});
+
 /* punkt 10 (decyzja 2026-12-09): ikony górnego paska bez podpisów – przytrzymanie pokazuje nazwę, nic nie wykonuje */
 test('górny pasek: przytrzymanie ikony pokazuje dymek z nazwą i jej nie wykonuje; stuknięcie działa', async ({
   page,
