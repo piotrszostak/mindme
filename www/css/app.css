@@ -158,6 +158,61 @@ button:disabled {
 #tagF[hidden] {
   display: none;
 }
+/* ścieżka skupienia (4.5): ta sama pigułka co #tagF; razem – ścieżka wyżej, filtr tagu pod nią */
+:root {
+  --fcMax: calc(100vw - 2 * var(--barGap));
+  --fcSPad: 6px;
+  --fcSGap: 4px;
+}
+#fcP {
+  position: absolute;
+  top: calc(var(--topH) + var(--tagFGap));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--tagFIn);
+  padding: var(--islPad) var(--islPad) var(--islPad) var(--tagFPad);
+  white-space: nowrap;
+  font-weight: 600;
+  width: max-content;
+  max-width: var(--fcMax);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+#fcP[hidden] {
+  display: none;
+}
+#fcPT {
+  display: flex;
+  align-items: center;
+  gap: var(--fcSGap);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+#fcP .fcS {
+  flex: none;
+  width: auto;
+  min-width: 0;
+  display: block;
+  line-height: var(--btnH);
+  padding: 0 var(--fcSPad);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+#fcP .fcS:last-child {
+  flex: 0 1 auto;
+}
+#fcP .fcD {
+  opacity: 0.5;
+}
+#fcP:not([hidden]) ~ #tagF {
+  top: calc(var(--topH) + 2 * var(--tagFGap) + var(--barH));
+}
 /* przygaszone przez filtr tagu: węzły, krawędzie i wiersze drzewka; układ bez zmian */
 :root {
   --tagDim: 0.25;

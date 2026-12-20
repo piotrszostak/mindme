@@ -323,7 +323,7 @@ function hitGo(i) {
   hi = i;
   sel = hits[hi];
   showSel();
-  go(sel);
+  render(); /* nie `go` – trafienie poza gałęzią w skupieniu ma je wyłączyć (`fcCheck`), nie zostać pominięte */
   info(`trafienie ${hi + 1} z ${hits.length}`);
 }
 /** komenda „:” → czynność (null – nieznana) @param {string} c @returns {{ id: string, t: string, f: () => unknown } | null} */

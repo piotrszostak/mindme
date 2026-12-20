@@ -305,6 +305,9 @@ interface Elements {
   srIc: HTMLSpanElement;
   sr: HTMLInputElement;
   srK: HTMLElement;
+  fcP: HTMLDivElement;
+  fcPT: HTMLSpanElement;
+  fcPX: HTMLButtonElement;
   tagF: HTMLDivElement;
   tagFT: HTMLSpanElement;
   tagFX: HTMLButtonElement;

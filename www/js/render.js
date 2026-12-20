@@ -344,6 +344,58 @@ function tagFSync() {
   e.hidden = !tagF || tv;
   if (tagF) $('tagFT').textContent = '#' + (tagCounts().get(tagF)?.t || tagF);
 }
+/** ścieżka skupienia (4.5): pigułka „Projekt › Marketing › Strona www ✕” pod górnym paskiem; skracana od lewej */
+function fcPathSync() {
+  const e = $('fcP');
+  /** @type {MapNode[]} */
+  const path = [];
+  for (let f = fcF(); f; f = f.p && f.p !== root ? find(f.p.id) : null) path.unshift(f.n);
+  e.hidden = !path.length || tv;
+  const t = $('fcPT');
+  if (e.hidden) return t.replaceChildren();
+  const mk = (/** @type {number} */ i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'fcS';
+    b.dataset.id = String(path[i].id);
+    b.textContent = path[i].text.replace(/[\uE000-\uE1FF]/g, '') || '·';
+    return b;
+  };
+  const draw = (/** @type {number} */ from) => {
+    t.replaceChildren();
+    if (from) {
+      const d = document.createElement('span');
+      d.className = 'fcD';
+      d.textContent = '…';
+      t.append(d);
+    }
+    for (let i = from; i < path.length; i++) {
+      if (i > from || from) {
+        const s = document.createElement('span');
+        s.className = 'fcD';
+        s.textContent = '›';
+        t.append(s);
+      }
+      t.append(mk(i));
+    }
+  };
+  let from = 0;
+  draw(0);
+  while (from < path.length - 1 && t.scrollWidth > t.clientWidth + 1) draw(++from);
+}
+/** przenosi skupienie na przodka `id` albo (0) wyłącza je */
+/** @param {number} id */
+function fcGoto(id) {
+  fc = id;
+  if (id && !sel) sel = id;
+  render(true);
+  fitView();
+}
+$('fcP').addEventListener('click', ev => {
+  const b = /** @type {HTMLElement} */ (ev.target).closest('.fcS');
+  if (b instanceof HTMLElement && b.dataset.id) fcGoto(Number(b.dataset.id));
+});
+$('fcPX').onclick = () => fcGoto(0);
 /** włącza filtr tagu `t` (bez `#`, dowolna wielkość liter) albo wyłącza ('') @param {string} t */
 function setTagF(t) {
   const want = t.replace(/^#/, '').toLowerCase();
@@ -358,6 +410,7 @@ function render(keepView) {
   fcCheck();
   lay();
   tagFSync();
+  fcPathSync();
   let nd = '';
   /** @type {[MapNode, string] | null} rodzic miejsca upuszczenia i jego kolor */
   let band = null;

@@ -242,7 +242,7 @@ const ACT = [
     tip: 'Pokazuje tylko gałąź zaznaczonego węzła; drugi raz na tym węźle albo Esc – wyłącza',
     d: 'tylko gałąź zaznaczonego węzła; na innym węźle – głębiej; drugi raz albo Esc wyłącza',
     f: () => toggleFocus(),
-    off: () => needSel(),
+    off: () => (fc ? '' : needSel()) /* włączone skupienie wyłącza się też bez zaznaczenia */,
   },
   {
     id: 'undo',

@@ -347,6 +347,8 @@ function ctxItems(touch) {
       : n && tagList(n.text).length
         ? [mi('tagf', { f: () => tagCmd(sel, undefined, touch) })]
         : []),
+    /* skupienie (4.5): na węźle; włączone – „Wyłącz skupienie” na węźle w centrum i bez zaznaczenia */
+    ...(n || fc ? [mi('focus', fc && (!n || fc === sel) ? { t: 'Wyłącz skupienie' } : {})] : []),
     ...(n && !isRoot ? [mi('task')] : []) /* zadanie (4.3); na telefonie przez „Więcej” */,
     mi('note'),
     ...(n && hasNote(n) ? [mi('delnote')] : []),

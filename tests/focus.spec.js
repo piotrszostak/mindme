@@ -95,6 +95,133 @@ test.describe('włączanie i wyłączanie', () => {
   });
 });
 
+test.describe('brzegi', () => {
+  test('Enter na węźle w centrum dodaje dziecko, nie brata', async ({ page }) => {
+    await loadMap(page, MD);
+    await pick(page, 'Marketing');
+    await page.keyboard.press('f');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Nowe');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => [fc === S()?.p?.id, fcN()?.children.map(c => c.text)])).toEqual([
+      true,
+      ['Strona www', 'Ulotki', 'Nowe'],
+    ]);
+  });
+
+  test('strzałki, hjkl, 0 i $ nie wychodzą poza gałąź', async ({ page }) => {
+    await loadMap(page, MD);
+    await pick(page, 'Strona www');
+    await page.keyboard.press('f');
+    for (const k of ['ArrowLeft', 'ArrowUp', 'ArrowDown', 'h', 'k', 'j', '0', '$']) {
+      await page.keyboard.press(k);
+      expect(await page.evaluate(() => [S()?.n.text, !!fc]), k).toEqual(['Strona www', true]);
+    }
+    await page.keyboard.press('ArrowRight');
+    expect(await page.evaluate(() => S()?.n.text)).toBe('Treści');
+    await page.keyboard.press('ArrowLeft');
+    expect(await page.evaluate(() => S()?.n.text)).toBe('Strona www');
+  });
+
+  test('układ „obie”: strzałka w lewo z węzła w centrum idzie do dziecka po lewej', async ({ page }) => {
+    await loadMap(page, '<!--layout:both-->\n# R\n\n- A\n  - B\n    - 1\n    - 2\n    - 3\n    - 4\n- C\n');
+    await pick(page, 'B');
+    await page.keyboard.press('f');
+    await page.keyboard.press('ArrowLeft');
+    const t = await page.evaluate(() => [S()?.n.text, S()?.n.s]);
+    expect(t[1]).toBe(-1);
+    expect(['3', '4']).toContain(t[0]);
+  });
+
+  test('usunięty węzeł w centrum – skupienie na najbliższym przodku; cofnięcie przywraca węzeł w gałęzi', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    await pick(page, 'Strona www');
+    await page.keyboard.press('f');
+    await page.keyboard.press('Delete');
+    expect((await shown(page)).vis).toEqual(['Marketing', 'Ulotki']);
+    await page.keyboard.press('Control+z');
+    expect((await shown(page)).vis).toEqual(['Marketing', 'Strona www', 'Treści', 'Grafika', 'Ulotki']);
+  });
+
+  test('węzeł w centrum zniknął z modelu (np. zmiana z drugiej karty) – skupienie na korzeniu jego mapy', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    await pick(page, 'Marketing');
+    await page.keyboard.press('f');
+    await page.evaluate(() => {
+      const p = /** @type {MapNode} */ (find(fc)?.p);
+      p.children.splice(p.children.indexOf(/** @type {MapNode} */ (fcN())), 1);
+      sel = p.id;
+      render(true);
+    });
+    expect((await shown(page)).vis).toEqual(['Projekt', 'Finanse', 'Budżet']); /* inna mapa („Dom”) dalej ukryta */
+  });
+
+  test('szukanie: trafienie poza gałęzią wyłącza skupienie i zaznacza trafienie', async ({ page }) => {
+    await loadMap(page, MD);
+    await pick(page, 'Marketing');
+    await page.keyboard.press('f');
+    await page.evaluate(() => search('Zakupy'));
+    expect(await page.evaluate(() => [fc, S()?.n.text])).toEqual([0, 'Zakupy']);
+  });
+
+  test('szukanie w gałęzi zostawia skupienie', async ({ page }) => {
+    await loadMap(page, MD);
+    await pick(page, 'Marketing');
+    await page.keyboard.press('f');
+    await page.evaluate(() => search('Ulotki'));
+    expect(await page.evaluate(() => [!!fc, S()?.n.text])).toEqual([true, 'Ulotki']);
+  });
+
+  test('relacja do węzła poza gałęzią – bez linii; w gałęzi – jest', async ({ page }) => {
+    await loadMap(
+      page,
+      '# R\n\n- A\n  - B <!--id:b1--> <!--rel:c1-->\n  - D <!--id:d1-->\n- C <!--id:c1--> <!--rel:d1-->\n'
+    );
+    expect(await page.locator('#g path.rel').count()).toBe(2);
+    await pick(page, 'A');
+    await page.keyboard.press('f');
+    expect(await page.locator('#g path.rel').count()).toBe(0);
+    await page.evaluate(() => {
+      const b = /** @type {MapNode} */ (vis().find(n => n.text === 'B'));
+      b.rel = ['d1'];
+      render(true);
+    });
+    expect(await page.locator('#g path.rel').count()).toBe(1);
+  });
+
+  test('eksport SVG obejmuje całą mapę, skupienie zostaje', async ({ page }) => {
+    await loadMap(page, MD);
+    await pick(page, 'Strona www');
+    await page.keyboard.press('f');
+    const s = await page.evaluate(async () => (await exportSvg()).s);
+    for (const t of ['Projekt', 'Finanse', 'Dom', 'Zakupy', 'Treści']) expect(s).toContain(t);
+    expect((await shown(page)).vis).toEqual(['Strona www', 'Treści', 'Grafika']);
+  });
+});
+
+test.describe('menu', () => {
+  test('menu podręczne: „Skup się” na węźle; włączone – „Wyłącz skupienie” na węźle w centrum', async ({ page }) => {
+    await loadMap(page, MD);
+    await pick(page, 'Marketing');
+    await page.evaluate(() => ctxMenu(100, 100));
+    await page.locator('#menu [data-act="focus"]').click();
+    expect((await shown(page)).vis[0]).toBe('Marketing');
+    await pick(page, 'Ulotki');
+    await page.evaluate(() => ctxMenu(100, 100));
+    await expect(page.locator('#menu [data-act="focus"]')).toHaveText(/Skup się/);
+    await page.keyboard.press('Escape');
+    await pick(page, 'Marketing');
+    await page.evaluate(() => ctxMenu(100, 100));
+    await expect(page.locator('#menu [data-act="focus"]')).toHaveText(/Wyłącz skupienie/);
+    await page.locator('#menu [data-act="focus"]').click();
+    expect(await page.evaluate(() => fc)).toBe(0);
+  });
+});
+
 test.describe('drzewko', () => {
   test('drzewko pokazuje tę samą gałąź', async ({ page }) => {
     await loadMap(page, MD);
@@ -103,5 +230,66 @@ test.describe('drzewko', () => {
     await page.evaluate(() => setView('tree'));
     const t = await page.locator('#tree .trw').allTextContents();
     expect(t.map(s => s.trim())).toEqual(['Marketing', 'Strona www', 'Treści', 'Grafika', 'Ulotki']);
+  });
+});
+
+test.describe('ścieżka', () => {
+  const MDL =
+    '# Projekt\n\n- Marketing\n  - Strona www\n    - Treści #t\n    - Grafika\n  - Ulotki\n- Finanse\n\n# Dom\n\n- Zakupy\n';
+  const segs = page => page.locator('#fcP .fcS').allTextContents();
+
+  test('pokazuje przodków i węzeł w centrum; bez skupienia ukryta', async ({ page }) => {
+    await loadMap(page, MD);
+    await expect(page.locator('#fcP')).toBeHidden();
+    await pick(page, 'Strona www');
+    await page.keyboard.press('f');
+    await expect(page.locator('#fcP')).toBeVisible();
+    expect((await segs(page)).map(s => s.trim())).toEqual(['Projekt', 'Marketing', 'Strona www']);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#fcP')).toBeHidden();
+  });
+
+  test('klik w przodka przenosi skupienie; ✕ wyłącza; w widoku .md ukryta', async ({ page }) => {
+    await loadMap(page, MD);
+    await pick(page, 'Strona www');
+    await page.keyboard.press('f');
+    await page.locator('#fcP .fcS', { hasText: 'Marketing' }).click();
+    expect((await shown(page)).vis).toEqual(['Marketing', 'Strona www', 'Treści', 'Grafika', 'Ulotki']);
+    expect((await segs(page)).map(s => s.trim())).toEqual(['Projekt', 'Marketing']);
+    await page.evaluate(() => setView('md'));
+    await expect(page.locator('#fcP')).toBeHidden();
+    await page.evaluate(() => setView('map'));
+    await expect(page.locator('#fcP')).toBeVisible();
+    await page.locator('#fcPX').click();
+    await expect(page.locator('#fcP')).toBeHidden();
+    expect(await page.evaluate(() => fc)).toBe(0);
+  });
+
+  test('długa ścieżka na wąskim ekranie: skrócona od lewej, ostatni element widać', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 700 });
+    await loadMap(
+      page,
+      '# Bardzo długa nazwa korzenia mapy\n\n- Druga bardzo długa nazwa gałęzi\n  - Trzecia długa nazwa poziomu\n    - Ostatni\n'
+    );
+    await pick(page, 'Ostatni');
+    await page.evaluate(() => toggleFocus());
+    const s = (await segs(page)).map(x => x.trim());
+    expect(s.at(-1)).toBe('Ostatni');
+    expect(s.length).toBeLessThan(4);
+    await expect(page.locator('#fcP')).toContainText('…');
+    const b = await page.locator('#fcP').boundingBox();
+    expect(b && b.x >= 0 && b.x + b.width <= 360).toBe(true);
+  });
+
+  test('filtr tagu i skupienie naraz: obie pigułki widać, nie nakładają się', async ({ page }) => {
+    await loadMap(page, MDL);
+    await pick(page, 'Marketing');
+    await page.keyboard.press('f');
+    await page.evaluate(() => setTagF('t'));
+    await expect(page.locator('#tagF')).toBeVisible();
+    await expect(page.locator('#fcP')).toBeVisible();
+    const a = /** @type {any} */ (await page.locator('#fcP').boundingBox());
+    const t = /** @type {any} */ (await page.locator('#tagF').boundingBox());
+    expect(t.y).toBeGreaterThanOrEqual(a.y + a.height);
   });
 });

@@ -302,6 +302,27 @@ async function ownFontCSS(text) {
 /** mapa jako dokument SVG (do pobrania i do rysowania PNG) */
 async function exportSvg() {
   if (editing) endEdit();
+  const keep = fc;
+  if (keep) {
+    fc = 0; /* eksport zawsze całej mapy (4.5) – na chwilę bez skupienia, w tym samym kroku (przed `await`) */
+    render(true);
+  }
+  let pic;
+  try {
+    pic = svgBody();
+  } finally {
+    if (keep) {
+      fc = keep;
+      render(true);
+      settle();
+    }
+  }
+  const font = await ownFontCSS(pic.txt);
+  const s = `<svg xmlns="http://www.w3.org/2000/svg" width="${pic.w}" height="${pic.h}" viewBox="${pic.b.x0 - pic.P} ${pic.b.y0 - pic.P} ${pic.w} ${pic.h}"><rect x="${pic.b.x0 - pic.P}" y="${pic.b.y0 - pic.P}" width="${pic.w}" height="${pic.h}" style="fill:${pic.v('--bg')}"/><style>${font}.emo{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;font-weight:normal}rect{fill:${pic.v('--card')};stroke-width:${ST.nb}}text{fill:${pic.v('--fg')};font:${fw()} ${ST.fs}px ${ff().replace(/"/g, "'")};dominant-baseline:central}</style>${pic.inner}</svg>`;
+  return { s, w: pic.w, h: pic.h };
+}
+/** treść obrazu z bieżącego rysunku (bez czcionek) */
+function svgBody() {
   settle();
   const b = bounds();
   /* relacje wybrzuszają się poza węzły – obraz obejmuje też ich krzywe (współrzędne mapy, jak `bounds`) */
@@ -325,9 +346,7 @@ async function exportSvg() {
     .replace(/<g class="pd"[\s\S]*?<\/g>/g, '') /* kółko „+” (bez zagnieżdżonych <g>) */
     .replace(/<mask id="pdm"[\s\S]*?<\/mask>/g, '') /* i jego maska */
     .replace(/ class="n[^"]*"/g, '');
-  const font = await ownFontCSS($('g').textContent || '');
-  const s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${b.x0 - P} ${b.y0 - P} ${w} ${h}"><rect x="${b.x0 - P}" y="${b.y0 - P}" width="${w}" height="${h}" style="fill:${v('--bg')}"/><style>${font}.emo{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;font-weight:normal}rect{fill:${v('--card')};stroke-width:${ST.nb}}text{fill:${v('--fg')};font:${fw()} ${ST.fs}px ${ff().replace(/"/g, "'")};dominant-baseline:central}</style>${inner}</svg>`;
-  return { s, w, h };
+  return { b, P, w, h, v, inner, txt: $('g').textContent || '' };
 }
 /** czysty Markdown: bez znaczników `<!--…-->` (`\<!--` to zwykły tekst, zasada 0.18); linia z samymi znacznikami znika
  * @param {string} v */

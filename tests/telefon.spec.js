@@ -853,3 +853,19 @@ test('tag: stuknięcie zaznacza, „Filtruj tag” w „Więcej” włącza filt
   expect(await page.evaluate(() => tagF)).toBe('');
   await expect(page.locator('#tagF')).toBeHidden();
 });
+
+/* skupienie (4.5): „Skup się” w „Więcej”, potem „Wyłącz skupienie” w tym samym miejscu */
+test('skupienie: „Skup się” w „Więcej” pokazuje gałąź, drugi raz – wyłącza', async ({ page }) => {
+  await loadMap(page, '# R\n\n- A\n  - A1\n- B\n');
+  await page.waitForTimeout(1000);
+  await pressAt(page, ...(await box(page, 'A').then(b => [b.cx, b.cy])));
+  await press(page, page.locator('#pbar [data-pb="menu"]'));
+  const m = page.locator('#menu');
+  await press(page, m.locator('[data-act="focus"]'));
+  expect(await page.evaluate(() => vis().map(n => n.text))).toEqual(['A', 'A1']);
+  await expect(m).toBeHidden();
+  await press(page, page.locator('#pbar [data-pb="menu"]'));
+  await expect(m.locator('[data-act="focus"]')).toHaveText(/Wyłącz skupienie/);
+  await press(page, m.locator('[data-act="focus"]'));
+  expect(await page.evaluate(() => fc)).toBe(0);
+});

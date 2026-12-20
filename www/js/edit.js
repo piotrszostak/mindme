@@ -303,7 +303,7 @@ function addSib(id, after) {
   const f = find(id);
   if (!f) return;
   const p = f.p;
-  if (!p) return addChild(id);
+  if (!p || id === fc) return addChild(id); /* węzeł w skupieniu stoi jak korzeń (4.5) */
   const back = sel;
   snap();
   const n = mk('');

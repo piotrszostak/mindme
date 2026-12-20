@@ -419,11 +419,27 @@ let fc = 0;
 const fcN = () => (fc ? find(fc)?.n || null : null);
 /** węzeł w centrum skupienia z rodzicem */
 const fcF = () => (fc ? find(fc) : null);
-/** skupienie gaśnie, gdy węzła w centrum już nie ma albo zaznaczenie wyszło poza gałąź (szukanie, wklejenie) */
+/** przodkowie węzła w centrum (najbliższy pierwszy) z ostatniego rysowania – na wypadek jego usunięcia @type {number[]} */
+let fcPath = [];
+/** węzeł w centrum usunięty – skupienie na najbliższym istniejącym przodku; zaznaczenie poza gałęzią (szukanie,
+ * wklejenie) – skupienie gaśnie */
 function fcCheck() {
-  const n = fcN();
-  if (fc && (!n || (sel && !find(sel, n)))) fc = 0;
+  if (!fc) return;
+  let f = find(fc);
+  if (!f) {
+    fc = fcPath.find(id => id && find(id)) || 0;
+    f = fc ? find(fc) : null;
+  }
+  if (!f || (sel && !find(sel, f.n))) {
+    fc = 0;
+    fcPath = [];
+    return;
+  }
+  fcPath = [];
+  for (let p = f.p; p && !p.top; p = find(p.id)?.p || null) fcPath.push(p.id);
 }
+/** czy węzeł należy do gałęzi w skupieniu (bez skupienia – każdy) @param {number} id */
+const inFc = id => !fc || !!find(id, fcN() || root);
 /** głębokość węzła w centrum (0 – korzeń mapy) */
 function fcDepth() {
   let d = 0;

@@ -485,6 +485,7 @@ async function toggleText() {
 }
 function syncText() {
   $('tagF').hidden = !tagF || tv; /* filtr tagu (4.4) nie dotyczy tekstu .md */
+  fcPathSync(); /* ścieżka skupienia (4.5) – tak samo */
   $('bt').setAttribute('aria-pressed', String(tv));
   $('btr').setAttribute('aria-pressed', String(trv));
   $('bv').setAttribute('aria-pressed', String(!tv && !trv));

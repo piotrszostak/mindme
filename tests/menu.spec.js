@@ -36,8 +36,20 @@ test.describe('menu podręczne węzła', () => {
     await expect(page.locator('#menu .mh')).toHaveText('Węzeł: Dwa');
     const it = await items(page);
     // 3.8: 8 pozycji, bez „Duplikuj” i „Przenieś do…” (są w palecie); „Usuń połączenia” tylko przy węźle z relacją;
-    // od 4.1 „Notatka” („Usuń notatkę” tylko przy węźle z notatką); od 4.3 „Zadanie” (nie przy tytule mapy)
-    expect(it.map(i => i[0])).toEqual(['child', 'sib', 'fold', 'copy', 'cut', 'paste', 'task', 'note', 'link', 'del']);
+    // od 4.1 „Notatka” („Usuń notatkę” tylko przy węźle z notatką); od 4.3 „Zadanie” (nie przy tytule mapy); od 4.5 „Skup się”
+    expect(it.map(i => i[0])).toEqual([
+      'child',
+      'sib',
+      'fold',
+      'copy',
+      'cut',
+      'paste',
+      'focus',
+      'task',
+      'note',
+      'link',
+      'del',
+    ]);
     expect(it.map(i => i[2])).toEqual([
       'Tab',
       'Enter',
@@ -45,6 +57,7 @@ test.describe('menu podręczne węzła', () => {
       'Ctrl+C',
       'Ctrl+X',
       'Ctrl+V',
+      'Ctrl+E',
       'Ctrl+Enter',
       'Ctrl+Shift+Enter',
       'Ctrl+L',

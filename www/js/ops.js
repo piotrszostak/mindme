@@ -653,6 +653,7 @@ function toggleFocus() {
 }
 /** zaznacz węzeł @param {number} id @param {boolean} [keepView] */
 function go(id, keepView) {
+  if (!inFc(id)) return; /* skupienie (4.5): strzałki i skoki nie wychodzą poza gałąź */
   sel = id;
   render(keepView);
 }
@@ -663,7 +664,8 @@ function sibIdx(d, n) {
   if (!f.p) return;
   const pf = find(f.p.id);
   /* dzieci korzenia w układzie „obie” – tylko te po tej samej stronie */
-  const a = f.p !== root && pf && pf.p === root ? f.p.children.filter(c => c.s === f.n.s) : f.p.children;
+  const a =
+    f.p !== root && pf && (pf.p === root || f.p.id === fc) ? f.p.children.filter(c => c.s === f.n.s) : f.p.children;
   let i = a.indexOf(f.n) + d * n;
   i = Math.max(0, Math.min(a.length - 1, i));
   go(a[i].id);
@@ -691,7 +693,7 @@ function shift(key) {
   if (dir === 'down') return v ? (fwd ? indent() : outdent()) : moveSib(fwd ? 1 : -1);
   if (v) return moveSib(fwd ? 1 : -1);
   /* strona dzieci: korzeń mapy – według układu, inne węzły – strona ich gałęzi (`s` z `lay()`) */
-  const side = f.p === root ? (dir === 'left' ? -1 : 1) : f.n.s;
+  const side = f.p === root || f.n.id === fc ? (dir === 'left' ? -1 : 1) : f.n.s;
   return (fwd ? 1 : -1) === side ? indent() : outdent();
 }
 /* strzałki zgodne z tym, co widać na ekranie (zależnie od układu i strony) */
@@ -712,7 +714,7 @@ function arrow(key) {
   }
   if (key === 'ArrowUp' || key === 'ArrowDown') return sibIdx(key === 'ArrowDown' ? 1 : -1, 1);
   const s = key === 'ArrowRight' ? 1 : -1;
-  if (p === root) return toChild(n, c => c.s === s);
+  if (p === root || n.id === fc) return toChild(n, c => c.s === s); /* węzeł w skupieniu stoi jak korzeń */
   if (n.s === s) toChild(n);
   else go(p.id);
 }
