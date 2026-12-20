@@ -751,3 +751,117 @@ test.describe('„Nowa mapa”: pytanie, gdy coś zginie', () => {
     expect(Math.abs(r.dy)).toBeLessThan(80);
   });
 });
+
+/* 4.7 (decyzja 2026-12-20): „Nowa mapa” = okienko z listą szablonów; lista po angielsku, węzły po polsku;
+   szablon zastępuje mapę jak dotąd; po utworzeniu edycja korzenia */
+test.describe('4.7 Szablony przy nowej mapie', () => {
+  /** treść mapy bez znaczników (styl, układ) */
+  const md = page => page.evaluate(() => serialize(root).replace(/<!--.*?-->\n?/g, ''));
+  /** szablon po nazwie listy (wariant retrospektywy – druga nazwa) */
+  const build = (page, n, v = '') =>
+    page.evaluate(
+      ([n, v]) => {
+        const t = TPL.find(x => x.n === n);
+        newMap('', (v ? t.v.find(x => x.n === v) : t).m());
+        return serialize(root).replace(/<!--.*?-->\n?/g, '');
+      },
+      [n, v]
+    );
+
+  test('treść szablonów: SWOT, łańcuch 5 Whys, trzy retrospektywy; zapis i odczyt bez strat', async ({ page }) => {
+    expect(await build(page, 'SWOT')).toBe('# SWOT\n\n- Mocne strony\n- Słabe strony\n- Szanse\n- Zagrożenia\n');
+    expect(await build(page, '5 Whys')).toBe(
+      '# Problem\n\n- Dlaczego?\n  - Dlaczego?\n    - Dlaczego?\n      - Dlaczego?\n' +
+        '        - Dlaczego?\n          - Przyczyna źródłowa\n'
+    );
+    const R = 'Retrospective';
+    expect(await build(page, R, 'Went well / Improve / Actions')).toBe(
+      '# Retrospektywa\n\n- Co poszło dobrze\n- Co poprawić\n- Działania\n'
+    );
+    expect(await build(page, R, 'Start / Stop / Continue')).toBe(
+      '# Retrospektywa\n\n- Zacząć\n- Przestać\n- Kontynuować\n'
+    );
+    expect(await build(page, R, 'Mad / Sad / Glad')).toBe('# Retrospektywa\n\n- Złość\n- Smutek\n- Radość\n');
+    for (const t of await page.evaluate(() => TPL.flatMap(x => (x.v || [x]).map(y => serialize(forest([y.m()]))))))
+      expect(await page.evaluate(s => serialize(parse(s)), t)).toBe(t);
+  });
+
+  test('okienko: lista, Enter = pusta mapa z edycją korzenia; Esc nic nie zmienia', async ({ page }) => {
+    const before = await md(page);
+    void page.evaluate(() => newMapPick());
+    await expect(ask(page).locator('button')).toHaveText(['Pusta mapa', 'SWOT', '5 Whys', 'Retrospective …', 'Anuluj']);
+    await page.keyboard.press('Escape');
+    await expect(ask(page)).toBeHidden();
+    expect(await md(page)).toBe(before);
+    void page.evaluate(() => newMapPick());
+    await expect(ask(page)).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(ask(page)).toBeHidden();
+    await expect(page.locator('#ed')).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(await md(page)).toBe('# Nowa mapa\n\n');
+  });
+
+  test('strzałki i j / k przesuwają wybór; SWOT z edycją korzenia; Ctrl+Z wraca', async ({ page }) => {
+    const before = await md(page);
+    void page.evaluate(() => newMapPick());
+    await expect(ask(page)).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('j');
+    await page.keyboard.press('k');
+    await expect(ask(page).getByRole('button', { name: 'SWOT' })).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp'); /* z góry na dół listy */
+    await expect(ask(page).getByRole('button', { name: 'Anuluj' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#ed')).toBeVisible();
+    await page.keyboard.type('SWOT: nowa praca');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => md(page)).toMatch(/^# SWOT: nowa praca\n\n- Mocne strony\n/);
+    await page.evaluate(() => {
+      undo();
+      undo();
+    });
+    expect(await md(page)).toBe(before);
+  });
+
+  test('Retrospective …: drugie okienko z wariantami; Esc zamyka wszystko', async ({ page }) => {
+    const before = await md(page);
+    void page.evaluate(() => newMapPick());
+    await ask(page).getByRole('button', { name: 'Retrospective …' }).click();
+    await expect(ask(page).locator('button')).toHaveText([
+      'Went well / Improve / Actions',
+      'Start / Stop / Continue',
+      'Mad / Sad / Glad',
+      'Anuluj',
+    ]);
+    await page.keyboard.press('Escape');
+    await expect(ask(page)).toBeHidden();
+    expect(await md(page)).toBe(before);
+    void page.evaluate(() => newMapPick());
+    await ask(page).getByRole('button', { name: 'Retrospective …' }).click();
+    await ask(page).getByRole('button', { name: 'Start / Stop / Continue' }).click();
+    await expect(page.locator('#ed')).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(await md(page)).toBe('# Retrospektywa\n\n- Zacząć\n- Przestać\n- Kontynuować\n');
+  });
+
+  test('mapa bez pliku: najpierw szablon, potem pytanie o zapis; „Anuluj” zostawia mapę', async ({ page }) => {
+    await page.evaluate(() => load('# Moja\n\n- a\n'));
+    void page.evaluate(() => newMapPick());
+    await ask(page).getByRole('button', { name: 'SWOT' }).click();
+    await expect(ask(page)).toContainText('nie jest zapisana w pliku');
+    await ask(page).getByRole('button', { name: 'Anuluj' }).click();
+    await expect(ask(page)).toBeHidden();
+    await expect(page.locator('#ed')).toBeHidden();
+    expect(await md(page)).toBe('# Moja\n\n- a\n');
+    void page.evaluate(() => newMapPick());
+    await ask(page).getByRole('button', { name: 'SWOT' }).click();
+    await ask(page).getByRole('button', { name: 'Zastąp' }).click();
+    await expect(page.locator('#ed')).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(await md(page)).toMatch(/^# SWOT\n/);
+  });
+});

@@ -210,13 +210,15 @@ const skipInfo = n => `Pominięto ${n} ${lin(n, 'linię')} spoza mapy – plik n
  * Z polem (`field`): wklejenie w pole kończy pytanie wynikiem −2, a tekst i HTML są w `askPaste`.
  * @param {string} text @param {string[]} labels @param {boolean} [field] pole tekstowe nad przyciskami
  * @param {[string, string][]} [items] lista pod pytaniem: [numer, tekst] (wstawiane jako tekst, nie HTML)
+ * @param {boolean} [list] przyciski jeden pod drugim (wybór z listy, strzałki / j k)
  * @returns {Promise<number>} numer wybranego przycisku
  */
-function ask(text, labels, field = false, items = []) {
+function ask(text, labels, field = false, items = [], list = false) {
   const d = $('ask');
   askEnd(-1); /* poprzednie pytanie (jeśli jeszcze otwarte) kończy się jak „Anuluj” */
   askKey = false;
   d.classList.toggle('field', field);
+  d.classList.toggle('list', list);
   $('askf').value = '';
   $('askt').textContent = text;
   askL.replaceChildren(
@@ -283,7 +285,15 @@ $('ask').addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     e.preventDefault();
     askEnd(-1);
+    return;
   }
+  const dn = e.key === 'ArrowDown' || e.key === 'j',
+    up = e.key === 'ArrowUp' || e.key === 'k';
+  if (!$('ask').classList.contains('list') || !(dn || up) || e.ctrlKey || e.altKey || e.metaKey) return;
+  e.preventDefault();
+  const bs = [...$('askb').children],
+    i = bs.indexOf(/** @type {Element} */ (document.activeElement));
+  /** @type {HTMLElement} */ (bs[(i + (dn ? 1 : -1) + bs.length) % bs.length]).focus();
 });
 $('ask').addEventListener('cancel', e => {
   e.preventDefault(); /* inne prośby o zamknięcie (np. „wstecz” na Androidzie) – jak Anuluj */
@@ -305,10 +315,11 @@ function load(txt) {
   changed();
   return n;
 }
-/** nowa mapa z jednym korzeniem (cofalne) @param {string} t tytuł (pusty – „Nowa mapa”) */
-function newMap(t) {
+/** nowa mapa z jednym korzeniem (cofalne)
+ * @param {string} t tytuł (pusty – „Nowa mapa”) @param {MapNode} [m] gotowy korzeń (szablon) zamiast pustego */
+function newMap(t, m) {
   snap();
-  root = forest([mk(t || 'Nowa mapa')]);
+  root = forest([m || mk(t || 'Nowa mapa')]);
   sel = first().id;
   fh = null;
   fhName = '';
@@ -332,8 +343,9 @@ function mapTrivial() {
 }
 /** „Nowa mapa” z menu i palety (decyzja 2026-12-05): pyta tylko, gdy bieżąca mapa zginęłaby –
  * nie ma jej w pliku (i nie jest startowa ani pusta) albo zmian nie udało się zapisać do pliku
- * @param {string} t tytuł (pusty – „Nowa mapa”) */
-async function newMapAsk(t) {
+ * @param {string} t tytuł (pusty – „Nowa mapa”) @param {MapNode} [m] gotowy korzeń (szablon)
+ * @returns {Promise<boolean>} czy nowa mapa powstała */
+async function newMapAsk(t, m) {
   if (editing) endEdit();
   if (fh && dirty) await autosave(); /* zmiany czekające na autozapis idą do pliku od razu */
   const q = fh
@@ -344,11 +356,54 @@ async function newMapAsk(t) {
     if (c === 0) {
       if (fh) {
         await save();
-        if (dirty) return;
-      } else if (!(await saveNew())) return;
-    } else if (c !== 1) return;
+        if (dirty) return false;
+      } else if (!(await saveNew())) return false;
+    } else if (c !== 1) return false;
   }
-  newMap(t);
+  newMap(t, m);
+  return true;
+}
+/** gałąź z listy tekstów (bez dzieci) @param {string} t @param {string[]} ch */
+const tplNode = (t, ch) =>
+  mk(
+    t,
+    ch.map(x => mk(x))
+  );
+/** szablon: nazwa na liście i korzeń (`m`) albo warianty do drugiego wyboru (`v`)
+ * @typedef {{ n: string, m?: () => MapNode, v?: Tpl[] }} Tpl */
+/** szablony nowej mapy (4.7, decyzja 2026-12-20): nazwy metod po angielsku, węzły po polsku @type {Tpl[]} */
+const TPL = [
+  { n: 'SWOT', m: () => tplNode('SWOT', ['Mocne strony', 'Słabe strony', 'Szanse', 'Zagrożenia']) },
+  {
+    n: '5 Whys',
+    m: () => {
+      let n = mk('Przyczyna źródłowa');
+      for (let i = 0; i < 5; i++) n = mk('Dlaczego?', [n]);
+      return mk('Problem', [n]);
+    },
+  },
+  {
+    n: 'Retrospective',
+    v: [
+      {
+        n: 'Went well / Improve / Actions',
+        m: () => tplNode('Retrospektywa', ['Co poszło dobrze', 'Co poprawić', 'Działania']),
+      },
+      { n: 'Start / Stop / Continue', m: () => tplNode('Retrospektywa', ['Zacząć', 'Przestać', 'Kontynuować']) },
+      { n: 'Mad / Sad / Glad', m: () => tplNode('Retrospektywa', ['Złość', 'Smutek', 'Radość']) },
+    ],
+  },
+];
+/** „Nowa mapa” z menu, palety i `:new`: wybór pustej mapy albo szablonu, potem edycja tytułu (4.7) */
+async function newMapPick() {
+  if (editing) endEdit();
+  const pick = /** @param {string} q @param {Tpl[]} l */ async (q, l) =>
+    l[await ask(q, [...l.map(x => x.n + (x.v ? ' …' : '')), 'Anuluj'], false, [], true)];
+  let t = await pick('Nowa mapa', [{ n: 'Pusta mapa', m: () => mk('Nowa mapa') }, ...TPL]);
+  if (t?.v) t = await pick(t.n, t.v);
+  if (!t?.m || !(await newMapAsk('', t.m()))) return;
+  startEdit(first().id);
+  $('ed').select(); /* pisanie zastępuje nazwę szablonu, Esc ją zostawia */
 }
 /** otwarty plik: linie spoza mapy wstrzymują zapis do niego (zob. save) @param {string} txt */
 function loadFile(txt) {

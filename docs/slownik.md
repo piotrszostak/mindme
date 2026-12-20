@@ -7,7 +7,8 @@ Jedna nazwa na jedno pojęcie – w interfejsie, w planie (`ROADMAP.md`), w doku
 | Pojęcie               | Znaczenie                                                                                            | W kodzie                                                    |
 | --------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | plik                  | jeden plik `.md`; może zawierać kilka map                                                            | `parse`, `serialize`                                        |
-| mapa                  | korzeń z całym drzewem; „Nowa mapa” dodaje do pliku nowy korzeń                                      | dziecko `root`                                              |
+| mapa                  | korzeń z całym drzewem; „Nowa mapa” zastępuje ją pustą albo szablonem, „Dodaj korzeń” dokłada obok    | dziecko `root`                                              |
+| szablon               | gotowa mapa do wyboru w „Nowa mapa” (SWOT, 5 Whys, Retrospective); nazwa po angielsku, węzły po polsku | `TPL`, `newMapPick`                                         |
 | korzeń                | najwyższy węzeł mapy (`# tytuł` w pliku)                                                             | `root.children[i]` – sam `root` to niewidoczny kontener map |
 | węzeł                 | jeden punkt mapy (`- tekst` w pliku)                                                                 | `MapNode`                                                   |
 | gałąź                 | węzeł razem ze wszystkimi potomkami („Kopiuj gałąź”)                                                 |                                                             |

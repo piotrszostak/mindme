@@ -880,3 +880,20 @@ test('skupienie: „Skup się” w „Więcej” pokazuje gałąź, drugi raz �
   await press(page, m.locator('[data-act="focus"]'));
   expect(await page.evaluate(() => fc)).toBe(0);
 });
+
+test('„Nowa mapa” z szablonu (4.7): ☰ → lista cała na ekranie, SWOT, „Zastąp” → edycja tytułu', async ({ page }) => {
+  await press(page, page.locator('#bm'));
+  await press(page, page.locator('#menu [data-act="new"]'));
+  const ask = page.locator('#ask');
+  await expect(ask.locator('button')).toHaveText(['Pusta mapa', 'SWOT', '5 Whys', 'Retrospective …', 'Anuluj']);
+  await expectOnScreen(page, '#askb button');
+  await press(page, ask.getByRole('button', { name: 'SWOT' }));
+  await press(page, ask.getByRole('button', { name: 'Zastąp' })); /* mapa testowa nie jest w pliku */
+  await expect(page.locator('#ed')).toBeVisible();
+  expect(await page.evaluate(() => root.children[0].children.map(n => n.text))).toEqual([
+    'Mocne strony',
+    'Słabe strony',
+    'Szanse',
+    'Zagrożenia',
+  ]);
+});

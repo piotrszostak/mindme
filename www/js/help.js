@@ -87,7 +87,8 @@ const HELP = {
   'Komendy (:)': [
     [':', 'otwiera pole u góry z dwukropkiem: wpisana komenda jest pierwsza na liście, Enter ją uruchamia'],
     [':w|:e', 'zapisz / otwórz'],
-    [':new tytuł', 'nowa mapa'],
+    [':new', 'nowa mapa: pusta albo z szablonu (SWOT, 5 Whys, Retrospective)'],
+    [':new tytuł', 'pusta nowa mapa z tym tytułem'],
     [':text', 'widok Markdown'],
     [':layout ' + Object.keys(LAY)[0], 'układ: ' + Object.keys(LAY).join(', ')],
     [':export svg', 'eksport: svg, png albo md (lista bez znaczników)'],

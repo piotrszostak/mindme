@@ -157,7 +157,9 @@ Tag: `(^|\s)#[\p{L}\d_-]+` (flaga `u`), nie wewnątrz URL; wyświetlany jako pig
 
 Dziś widok Markdown (`:text`) zmienia mapę dopiero przy zamknięciu, a linie, których mapa nie pokaże, wywołują pytanie (A.7). Zadanie: mapa dogania tekst w trakcie pisania (ok. 300 ms po ostatnim klawiszu, przez `snap()` – da się cofnąć), zaznaczenie zostaje na węźle o tej samej ścieżce. Dopóki są linie, których mapa nie pokaże, model się nie zmienia, a `info()` raz podaje numer pierwszej takiej linii. Testy: akapit nie zmienia mapy; po poprawce mapa się aktualizuje.
 
-### 4.7 Szablony przy nowej mapie
+### 4.7 Szablony przy nowej mapie ✅ (2026-12-20)
+
+**Ustalenia z wywiadu 2026-12-20 w `docs/decyzje.md` – mają pierwszeństwo przed opisem niżej** (m.in. szablon zastępuje mapę jak „Nowa mapa”, nie trafia obok; trzy warianty retrospektywy).
 
 „Nowa mapa” i `:new` proponują pustą mapę albo 2–3 wbudowane szablony (SWOT, 5× Dlaczego, retrospektywa – zestaw potwierdź). Szablon trafia do bieżącego pliku jako nowa mapa. Własne szablony – etap 9.
 
