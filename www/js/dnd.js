@@ -71,9 +71,14 @@ function dndStart(id, cx, cy, touch = false) {
   };
   sel = id;
   sv.classList.add('dnd');
-  hint('upuść: na środku węzła – jako dziecko, przy jego brzegu albo obok – jako brat · Esc – anuluj');
+  hint(DND_HINT);
   render(true);
   return true;
+}
+const DND_HINT = 'upuść: na środku węzła – jako dziecko, przy jego brzegu albo obok – jako brat · Esc – anuluj';
+/** po przesunięciu miejsca upuszczenia: w skupieniu miejsce poza gałęzią jest niewidoczne – mówi o tym podpowiedź */
+function dndHint() {
+  if (fc) hint(inFc(-1) ? DND_HINT : 'upuść tutaj – obok gałęzi w skupieniu; skupienie się wyłączy · Esc – anuluj');
 }
 /** szerokość skrajnego paska węzła (część wymiaru wzdłuż rzędu braci), który wstawia brata zamiast dziecka */
 const DROP_EDGE = 0.3;
@@ -140,7 +145,10 @@ function dndUpdate(cx, cy) {
   d.gy = my - d.gdy;
   const c = dropAt(d, mx, my);
   if (!d.touch) {
-    if (c && placePh(d, c)) render(true);
+    if (c && placePh(d, c)) {
+      render(true);
+      dndHint();
+    }
     return;
   }
   /* palcem: miejsce przenosi się dopiero, gdy palec postoi nad nowym miejscem – przejazd przez mapę jej nie rusza */
@@ -154,7 +162,10 @@ function dndUpdate(cx, cy) {
   dndT = setTimeout(() => {
     if (dnd !== d || d.wait !== c) return;
     d.wait = undefined;
-    if (placePh(d, c)) render(true);
+    if (placePh(d, c)) {
+      render(true);
+      dndHint();
+    }
     kick();
   }, DND_WAIT);
 }

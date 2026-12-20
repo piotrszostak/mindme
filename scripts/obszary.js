@@ -49,7 +49,7 @@ const MAPA = {
   'www/js/palette.js': ['palette', 'search', 'notes', 'tags'],
   'www/js/whichkey.js': ['keys'],
   'www/js/nodebar.js': ['nodebar', 'telefon'],
-  'www/js/dnd.js': ['dnd', 'touch'],
+  'www/js/dnd.js': ['dnd', 'touch', 'focus'],
   'www/js/pointer.js': ['touch', 'dnd', 'hover', 'telefon', 'notes', 'links', 'tasks', 'tags', 'focus'],
   'www/js/main.js': ['view', 'files', 'fonts'],
   'www/css/app.css': ['telefon', 'nocny', 'topbar', 'hover'],

@@ -1,7 +1,7 @@
 /* Tryb skupienia (4.5, decyzja 2026-12-20): widać tylko gałąź węzła w centrum skupienia, stoi jak korzeń;
    przodkowie w ścieżce pod paskiem; stan widoku – nie w pliku. */
 const { test, expect } = require('@playwright/test');
-const { open, loadMap, expectNoOverlaps, boxes } = require('./helpers');
+const { open, loadMap, expectNoOverlaps, boxes, box, at, texts } = require('./helpers');
 
 test.beforeEach(async ({ page }) => open(page));
 
@@ -174,6 +174,52 @@ test.describe('brzegi', () => {
     await page.keyboard.press('f');
     await page.evaluate(() => search('Ulotki'));
     expect(await page.evaluate(() => [!!fc, S()?.n.text])).toEqual([true, 'Ulotki']);
+  });
+
+  /** chwyta węzeł `from` myszą i jedzie w punkt (fx, fy) węzła `to`; `drop` – puszcza */
+  async function drag(page, from, to, fx, fy, drop = true) {
+    const a = await box(page, from);
+    await page.mouse.move(a.cx, a.cy);
+    await page.mouse.down();
+    await page.mouse.move(a.cx + 15, a.cy + 5, { steps: 3 });
+    await page.mouse.move(...at(await box(page, to), fx, fy));
+    if (drop) await page.mouse.up();
+  }
+
+  test('przeciąganie w gałęzi zostawia skupienie (także w trakcie)', async ({ page }) => {
+    await loadMap(page, MD);
+    await pick(page, 'Strona www');
+    await page.keyboard.press('f');
+    await drag(page, 'Treści', 'Grafika', 0.5, 0.95, false);
+    expect(await page.evaluate(() => [!!dnd, fcN()?.text])).toEqual([true, 'Strona www']);
+    await page.mouse.up();
+    expect((await shown(page)).vis).toEqual(['Strona www', 'Grafika', 'Treści']);
+  });
+
+  test('przeniesienie poza gałąź wyłącza skupienie: przeciąganie obok węzła w centrum, „Przenieś do…”, Shift+Tab', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    await pick(page, 'Strona www');
+    await page.keyboard.press('f');
+    await drag(page, 'Treści', 'Strona www', 0.5, 0.95, false);
+    expect(await page.evaluate(() => fc)).not.toBe(0); /* w trakcie skupienie zostaje, podpowiedź mówi, co się stanie */
+    await expect(page.locator('#hint')).toContainText('skupienie się wyłączy');
+    await page.mouse.up();
+    expect(await page.evaluate(() => [fc, S()?.n.text])).toEqual([0, 'Treści']);
+    expect(await texts(page)).toContain('  - Strona www\n    - Grafika\n  - Treści\n');
+
+    await pick(page, 'Strona www');
+    await page.keyboard.press('f');
+    await pick(page, 'Grafika');
+    await page.evaluate(() => moveTo(root.children[1].id)); /* do mapy „Dom” */
+    expect(await page.evaluate(() => [fc, S()?.n.text])).toEqual([0, 'Grafika']);
+
+    await pick(page, 'Marketing');
+    await page.keyboard.press('f');
+    await pick(page, 'Ulotki');
+    await page.keyboard.press('Shift+Tab');
+    expect(await page.evaluate(() => [fc, S()?.n.text])).toEqual([0, 'Ulotki']);
   });
 
   test('relacja do węzła poza gałęzią – bez linii; w gałęzi – jest', async ({ page }) => {

@@ -422,7 +422,8 @@ const fcF = () => (fc ? find(fc) : null);
 /** przodkowie węzła w centrum (najbliższy pierwszy) z ostatniego rysowania – na wypadek jego usunięcia @type {number[]} */
 let fcPath = [];
 /** węzeł w centrum usunięty – skupienie na najbliższym istniejącym przodku; zaznaczenie poza gałęzią (szukanie,
- * wklejenie) – skupienie gaśnie */
+ * wklejenie, przeniesienie) – skupienie gaśnie; w trakcie przeciągania liczy się dopiero upuszczenie (przeciągany
+ * węzeł jest wtedy poza drzewem, na jego miejscu stoi `ph`) */
 function fcCheck() {
   if (!fc) return;
   let f = find(fc);
@@ -430,7 +431,7 @@ function fcCheck() {
     fc = fcPath.find(id => id && find(id)) || 0;
     f = fc ? find(fc) : null;
   }
-  if (!f || (sel && !find(sel, f.n))) {
+  if (!f || (sel && !dnd && !find(sel, f.n))) {
     fc = 0;
     fcPath = [];
     return;
