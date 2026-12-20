@@ -35,6 +35,7 @@ const IC = {
   emoji: 'M12 21a9 9 0 100-18 9 9 0 000 18z M8 14s1.5 2 4 2 4-2 4-2 M9 9.5h.01 M15 9.5h.01',
   sliders: 'M4 6h9 M17 6h3 M15 4v4 M4 12h3 M11 12h9 M9 10v4 M4 18h11 M19 18h1 M17 16v4',
   close: 'M6 6l12 12 M18 6L6 18',
+  tag: 'M5 9h15 M4 15h15 M10 4L8 20 M16 4l-2 16', // # – filtr tagu (4.4)
   map: 'M9 10h6v4H9z M15 12h2 M17 12c2 0 2-5 4-5 M17 12c2 0 2 5 4 5 M9 12H7 M7 12c-2 0-2-5-4-5 M7 12c-2 0-2 5-4 5',
   down: 'M12 5v14 M6 13l6 6 6-6',
   delline: 'M3 12h10 M16 9l5 6 M21 9l-5 6', // linia z krzyżykiem: usuń całą linię (widok .md)

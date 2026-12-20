@@ -341,6 +341,12 @@ function ctxItems(touch) {
     }),
     '-',
     ...(n && linkList(n.text).length ? [mi('url', { f: () => openLinks(sel, undefined, touch) })] : []),
+    /* filtr tagu (4.4): przy węźle z tagiem; włączony – „Wyłącz filtr” niezależnie od węzła */
+    ...(tagF
+      ? [mi('tagf', { t: 'Wyłącz filtr #' + tagF })]
+      : n && tagList(n.text).length
+        ? [mi('tagf', { f: () => tagCmd(sel, undefined, touch) })]
+        : []),
     ...(n && !isRoot ? [mi('task')] : []) /* zadanie (4.3); na telefonie przez „Więcej” */,
     mi('note'),
     ...(n && hasNote(n) ? [mi('delnote')] : []),

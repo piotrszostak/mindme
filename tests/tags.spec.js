@@ -135,6 +135,103 @@ test.describe('filtr tagu', () => {
   });
 });
 
+/** zaznacza węzeł o tekście `t` */
+const pick = (page, t) => page.evaluate(x => go(vis().find(n => n.text === x).id), t);
+const IMD = '# R\n\n- Strona #praca\n  - Tekst\n- Dwa tagi #pilne #Dom\n- Bez tagu\n- Dom #dom\n';
+
+test.describe('włączanie filtra', () => {
+  test('Ctrl+Shift+F i # przy jednym tagu – filtr; drugi raz – wyłącza; Ctrl+F dalej szuka', async ({ page }) => {
+    await loadMap(page, IMD);
+    await pick(page, 'Strona #praca');
+    await page.keyboard.press('Control+Shift+F');
+    expect(await page.evaluate(() => tagF)).toBe('praca');
+    await expect(page.locator('#sr')).not.toBeFocused();
+    await page.keyboard.press('Control+Shift+F');
+    expect(await page.evaluate(() => tagF)).toBe('');
+    await page.keyboard.press('#');
+    expect(await page.evaluate(() => tagF)).toBe('praca');
+    await page.keyboard.press('#');
+    expect(await page.evaluate(() => tagF)).toBe('');
+    await page.keyboard.press('Control+f');
+    await expect(page.locator('#sr')).toBeFocused();
+  });
+
+  test('kilka tagów – lista do wyboru (pisownia z pliku)', async ({ page }) => {
+    await loadMap(page, IMD);
+    await pick(page, 'Dwa tagi #pilne #Dom');
+    await page.keyboard.press('Control+Shift+F');
+    await expect(page.locator('#menu [data-act="tagf-pilne"]')).toHaveText(/#pilne/);
+    await expect(page.locator('#menu [data-act="tagf-dom"]')).toHaveText(/#Dom/);
+    await page.locator('#menu [data-act="tagf-dom"]').click();
+    expect(await page.evaluate(() => tagF)).toBe('dom');
+    expect(await dimmed(page)).toEqual(['R', 'Strona #praca', 'Tekst', 'Bez tagu']);
+  });
+
+  test('węzeł bez tagu – paleta z tagami z pliku i liczbą węzłów; litery zawężają', async ({ page }) => {
+    await loadMap(page, IMD);
+    await pick(page, 'Bez tagu');
+    await page.keyboard.press('Control+Shift+F');
+    await expect(page.locator('#sr')).toHaveValue(':tag ');
+    const rows = () =>
+      page.$$eval('#srL .pi', r =>
+        r.map(x => [x.querySelector('.pt').textContent, x.querySelector('.ps')?.textContent])
+      );
+    await expect.poll(rows).toEqual([
+      ['#Dom', '2 węzły'],
+      ['#praca', '1 węzeł'],
+      ['#pilne', '1 węzeł'],
+    ]);
+    await page.keyboard.type('pi');
+    await expect.poll(rows).toEqual([['#pilne', '1 węzeł']]);
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => tagF)).toBe('pilne');
+  });
+
+  test(':tag nazwa włącza, :tag wyłącza', async ({ page }) => {
+    await loadMap(page, IMD);
+    await page.evaluate(() => exec('tag #Praca'));
+    expect(await page.evaluate(() => tagF)).toBe('praca');
+    await page.evaluate(() => exec('tag'));
+    expect(await page.evaluate(() => tagF)).toBe('');
+  });
+
+  test('zwykły klik w pigułkę zaznacza; Ctrl+klik filtruje, ten sam drugi raz wyłącza', async ({ page }) => {
+    await loadMap(page, IMD);
+    await page.evaluate(() => deselect());
+    const p = await page.evaluate(() => {
+      const id = vis().find(n => n.text === 'Strona #praca').id,
+        r = document.querySelector(`#g .n[data-id="${id}"] .tgp`).getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    await page.mouse.click(p.x, p.y);
+    expect(await page.evaluate(() => [S()?.n.text, tagF])).toEqual(['Strona #praca', '']);
+    await page.keyboard.down('Control');
+    await page.mouse.click(p.x, p.y);
+    expect(await page.evaluate(() => tagF)).toBe('praca');
+    await page.waitForTimeout(500); /* drugie kliknięcie nie jest dwuklikiem */
+    await page.mouse.click(p.x, p.y);
+    await page.keyboard.up('Control');
+    expect(await page.evaluate(() => tagF)).toBe('');
+  });
+
+  test('menu podręczne: „Filtruj tag” przy węźle z tagiem, „Wyłącz filtr” przy włączonym', async ({ page }) => {
+    await loadMap(page, IMD);
+    await pick(page, 'Bez tagu');
+    await page.evaluate(() => ctxMenu(100, 100));
+    await expect(page.locator('#menu [data-act="tagf"]')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await pick(page, 'Strona #praca');
+    await page.evaluate(() => ctxMenu(100, 100));
+    await page.locator('#menu [data-act="tagf"]').click();
+    expect(await page.evaluate(() => tagF)).toBe('praca');
+    await pick(page, 'Bez tagu');
+    await page.evaluate(() => ctxMenu(100, 100));
+    await expect(page.locator('#menu [data-act="tagf"]')).toHaveText(/Wyłącz filtr #praca/);
+    await page.locator('#menu [data-act="tagf"]').click();
+    expect(await page.evaluate(() => tagF)).toBe('');
+  });
+});
+
 test.describe('pigułka', () => {
   test('na mapie: tło pod tagiem, tekst za tagiem nie nachodzi, węzeł szerszy o odstępy', async ({ page }) => {
     await loadMap(page, '# R\n\n- Strona #praca dla klienta\n- Strona praca dla klienta\n');

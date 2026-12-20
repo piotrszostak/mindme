@@ -132,6 +132,27 @@ function openLinks(id = sel, at, touch) {
     touch
   );
 }
+/** „Filtruj tag” (4.4, decyzja 2026-12-20): włączony filtr – wyłącza; jeden tag węzła – filtr od razu; kilka – lista
+ * przy węźle (jak „Otwórz link”); węzeł bez tagu – paleta z tagami z pliku
+ * @param {number} [id] @param {{ x: number, y: number }} [at] @param {boolean} [touch] */
+function tagCmd(id = sel, at, touch) {
+  if (tagF) return setTagF('');
+  const f = id ? find(id) : null,
+    L = f ? tagList(f.n.text) : [];
+  if (!L.length) return openPal(':tag ');
+  if (L.length === 1) return setTagF(L[0]);
+  const C = tagCounts(),
+    [x, y] = at ? [at.x, at.y] : nodeScreen();
+  openMenu(
+    [
+      { head: 'Filtruj tag' },
+      ...L.map(t => ({ id: 'tagf-' + t, ic: 'tag', t: '#' + (C.get(t)?.t || t), f: () => setTagF(t) })),
+    ],
+    x,
+    y,
+    touch
+  );
+}
 /** identyfikatory, których po zmianie nic nie używa, znikają z pliku (tylko u węzłów, których dotyczyła zmiana)
  * @param {Iterable<MapNode>} touched */
 function dropKeys(touched) {

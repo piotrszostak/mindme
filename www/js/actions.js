@@ -219,6 +219,18 @@ const ACT = [
     f: () => openLinks(),
     off: () => needSel() || (linkList(/** @type {Found} */ (S()).n.text).length ? '' : 'węzeł nie ma linku'),
   },
+  /* filtr tagu (4.4, decyzja 2026-12-20); `:tag nazwa` / `:tag` – w `cmdFind` */
+  {
+    id: 'tagf',
+    ic: 'tag',
+    t: 'Filtruj tag',
+    k: ['Ctrl+Shift+F'],
+    v: ['#'],
+    c: 'tag',
+    tip: 'Przygasza gałęzie bez tagu zaznaczonego węzła; drugi raz – wyłącza',
+    d: 'tag węzła; kilka – lista; bez tagu – tagi z pliku; drugi raz, Esc albo ✕ wyłącza; też Ctrl+klik w tag',
+    f: () => tagCmd(),
+  },
   {
     id: 'undo',
     ic: 'undo',

@@ -243,6 +243,17 @@ const linkAt = (id, x, y) => {
     if (inRect(e.getBoundingClientRect(), x, y, 2)) return Number(/** @type {SVGElement} */ (e).dataset.l);
   return -1;
 };
+/** tag (małymi, bez `#`) pigułki pod punktem ekranu w węźle `id` albo '' (4.4); pigułki i ich tspan w tej samej
+ * kolejności @param {number} id @param {number} x @param {number} y */
+const tagAt = (id, x, y) => {
+  const g = document.querySelector(`#g .n[data-id="${id}"]`);
+  if (!g) return '';
+  const R = g.querySelectorAll('.tgp'),
+    T = g.querySelectorAll('tspan.tag');
+  for (let i = 0; i < R.length; i++)
+    if (inRect(R[i].getBoundingClientRect(), x, y, 1)) return (T[i]?.textContent || '').replace(/^#/, '').toLowerCase();
+  return '';
+};
 /** czy punkt ekranu trafia w pole zadania węzła `id` (z zapasem `pad` px) @param {number} id @param {number} x @param {number} y @param {number} pad */
 const taskHit = (id, x, y, pad) => {
   const e = document.querySelector(`#g .n[data-id="${id}"] .tb`);

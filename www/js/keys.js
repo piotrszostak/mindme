@@ -45,7 +45,7 @@ function normal(ev) {
       c: copy,
       d: duplicate,
       x: cut,
-      f: () => openFind(true),
+      f: sh ? () => tagCmd() : () => openFind(true) /* Ctrl+Shift+F – filtr tagu (4.4) */,
       k: () => openPal(),
       m: moveList /* Firefox: wyciszanie karty – oddaje je stronie (preventDefault) */,
       l: sh
@@ -263,6 +263,9 @@ function normal(ev) {
     case '/':
       openFind(false);
       break;
+    case '#':
+      tagCmd(); /* filtr tagu (4.4) */
+      break;
     case '?':
     case 'F1': // ukryty alias
       toggleHelp();
@@ -325,6 +328,10 @@ function cmdFind(c) {
     full = [a, ...r].join(' ');
   if (a === 'test')
     return { id: '', t: 'Test zapisu', f: () => info(selfTest() ? 'round-trip OK' : 'round-trip BŁĄD') };
+  if (a === 'tag')
+    return arg
+      ? { id: 'tagf', t: `Filtruj tag #${arg.replace(/^#/, '')}`, f: () => setTagF(arg) }
+      : { id: 'tagf', t: 'Wyłącz filtr tagu', f: () => setTagF('') };
   if (a === 'new' && arg) return { id: 'new', t: `Nowa mapa „${arg}”`, f: () => newMapAsk(arg) };
   if (a === 'theme' && (arg === 'dark' || arg === 'light'))
     return { id: 'theme', t: arg === 'dark' ? 'Tryb ciemny' : 'Tryb jasny', f: () => toggleTheme(arg) };

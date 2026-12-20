@@ -145,6 +145,13 @@ sv.addEventListener('pointerup', e => {
     go(d.id, true);
     return openUrl(linkList(/** @type {Found} */ (find(d.id)).n.text)[li].u);
   }
+  /* Ctrl+klik w pigułkę tagu (4.4): filtr tego tagu, ten sam drugi raz – wyłącza; zwykły klik zaznacza jak dotąd */
+  const tg = !editing && (e.ctrlKey || e.metaKey) ? tagAt(d.id, d.x, d.y) : '';
+  if (tg) {
+    lastTap = { t: 0, id: 0 };
+    go(d.id, true);
+    return setTagF(tagF === tg ? '' : tg);
+  }
   if (dbl) {
     const f = d.touch ? find(d.id) : null; /* palec: słowo pod palcem (prośba użytkownika 2026-12-04); mysz bez zmian */
     return startEdit(d.id, false, undefined, false, f && wordAt(f.n, ...mapPt(d.x, d.y)));

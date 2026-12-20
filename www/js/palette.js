@@ -145,14 +145,42 @@ function keyHit(a, q) {
   const [k0, v0] = palKeys(a);
   return k ? [k, ...(v0 ? [v0] : [])] : [...(a.k && k0 ? [k0] : []), /** @type {string} */ (v)];
 }
+/** pozycja palety dla znanej komendy „:” @param {{ id: string, t: string }} x @param {string} s @returns {PalItem} */
+const cmdItem = (x, s) => ({ id: x.id || 'cmd', t: x.t, keys: [':' + s], off: '', f: () => exec(s), rec: x.id });
+/** tagi z pliku pasujące do `q` (litery po kolei, jak nazwy czynności): „#praca” i liczba węzłów; najlepsze
+ * dopasowanie, potem najczęstsze @param {string} q @returns {PalItem[]} */
+function tagItems(q) {
+  const w = words(q.replace(/^#/, ''));
+  return [...tagCounts()]
+    .flatMap(([k, { t, c }]) => {
+      const m = w.length ? fuzzy(w, t) : { s: 0, at: [] };
+      return m ? [{ k, t, c, m }] : [];
+    })
+    .sort((a, b) => b.m.s - a.m.s || b.c - a.c)
+    .map(({ k, t, c, m }) => ({
+      id: 'tag-' + k,
+      t: '#' + t,
+      keys: [],
+      off: '',
+      f: () => setTagF(k),
+      rec: '',
+      hit: m.at.map(i => i + 1),
+      sub: `${c} ${pl(c, 'węzeł', 'węzły', 'węzłów')}`,
+    }));
+}
 /** pozycje dla wpisanego tekstu @param {string} q @returns {PalItem[]} */
 function palList(q) {
   const isCmd = q[0] === ':',
     s = (isCmd ? q.slice(1) : q).trim(),
     w = words(s),
     x = isCmd && s ? cmdFind(s) : null;
+  /* `:tag …` (4.4): tagi z pliku z liczbą węzłów; wpisana nazwa tagu, którego nie ma – zostaje sama komenda */
+  if (isCmd && /^tag(\s|$)/.test(s)) {
+    const T = tagItems(s.slice(3).trim());
+    if (T.length) return x && !s.slice(3).trim() && tagF ? [cmdItem(x, s), ...T] : T;
+  }
   /** @type {PalItem[]} pełna, znana komenda jest pierwsza */
-  const top = x ? [{ id: x.id || 'cmd', t: x.t, keys: [':' + s], off: '', f: () => exec(s), rec: x.id }] : [];
+  const top = x ? [cmdItem(x, s)] : [];
   const all = palActs(),
     order = [...palRecent.map(id => all.find(a => a.id === id)), ...all].filter(
       /** @returns {a is Act} */ (a, i, l) => !!a && l.indexOf(a) === i

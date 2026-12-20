@@ -166,6 +166,16 @@ const PAIRS = [
     },
   ],
   [
+    'filtruj tag (węzeł bez tagu – paleta z tagami z pliku)',
+    'R',
+    ['Control+Shift+F'],
+    ['#'],
+    async p => {
+      await expect(p.locator('#sr')).toHaveValue(':tag ');
+      await p.keyboard.press('Escape');
+    },
+  ],
+  [
     'paleta komend',
     'R',
     ['Control+k'],
