@@ -231,6 +231,19 @@ const ACT = [
     d: 'tag węzła; kilka – lista; bez tagu – tagi z pliku; drugi raz, Esc albo ✕ wyłącza; też Ctrl+klik w tag',
     f: () => tagCmd(),
   },
+  /* tryb skupienia (4.5, decyzja 2026-12-20) */
+  {
+    id: 'focus',
+    ic: 'eye',
+    t: 'Skup się',
+    k: ['Ctrl+E'],
+    v: ['f'],
+    c: 'focus',
+    tip: 'Pokazuje tylko gałąź zaznaczonego węzła; drugi raz na tym węźle albo Esc – wyłącza',
+    d: 'tylko gałąź zaznaczonego węzła; na innym węźle – głębiej; drugi raz albo Esc wyłącza',
+    f: () => toggleFocus(),
+    off: () => needSel(),
+  },
   {
     id: 'undo',
     ic: 'undo',

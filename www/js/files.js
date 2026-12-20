@@ -296,6 +296,7 @@ function load(txt) {
   closeNote(); /* zapis notatki w starej mapie (jeden krok cofania) – nowa mapa ma inne id węzłów */
   snap();
   root = parse(txt);
+  fc = 0; /* nowa mapa – skupienie wyłączone (4.5) */
   const n = root.skip || 0;
   delete root.skip;
   syncLayout();

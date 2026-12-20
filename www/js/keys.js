@@ -52,6 +52,7 @@ function normal(ev) {
         ? () => relMenuSel()
         : linkPick /* przeglądarka: pasek adresu – w trybie mapy oddaje skrót stronie (preventDefault) */,
       g: () => jump(sh ? -1 : 1),
+      e: sh ? null : () => toggleFocus() /* skupienie (4.5); przeglądarka: pole szukania – oddaje skrót stronie */,
       Enter: sh ? () => openNote() : toggleTask /* notatka (4.1) / zadanie (4.3) */,
       Backspace: sh ? () => delNote() : null,
       '/': toggleHelp,
@@ -266,6 +267,9 @@ function normal(ev) {
     case '#':
       tagCmd(); /* filtr tagu (4.4) */
       break;
+    case 'f':
+      toggleFocus(); /* skupienie (4.5) */
+      break;
     case '?':
     case 'F1': // ukryty alias
       toggleHelp();
@@ -274,6 +278,7 @@ function normal(ev) {
       if ($('help').classList.contains('open')) toggleHelp();
       else if ($('side').classList.contains('open')) toggleSide();
       else if (tagF) setTagF(''); /* filtr tagu (4.4) – przed wyjściem z drzewka i odznaczeniem */
+      else if (fc) toggleFocus(); /* skupienie (4.5) – zaznaczenie zostaje */
       else if (trv) setView('map'); /* z drzewka Esc wraca do mapy, zaznaczenie zostaje (3.6) */
       else deselect();
       break;

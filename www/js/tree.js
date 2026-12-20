@@ -127,9 +127,9 @@ function treeDraw() {
     : `${n} ${pl(n, 'węzeł', 'węzły', 'węzłów')}`;
   t.innerHTML =
     `<div class="th">${head}</div>` +
-    root.children
+    tops()
       .filter(r => !trShow || trShow.keep.has(r.id))
-      .map(r => treeRow(r, '', 0))
+      .map(r => (fc ? treeRow(r, fcCol(), fcDepth()) : treeRow(r, '', 0)))
       .join('');
   t.scrollTop = y;
 }

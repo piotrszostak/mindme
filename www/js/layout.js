@@ -427,7 +427,7 @@ function lay() {
   applyStyle();
   taskCount();
   let off = 0;
-  for (const r of root.children) {
+  for (const r of tops()) {
     layTree(r);
     const b = bounds(vis(r));
     if (dir === 'down') {

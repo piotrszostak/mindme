@@ -355,6 +355,7 @@ function setTagF(t) {
 /** układ + przebudowa SVG; `keepView` – nie przesuwaj widoku do zaznaczenia @param {boolean} [keepView] */
 function render(keepView) {
   for (const r of root.children) delete r.task; /* tytuł mapy nie bywa zadaniem (4.3) – np. po wysunięciu zadania */
+  fcCheck();
   lay();
   tagFSync();
   let nd = '';
@@ -386,7 +387,9 @@ function render(keepView) {
     N.push(n);
     nd += nodeHTML(n, col, band && band[0] === n ? ' target' : '');
   }; /* przyszły rodzic podświetlony */
-  root.children.forEach(r => w(r, '', root));
+  const ff = fcF();
+  if (ff && ff.p) w(ff.n, fcCol(), ff.p); /* skupienie: gałąź w swoim kolorze */
+  else tops().forEach(r => w(r, '', root));
   if (dnd) {
     const d = dnd;
     /** @param {MapNode} n @param {number} p */

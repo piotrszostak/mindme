@@ -413,6 +413,33 @@ const START_DESK =
   '# Zacznij tutaj\n\n- Dwuklik albo Spacja – edytuj tekst\n- Prawy przycisk myszy – menu\n- Tab – dziecko: węzeł poziom niżej\n- Enter – brat: węzeł obok, jak te tutaj\n- Przeciągnij węzeł – przenieś\n- Ctrl+/ albo ? – wszystkie skróty\n- Gotowe? Menu ☰ → Nowa mapa\n';
 let root = parse(matchMedia('(hover: none)').matches ? START_TOUCH : START_DESK),
   sel = root.children[0].children[0].id;
+/** tryb skupienia (4.5): id węzła w centrum, 0 = wyłączony; stan widoku, nie pliku */
+let fc = 0;
+/** węzeł w centrum skupienia (null – wyłączone albo węzła już nie ma) */
+const fcN = () => (fc ? find(fc)?.n || null : null);
+/** węzeł w centrum skupienia z rodzicem */
+const fcF = () => (fc ? find(fc) : null);
+/** skupienie gaśnie, gdy węzła w centrum już nie ma albo zaznaczenie wyszło poza gałąź (szukanie, wklejenie) */
+function fcCheck() {
+  const n = fcN();
+  if (fc && (!n || (sel && !find(sel, n)))) fc = 0;
+}
+/** głębokość węzła w centrum (0 – korzeń mapy) */
+function fcDepth() {
+  let d = 0;
+  for (let f = fcF(); f && f.p && f.p !== root; f = find(f.p.id)) d++;
+  return d;
+}
+/** kolor gałęzi węzła w centrum ('' – korzeń mapy) */
+const fcCol = () => {
+  const f = fcF();
+  return f && f.p && f.p !== root ? branchCol(f) : '';
+};
+/** widoczne drzewa: gałąź w skupieniu albo wszystkie mapy */
+const tops = () => {
+  const n = fcN();
+  return n ? [n] : root.children;
+};
 /** tryb klawiatury: NORMAL | INSERT | COMMAND | SEARCH | TEKST */
 let mode = 'NORMAL';
 /** @type {string[]} historia cofania (zrzuty `snapStr()`) */
@@ -488,9 +515,9 @@ function deselect() {
   render(true);
   info('odznaczono', true); /* tylko pasek stanu – dymek na telefonie byłby szumem */
 }
-const first = () => root.children[0];
-/** @type {(n?: MapNode, a?: MapNode[]) => MapNode[]} widoczne węzły (bez zwiniętych) */
-const vis = (n = root, a = []) => {
+const first = () => tops()[0];
+/** @type {(n?: MapNode, a?: MapNode[]) => MapNode[]} widoczne węzły (bez zwiniętych; w skupieniu – tylko gałąź) */
+const vis = (n = fcN() || root, a = []) => {
   if (!n.top) a.push(n);
   if (!n.collapsed) n.children.forEach(c => vis(c, a));
   return a;

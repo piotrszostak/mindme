@@ -637,6 +637,20 @@ function selVisible() {
     f = find(f.p.id);
   }
 }
+/** tryb skupienia (4.5): zaznaczony węzeł w centrum; na węźle w centrum (albo Esc) – wyłącza */
+function toggleFocus() {
+  if (fc && (fc === sel || !sel)) {
+    fc = 0;
+    info('skupienie wyłączone', true);
+  } else {
+    const f = need();
+    if (!f) return;
+    fc = f.n.id;
+    info('skupienie · Esc wyłącza', true);
+  }
+  render(true);
+  fitView();
+}
 /** zaznacz węzeł @param {number} id @param {boolean} [keepView] */
 function go(id, keepView) {
   sel = id;
