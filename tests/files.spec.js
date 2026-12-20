@@ -436,7 +436,7 @@ test.describe('zapis do otwartego pliku: otwórz, połącz węzły, Ctrl+S, otw�
     await expect.poll(disk).toMatch(LINKED); /* autozapis – bez Ctrl+S */
     await page.keyboard.press('Control+s');
     await expect(page.locator('#save')).toHaveText('✓ zapisano w pliku');
-    expect(await disk()).toMatch(LINKED);
+    await expect.poll(disk).toMatch(LINKED);
 
     /* następne otwarcie (nowa sesja, pusta pamięć przeglądarki) – połączenie wczytane z pliku */
     await page.evaluate(() => localStorage.removeItem('mm.md'));
