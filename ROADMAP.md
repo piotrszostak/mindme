@@ -10,6 +10,16 @@ Przed pracą przeczytaj `CLAUDE.md`, `HANDOVER.md` (lokalny, poza gitem), `docs/
 
 **Znaczniki:** 🗳 karta decyzji – zmienia format pliku albo dodaje klucz w pamięci przeglądarki: najpierw opcje, wybór zapisany w `docs/decyzje.md`, dopiero potem kod. ⏸ STOP – zadanie kończy się pokazaniem wyniku albo pytaniem; czekaj na zgodę.
 
+## Stan (2026-12-20)
+
+- Zrobione: 0, 1, A, 2, 3, R.2 (szczegóły niżej i w `docs/decyzje.md`); ostatnie wydanie 0.5.0, po nim 4.4–4.7 jeszcze bez wydania.
+- **Teraz: etap 4 – Treść węzła**
+  - 4.1 notatki, 4.2 linki, 4.3 zadania, 4.4 tagi, 4.5 skupienie, 4.6 .md na żywo, 4.7 szablony – zrobione.
+  - 4.8 `:lint` – czeka na wypytanie (`/wypytaj`).
+  - 4.2 obrazki – czeka na wypytanie.
+  - Akceptacja etapu (README, `HELP`, round-trip) – po 4.8; potem wydanie 0.6.0 (`npm run verify`, tag, push – użytkownik).
+- Później: 5 → 6 → 8 → R → X → P → Po PWA; 9 tylko na prośbę.
+
 ## Zasada nadrzędna: prostota
 
 mindme ma być **prosta, intuicyjna i przejrzysta**, a dopiero potem bogata w funkcje.
@@ -29,7 +39,7 @@ mindme ma być **prosta, intuicyjna i przejrzysta**, a dopiero potem bogata w fu
 5. **Skróty:** jedna czynność = jeden skrót zwykły + jeden vim, wpis w `ACT` (`actions.js`), obsługa w `normal()` (`keys.js`), testy w `keys.spec.js`, tabela w README. Bez nowych ukrytych aliasów (zostają F1, F2, F3, Shift+F10; Ctrl+Y jest widoczny). Sprawdzaj `ev.code`, gdy `ev.key` zależy od układu klawiatury; przy Caps Lock normalizuj literę według Shift. **Zakazane:** `Ctrl+Alt+litera` (AltGr – polskie znaki), `Alt+litera`, `Ctrl+W/T/N/Tab`, `Ctrl+Shift+N/T`, `Ctrl+Spacja`, `Ctrl+strzałki`, `Alt+1…8`. Skrót, którego przeglądarka może nie oddać (np. `Ctrl+H`), sprawdź najpierw w Chromium i Firefoksie.
 6. **Animacje:** 150–300 ms, tylko jako sygnał zmiany; wszystko z jednej czynności rusza i kończy się razem, następna czynność przejmuje ruch bez kolejki; nic się nie zapętla; wszystkie respektują `prefers-reduced-motion` (`RM` w `render.js`).
 7. **Czytelność przed efektem.** Kolor należy do gałęzi, nie do węzła. Subtelne animacje i wskazówki stanu (5.3–5.5) działają zawsze, bez przełącznika; efekty zmieniające wygląd mapy w spoczynku – tylko w motywie (5.7).
-8. Po każdej zmianie `npm run check` i testy obszaru; przed commitem `npm run verify`. Na koniec etapu: `HANDOVER.md` i `docs/znane-problemy.md`.
+8. Po każdej zmianie `npm run check` i testy obszaru; przed commitem bramka (`.githooks/pre-commit`), `npm run verify` – przy tagu `v*` (decyzja 2026-12-05, `CLAUDE.md`). Na koniec etapu: `HANDOVER.md` i `docs/znane-problemy.md`.
 9. Interfejs po polsku. Użytkownik nie jest frontendowcem – w podsumowaniach tłumacz krótko.
 10. **Aplikacja dla jednej osoby** – bez funkcji pracy grupowej bez wyraźnej zgody.
 11. **Błąd: najpierw test, który pada**, potem poprawka. Nie wiesz, jak odtworzyć – zapytaj o kroki.
@@ -294,7 +304,7 @@ Zaczynamy dopiero, gdy użytkownik uzna PWA za gotową. **Pierwsza karta decyzji
 - Kalkulator w palecie; ranking palety według częstości (zostaje „5 ostatnio użytych”); paleta dla zaawansowanych (prefiksy `@`, `#`, własne komendy); osobne szukanie węzłów w palecie (jest 2.5).
 - Zoom kontekstowy (węzły znikające przy oddalaniu); układ grawitacyjny z `<!--pin-->` (układ „konspekt drzewiasty” wrócił 2026-12-02 jako „wcięcia”, 6.5).
 - Układy „schemat organizacyjny w górę” (lustro „w dół”, mały pożytek) i „mapa pojęć” (swobodne rozmieszczenie – nie pasuje do pliku Markdown) (2026-12-02).
-- Osobne przełączniki wyglądu (są motywy 5.7); wygląd pojedynczego węzła; tło z kropek; zdjęcie w tle mapy; uchwyty do wyginania relacji; „+” po najechaniu myszą.
+- Osobne przełączniki wyglądu (są motywy 5.7); wygląd pojedynczego węzła; zdjęcie w tle mapy; uchwyty do wyginania relacji; „+” po najechaniu myszą.
 - Mechanizm wtyczek (wystarczy lista z flagami 8.0); grupowanie według tagu; folder jako vault, `[[wikilinki]]` i linki zwrotne (do tego jest Obsidian); ukryte aliasy klawiszy na przyszłość.
 - Przeglądarka plików na Androidzie (wystarczą systemowe okienka); drzewko obok mapy (drzewko to osobny widok 3.6).
 
