@@ -147,7 +147,7 @@ Ustalone w wywiadzie (decyzja 2026-12-17). Format `- [ ] tekst` / `- [x] tekst`,
 
 Tag: `(^|\s)#[\p{L}\d_-]+` (flaga `u`), nie wewnątrz URL; wyświetlany jako pigułka w kolorze gałęzi. Klik w tag albo `:tag nazwa` włącza filtr: węzeł z tagiem **i jego potomkowie** pełnym kolorem, reszta przygaszona (ok. 0,25), układ bez zmian (decyzja 2026-11-26). `:tag` bez argumentu albo Esc wyłącza. Szczegóły z wywiadu 2026-12-20 (`docs/decyzje.md`): Ctrl+klik w pigułkę, „Filtruj tag” (Ctrl+Shift+F, vim `#`), jeden tag naraz, „#tag ✕” na górnym pasku, lista tagów w palecie.
 
-### 4.5 Tryb skupienia
+### 4.5 Tryb skupienia ✅ (2026-12-20)
 
 **Ustalenia z wywiadu 2026-12-20 w `docs/decyzje.md` – mają pierwszeństwo przed opisem niżej** (m.in. węzeł stoi jak korzeń, przodkowie tylko w ścieżce pod paskiem; Ctrl+E). `f` i `:focus` włączają i wyłączają, Esc wyłącza. Widać tylko ścieżkę od korzenia i poddrzewo zaznaczonego węzła; reszta ukryta i nie zajmuje miejsca (stan widoku, nie zapisuje się do pliku). Wejście i wyjście – istniejące sprężyny i „duchy”. Na pasku górnym klikalna ścieżka „Projekt › Marketing › Strona www” (decyzja 2026-11-26): klik przenosi skupienie.
 
