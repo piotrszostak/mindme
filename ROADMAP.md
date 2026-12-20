@@ -46,7 +46,7 @@ mindme ma być **prosta, intuicyjna i przejrzysta**, a dopiero potem bogata w fu
 
 ## Zrobione
 
-Wydania (tag `v*`) i ich zmiany dla użytkownika: `CHANGELOG.md` – przy każdym tagu nowy wpis na górze. Ostatnie: **0.4.0** (2026-12-09).
+Wydania (tag `v*`) i ich zmiany dla użytkownika: `CHANGELOG.md` – przy każdym tagu nowy wpis na górze. Ostatnie: **0.5.0** (2026-12-17).
 
 - **Etapy 0, 1 i A:** sprawdzanie stylu i układu z pliku (A.1), pomiar wydajności z progami (A.2; cel: płynnie do 500 węzłów, także na telefonie), aliasy klawiszy (A.3), usunięcie Tauri (A.5), porządki (A.6).
 - **A.7 Ochrona danych (2026-11-27):** autozapis nie nadpisuje pliku zmienionego na dysku (np. przez Syncthing) ani mapy z innej karty – pyta; ostrzeżenie przy pełnej pamięci przeglądarki; widok Markdown nie gubi po cichu linii, których mapa nie pokaże; Ctrl+S w edycji i w widoku Markdown; hjkl idą tam, gdzie strzałki, a Alt+strzałki i H J K L przesuwają w stronę strzałki – w każdym układzie; nazwa „mindme” wszędzie; `#` i `-` bez spacji; `<!--layout/style-->` pod drugą mapą liczone jako pominięte; Service Worker nie czeka na wolną sieć dłużej niż 3 s; Capacitor usunięty do czasu portu (decyzje 2026-11-27).
@@ -64,7 +64,7 @@ Wydania (tag `v*`) i ich zmiany dla użytkownika: `CHANGELOG.md` – przy każdy
 
 ## Etap 3 – Panel boczny i menu
 
-### 3.2 Projekt panelu i menu ⏸ STOP
+### 3.2 Projekt panelu i menu ✅ (2026-11-27, wariant C)
 
 Tylko wywiad i makiety, **bez zmian w kodzie aplikacji**. Cel: **na wierzchu mniej niż dziś** (wzór: Excalidraw).
 
@@ -73,11 +73,11 @@ Tylko wywiad i makiety, **bez zmian w kodzie aplikacji**. Cel: **na wierzchu mni
 3. **Makiety** (`/prototyp`, `www/_prototyp/panel/`): 2–3 warianty, komputer i telefon, jasny i ciemny, zmienne kolorów z `app.css`; każda wypisuje, **co znika z wierzchu**. Pokaż w podglądzie i na telefonie.
 4. **Czekaj na wybór**; zapisz w `docs/decyzje.md` wariant, powody i odrzucone opcje.
 
-### 3.3 Nowy panel i menu
+### 3.3 Nowy panel i menu ✅ (2026-11-29)
 
 Według makiety. Najpierw przenieś to, co jest, bez zmiany działania; potem nowe miejsca. Menu budowane z `ACT`. Testy: `style.spec.js`, `menu.spec.js`, `topbar.spec.js`, `touch.spec.js`. Prototyp usuń po wdrożeniu (za zgodą).
 
-### 3.4 Przyciski „+” przy zaznaczonym węźle
+### 3.4 Przyciski „+” przy zaznaczonym węźle ✅ (2026-11-28)
 
 Decyzja 2026-11-26 (wzór: SimpleMind, wariant 1): tylko przy zaznaczonym węźle, na komputerze i dotyku. „+” dziecko – po stronie dzieci, na środku wysokości (korzeń w „na obie strony” – z obu stron); „+” brat poniżej – w dolnym rogu od strony rodzica; na dotyku ok. 28 px. Klik dodaje węzeł i od razu otwiera edycję. Założenia: korzeń bez „+” brata; w „w dół” przyciski obrócone; schowane w trakcie edycji i przeciągania; poza eksportem SVG/PNG. Pasek narzędzi przy węźle – tylko jeśli przewiduje go 3.2. Testy: `touch.spec.js`, `menu.spec.js`.
 
