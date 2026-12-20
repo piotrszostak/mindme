@@ -126,6 +126,7 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Panel, który otwiera się pod palcem (przytrzymanie → „Więcej”), dostaje kliknięcie dosłane po podniesieniu palca → `#menu` przyjmuje kliknięcie wskaźnika tylko po `pointerdown` w menu (`menuDown`); nowy taki panel – ta sama ochrona.
 - Przycisk-ikona o stałym rozmiarze: wspólny styl przycisków ma `padding: 6px 10px` i spycha ikonę w bok („✕ krzywo”) → `padding: 0`.
 - Pole zamykane „kliknięciem obok” (`pointerdown` w fazie przechwytywania) i otwierane tym samym przyciskiem w `pointerup` otwiera się od nowa → zapamiętaj, które naciśnięcie zamknęło (`noteShut` w note.js).
+- Tekst wyświetlany węzła (`n.lines`) ma niewidoczne znaczniki: linki E000–E0FF, tagi `TG_S` / `TG_E` (E100 / E101, każdy szeroki na `TP`) → kod liczący położenie znaków pomija je (jak `wordAt`, `tagRects`), a `Edit` w liniach z tymi znakami w wyrażeniach nie trafia – kotwicz na sąsiednich liniach.
 - Sandbox nie widzi `~/Downloads` (nagrania, zrzuty użytkownika) → użytkownik kopiuje plik do `.roleplay/` (poza gitem); klatki z wideo: `ffmpeg -vf "fps=1,scale=480:-1,tile=4x2"`.
 - Bramka sprawdza CSS (`narzedzia/style-zmienne.js`): odstęp, zaokrąglenie albo kolor na sztywno poza `:root` zatrzymuje commit → nowa wartość jako zmienna w bloku `:root` obok reguły (np. `--taskR`); sprawdzenie przed commitem `node narzedzia/style-zmienne.js`.
 - Nowy test w `scripts/obszary.js` (plik → testy) zmienia listę oczekiwaną w `tests/obszary.spec.js` (np. dla `edit.js`) – popraw ją w tym samym commicie.
