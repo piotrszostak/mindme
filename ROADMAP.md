@@ -143,7 +143,7 @@ Linki – ustalone w wywiadzie (decyzja 2026-12-13), zrobione: mapa, drzewko, sz
 
 Ustalone w wywiadzie (decyzja 2026-12-17). Format `- [ ] tekst` / `- [x] tekst`, model `n.task?: 0 | 1`. Pole wyboru przed tekstem (i przed emotką); klik w pole odhacza; „Zadanie” (Ctrl+Enter, vim `t`) przełącza zwykły → `[ ]` → `[x]` → zwykły; „Otwórz link” przechodzi na Alt+Enter. Wykonane – przygaszone i przekreślone. Rodzic z zadaniami w dzieciach pokazuje „3/5”. Przełączenie da się cofnąć. Terminy – rozszerzenie 8.3.
 
-### 4.4 Tagi i filtrowanie
+### 4.4 Tagi i filtrowanie ✅ (2026-12-20)
 
 Tag: `(^|\s)#[\p{L}\d_-]+` (flaga `u`), nie wewnątrz URL; wyświetlany jako pigułka w kolorze gałęzi. Klik w tag albo `:tag nazwa` włącza filtr: węzeł z tagiem **i jego potomkowie** pełnym kolorem, reszta przygaszona (ok. 0,25), układ bez zmian (decyzja 2026-11-26). `:tag` bez argumentu albo Esc wyłącza. Szczegóły z wywiadu 2026-12-20 (`docs/decyzje.md`): Ctrl+klik w pigułkę, „Filtruj tag” (Ctrl+Shift+F, vim `#`), jeden tag naraz, „#tag ✕” na górnym pasku, lista tagów w palecie.
 
