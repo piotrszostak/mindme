@@ -46,7 +46,7 @@ Pliki zostają `.js` (bez budowania); typy w JSDoc, wspólne interfejsy w `types
 `root` – niewidoczny kontener `{id:0, top:true}`, jego dzieci to korzenie map · `sel` – id zaznaczonego (0 = brak) ·
 `tx,ty,k` – przesunięcie i zoom · `dir` – układ · `n.x,n.y,n.w,n.h,n.lines,n.s` – wynik układu (y = środek) ·
 `pos` – pozycje wyświetlane (animacja) · `dnd` – trwające przeciąganie (`ph` = miejsce, id −1) ·
-`editing`/`edId` – edycja · `tv` / `trv` – widok .md / drzewko · `yank` – skopiowana gałąź · `ST` – styl mapy (zapisywany w pliku) ·
+`editing`/`edId` – edycja · `tv` / `trv` – widok .md / drzewko · `tagF` – filtr tagu (nazwa małymi, '' = wyłączony), `TDIM` – przygaszone przez niego · `yank` – skopiowana gałąź · `ST` – styl mapy (zapisywany w pliku) ·
 `fh` – otwarty plik · `fhSkip` – jego linie spoza mapy · `fhConflict` – plik zmieniony na dysku, zapis czeka na decyzję · `lastMod` – czas pliku przy ostatnim odczycie / zapisie · `lsLast` – ostatni autozapis tej karty · `dirty` – zmiany, których nie ma w pliku.
 
 Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie dopisz tam, zanim trafi do interfejsu albo planu; nie twórz drugiej nazwy dla tego samego.

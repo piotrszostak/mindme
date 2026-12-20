@@ -59,6 +59,82 @@ test.describe('rozpoznawanie tagów', () => {
   });
 });
 
+const FMD = '# Projekt\n\n- Strona #Praca\n  - Tekst\n- Marketing\n  - Reklamy #praca\n  - Ulotki\n- Dom\n';
+/** teksty węzłów przygaszonych na mapie, w kolejności z pliku */
+const dimmed = page =>
+  page.evaluate(() => {
+    const D = new Set(
+      [...document.querySelectorAll('#g .n.dim')].map(g => Number(/** @type {SVGGElement} */ (g).dataset.id))
+    );
+    return vis()
+      .filter(n => D.has(n.id))
+      .map(n => n.text);
+  });
+
+test.describe('filtr tagu', () => {
+  test('przygasza węzły bez tagu w gałęzi; układ się nie zmienia; plik bez zmian', async ({ page }) => {
+    const before = await loadMap(page, FMD);
+    await page.evaluate(() => setTagF('#PRACA'));
+    expect(await dimmed(page)).toEqual(['Projekt', 'Marketing', 'Ulotki', 'Dom']);
+    expect(await page.locator('#g path.dim').count()).toBe(3); /* krawędzie do przygaszonych: Marketing, Ulotki, Dom */
+    const after = await page.evaluate(() => vis().map(n => [n.x, n.y]));
+    expect(after).toEqual(before.map(b => [b.x, b.y]));
+    expect(await page.evaluate(() => serialize(root))).toBe(FMD);
+    await expect(page.locator('#info')).toContainText('filtr: #praca');
+  });
+
+  test('pigułka pod paskiem: pisownia z pliku, ✕ wyłącza', async ({ page }) => {
+    await loadMap(page, FMD);
+    await expect(page.locator('#tagF')).toBeHidden();
+    await page.evaluate(() => setTagF('praca'));
+    await expect(page.locator('#tagF')).toBeVisible();
+    await expect(page.locator('#tagFT')).toHaveText('#Praca');
+    await page.evaluate(() => setView('md'));
+    await expect(page.locator('#tagF')).toBeHidden();
+    await page.evaluate(() => setView('map'));
+    await expect(page.locator('#tagF')).toBeVisible();
+    await page.locator('#tagFX').click();
+    await expect(page.locator('#tagF')).toBeHidden();
+    expect(await dimmed(page)).toEqual([]);
+  });
+
+  test('Esc wyłącza filtr, zaznaczenie zostaje; drugie Esc odznacza', async ({ page }) => {
+    await loadMap(page, FMD);
+    await page.evaluate(() => {
+      go(vis()[1].id);
+      setTagF('praca');
+    });
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => [tagF, sel === vis()[1].id])).toEqual(['', true]);
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => sel)).toBe(0);
+  });
+
+  test('tag usunięty z pliku wyłącza filtr; nieznany tag – komunikat', async ({ page }) => {
+    await loadMap(page, '# R\n\n- A #x\n- B\n');
+    await page.evaluate(() => setTagF('x'));
+    await page.evaluate(() => {
+      snap();
+      vis()[1].text = 'A';
+      changed();
+    });
+    await expect(page.locator('#tagF')).toBeHidden();
+    expect(await page.evaluate(() => tagF)).toBe('');
+    await page.evaluate(() => setTagF('nie-ma'));
+    await expect(page.locator('#info')).toContainText('brak tagu #nie-ma');
+    await expect(page.locator('#tagF')).toBeHidden();
+  });
+
+  test('drzewko przygasza te same wiersze', async ({ page }) => {
+    await loadMap(page, FMD);
+    await page.evaluate(() => {
+      setView('tree');
+      setTagF('praca');
+    });
+    await expect(page.locator('#tree .trw.dim .tt')).toHaveText(['Projekt', 'Marketing', 'Ulotki', 'Dom']);
+  });
+});
+
 test.describe('pigułka', () => {
   test('na mapie: tło pod tagiem, tekst za tagiem nie nachodzi, węzeł szerszy o odstępy', async ({ page }) => {
     await loadMap(page, '# R\n\n- Strona #praca dla klienta\n- Strona praca dla klienta\n');

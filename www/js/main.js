@@ -20,6 +20,7 @@ $('br').onclick = () => (tv ? mdHistory('redo') : redo());
 for (const id of /** @type {const} */ (['bu', 'br']))
   $(id).addEventListener('mousedown', e => tv && e.preventDefault());
 $('bf').onclick = () => fitView();
+$('tagFX').onclick = () => setTagF('');
 $('bz').onclick = () => actOf($('bz').dataset.act || 'foldall').f?.();
 $('bt').onclick = () => setView('md');
 $('btr').onclick = () => setView('tree');

@@ -270,6 +270,7 @@ function normal(ev) {
     case 'Escape':
       if ($('help').classList.contains('open')) toggleHelp();
       else if ($('side').classList.contains('open')) toggleSide();
+      else if (tagF) setTagF(''); /* filtr tagu (4.4) – przed wyjściem z drzewka i odznaczeniem */
       else if (trv) setView('map'); /* z drzewka Esc wraca do mapy, zaznaczenie zostaje (3.6) */
       else deselect();
       break;

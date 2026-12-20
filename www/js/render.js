@@ -254,7 +254,12 @@ function nodeHTML(n, col, extra = '') {
   if (n.ph)
     return `<g class="n ph" data-id="-1"><rect x="${n.x}" y="${n.y - n.h / 2}" width="${n.w}" height="${n.h}" rx="${ST.radius}" stroke="${cl}"/></g>`;
   const cls =
-    'n' + (n.id === sel ? ' sel' : '') + (n.id === pick ? ' pick' : '') + (n.id === edId ? ' ed' : '') + extra;
+    'n' +
+    (n.id === sel ? ' sel' : '') +
+    (n.id === pick ? ' pick' : '') +
+    (n.id === edId ? ' ed' : '') +
+    (TDIM.has(n.id) ? ' dim' : '') +
+    extra;
   /* większe emoji na początku: pierwsza linia wyższa o `ex`, kolejne niżej o `ex` */
   const ex = emoExtra(n.lines),
     top = n.y - (n.lines.length * LH + ex) / 2,
@@ -316,10 +321,31 @@ const plusMask = n => {
 /** zaznaczenie (2026-12-01): przerywana obwódka 4 px do środka węzła; w eksporcie wycinana @param {MapNode} n */
 const selRing = n =>
   `<rect class="si" x="${n.x + 4}" y="${n.y - n.h / 2 + 4}" width="${n.w - 8}" height="${n.h - 8}" rx="${Math.max(0, ST.radius - 3)}"/>`;
+/** @type {Set<number>} węzły przygaszone filtrem tagu (4.4), liczone przy każdym `render()` */
+let TDIM = new Set();
+/** filtr tagu: przygaszone węzły i pigułka „#tag ✕” pod górnym paskiem; tag, którego już nie ma w pliku,
+ * wyłącza filtr sam */
+function tagFSync() {
+  const D = tagF ? tagDim(tagF) : null;
+  if (!D) tagF = '';
+  TDIM = D || new Set();
+  const e = $('tagF');
+  e.hidden = !tagF || tv;
+  if (tagF) $('tagFT').textContent = '#' + (tagCounts().get(tagF)?.t || tagF);
+}
+/** włącza filtr tagu `t` (bez `#`, dowolna wielkość liter) albo wyłącza ('') @param {string} t */
+function setTagF(t) {
+  const want = t.replace(/^#/, '').toLowerCase();
+  tagF = want;
+  render(true);
+  if (want && !tagF) info(`brak tagu #${want} w pliku`);
+  else info(tagF ? `filtr: #${tagF} · Esc wyłącza` : 'filtr tagu wyłączony', true);
+}
 /** układ + przebudowa SVG; `keepView` – nie przesuwaj widoku do zaznaczenia @param {boolean} [keepView] */
 function render(keepView) {
   for (const r of root.children) delete r.task; /* tytuł mapy nie bywa zadaniem (4.3) – np. po wysunięciu zadania */
   lay();
+  tagFSync();
   let nd = '';
   /** @type {[MapNode, string] | null} rodzic miejsca upuszczenia i jego kolor */
   let band = null;
@@ -405,12 +431,15 @@ function render(keepView) {
       R.push([n, t, back]);
     }
   $('g').innerHTML =
-    AE.map(e => `<path class="${e[3]}" fill="none" stroke="${e[2]}" stroke-width="${ST.edge}"/>`).join('') +
+    AE.map(
+      e =>
+        `<path class="${e[3]}${TDIM.has(e[1].id) ? ' dim' : ''}" fill="none" stroke="${e[2]}" stroke-width="${ST.edge}"/>`
+    ).join('') +
     (R.length
       ? REL_DEFS +
         R.map(
-          ([, , bi]) =>
-            `<path class="rel" fill="none" stroke="var(--fg)" stroke-opacity=".9" stroke-width="2.4" stroke-dasharray="9 5"${bi ? ' marker-start="url(#relA)"' : ''} marker-end="url(#relA)" pointer-events="none"/>`
+          ([p, c, bi]) =>
+            `<path class="rel${TDIM.has(p.id) && TDIM.has(c.id) ? ' dim' : ''}" fill="none" stroke="var(--fg)" stroke-opacity=".9" stroke-width="2.4" stroke-dasharray="9 5"${bi ? ' marker-start="url(#relA)"' : ''} marker-end="url(#relA)" pointer-events="none"/>`
         ).join('')
       : '') +
     ghosts.map(g => nodeHTML(g.n, g.col, ' leave')).join('') +

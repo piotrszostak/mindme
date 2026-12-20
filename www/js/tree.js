@@ -72,7 +72,7 @@ function treeRow(n, col, d) {
       ? ''
       : `<span class="tc${n.task ? ' on' : ''}" role="checkbox" aria-checked="${!!n.task}" title="Odhacz">${n.task ? icon('check') : ''}</span>`;
   const row =
-    `<div class="trw${n.id === sel ? ' sel' : ''}${d ? '' : ' top'}${trShow?.hit.has(n.id) ? ' hit' : ''}${n.task ? ' done' : ''}"` +
+    `<div class="trw${n.id === sel ? ' sel' : ''}${d ? '' : ' top'}${trShow?.hit.has(n.id) ? ' hit' : ''}${n.task ? ' done' : ''}${TDIM.has(n.id) ? ' dim' : ''}"` +
     ` role="treeitem" data-id="${n.id}" aria-level="${d + 1}" aria-selected="${n.id === sel}"` +
     `${kids ? ` aria-expanded="${!!open}"` : ''} style="--c:${cl}">${tw}<span class="td"></span>${tc}` +
     `<span class="tt">${treeText(n)}</span>${more}` +

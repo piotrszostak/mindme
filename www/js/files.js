@@ -483,6 +483,7 @@ async function toggleText() {
   syncText();
 }
 function syncText() {
+  $('tagF').hidden = !tagF || tv; /* filtr tagu (4.4) nie dotyczy tekstu .md */
   $('bt').setAttribute('aria-pressed', String(tv));
   $('btr').setAttribute('aria-pressed', String(trv));
   $('bv').setAttribute('aria-pressed', String(!tv && !trv));

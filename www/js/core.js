@@ -450,6 +450,23 @@ let timer;
 let menuOpen = false;
 /** widok tekstowy (Markdown) włączony */
 let tv = false;
+/** filtr tagu (4.4): nazwa małymi literami albo '' – stan widoku, nie trafia do pliku ani do cofania */
+let tagF = '';
+/** węzły przygaszone filtrem tagu `t`: bez tagu u siebie i u przodków (tag działa na całą gałąź);
+ * null – żaden węzeł nie ma tego tagu @param {string} t */
+function tagDim(t) {
+  const D = new Set();
+  let any = false;
+  /** @param {MapNode} n @param {boolean} lit */
+  const w = (n, lit) => {
+    const own = !n.top && !lit && tagList(n.text).includes(t);
+    if (own) any = true;
+    if (!n.top && !lit && !own) D.add(n.id);
+    n.children.forEach(c => w(c, lit || own));
+  };
+  w(root, false);
+  return any ? D : null;
+}
 /** @type {(id: number, n?: MapNode, p?: MapNode | null) => Found | null} */
 const find = (id, n = root, p = null) =>
   n.id === id ? { n, p } : n.children.reduce((/** @type {Found | null} */ r, c) => r || find(id, c, n), null);

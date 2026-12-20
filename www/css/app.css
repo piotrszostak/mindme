@@ -137,6 +137,35 @@ button:disabled {
   display: flex;
   gap: 8px;
 }
+/* filtr tagu (4.4, karta 2026-12-20): pigułka „#tag ✕” pod górnym paskiem, na środku – tak samo na telefonie */
+:root {
+  --tagFGap: 6px;
+  --tagFPad: 12px;
+  --tagFIn: 2px; /* tekst – przycisk ✕ */
+}
+#tagF {
+  position: absolute;
+  top: calc(var(--topH) + var(--tagFGap));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--tagFIn);
+  padding: var(--islPad) var(--islPad) var(--islPad) var(--tagFPad);
+  white-space: nowrap;
+  font-weight: 600;
+}
+#tagF[hidden] {
+  display: none;
+}
+/* przygaszone przez filtr tagu: węzły, krawędzie i wiersze drzewka; układ bez zmian */
+:root {
+  --tagDim: 0.25;
+}
+#g .dim,
+#tree .trw.dim {
+  opacity: var(--tagDim);
+}
 .island {
   background: var(--islBg);
   border: var(--islBd);

@@ -37,7 +37,7 @@ const MAPA = {
   'www/js/emoji.js': ['emoji'],
   'www/js/menu.js': ['menu', 'telefon', 'links', 'tasks', 'tags'],
   'www/js/keys.js': ['keys', 'search', 'navigation', 'links', 'tasks', 'tags'],
-  'www/js/files.js': ['files', 'topbar', 'parser'],
+  'www/js/files.js': ['files', 'topbar', 'parser', 'tags'],
   'www/js/help.js': ['view', 'topbar'],
   'www/js/side.js': ['style', 'nocny', 'telefon'],
   'www/js/mdbar.js': ['mdbar', 'topbar'],
