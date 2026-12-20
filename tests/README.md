@@ -19,6 +19,7 @@ Jeden plik = jeden obszar (szukaj testów po nazwie pliku, nie czytaj wszystkich
 | `telefon.spec.js` (zestawy `telefon`, `telefon-firefox`)              | emulowany telefon (Pixel 7: dotyk, mobilny UA): przepływy palcem, nic nie wystaje poza ekran; zrzut z każdego testu w `test-results/` |
 | `nocny.spec.js`                                                       | „Tryb nocny” Brave / Chrome (flaga `forceDarkModeEnabled`): ekran z nim = ekran bez niego, oba motywy                                 |
 | `tasks.spec.js`                                                       | zadania (4.3): pole wyboru, „Zadanie” (Ctrl+Enter, `t`, `:task`), klik w pole, menu                                                   |
+| `tags.spec.js`                                                        | tagi (4.4): rozpoznawanie `#słowo`, lista tagów z pliku, pigułka, filtr gałęzi                                                        |
 | `notes.spec.js`                                                       | notatki do węzła (4.1): ikona 📝, pole notatki, skróty, menu, drzewko, szukanie                                                       |
 | `relation.spec.js`                                                    | relacje (7.2): rysowanie, „Połącz” i „Usuń połączenia”                                                                                |
 | `selection.spec.js`                                                   | odznaczanie, praca bez zaznaczenia                                                                                                    |

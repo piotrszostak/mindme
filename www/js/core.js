@@ -197,6 +197,40 @@ function linkScan(s) {
 const linkList = s => (s.includes('](') || s.includes('://') ? linkScan(s).L : []);
 /** tekst węzła tak, jak go widać: bez adresów i znaczników (szukanie, lista trafień, drzewko) @param {string} s */
 const linkShown = s => (s.includes('](') || s.includes('://') ? linkScan(s).s.replace(/[-]/g, '') : s);
+/* tagi (4.4, decyzja 2026-12-20): `#słowo` po spacji albo na początku, z co najmniej jedną literą (`#1` to tekst);
+   w adresie i w linku nie ma tagów – `linkScan` zamienia link na znaczniki, a znacznik nie jest spacją */
+const TAG_RE = /(^|\s)#([\p{L}\d_-]*\p{L}[\p{L}\d_-]*)/gu;
+/** tekst węzła bez linków (tagi szukane tylko poza nimi) @param {string} s */
+const tagSrc = s => (s.includes('](') || s.includes('://') ? linkScan(s).s.replace(/[-][^]*/g, ' ') : s);
+/** tagi w tekście węzła, małymi literami, bez powtórzeń, w kolejności @param {string} s @returns {string[]} */
+const tagList = s => {
+  if (!s.includes('#')) return [];
+  const out = new Set();
+  for (const m of tagSrc(s).matchAll(TAG_RE)) out.add(m[2].toLowerCase());
+  return [...out];
+};
+/** wszystkie tagi z pliku: nazwa małymi → pisownia z pierwszego wystąpienia i liczba węzłów @returns {Map<string, {t: string, c: number}>} */
+function tagCounts() {
+  /** @type {Map<string, {t: string, c: number}>} */
+  const M = new Map();
+  /** @param {MapNode} n */
+  const w = n => {
+    if (!n.top && n.text.includes('#')) {
+      const seen = new Set();
+      for (const m of tagSrc(n.text).matchAll(TAG_RE)) {
+        const k = m[2].toLowerCase(),
+          e = M.get(k);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        if (e) e.c++;
+        else M.set(k, { t: m[2], c: 1 });
+      }
+    }
+    n.children.forEach(w);
+  };
+  w(root);
+  return M;
+}
 /** ikona notatki na mapie (4.1) */
 const NOTE_IC = '📝';
 /** czy węzeł ma notatkę (niepustą) @param {MapNode} n */

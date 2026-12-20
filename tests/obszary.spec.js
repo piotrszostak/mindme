@@ -13,6 +13,7 @@ test.describe('bramka: testy obszaru', () => {
       'tests/edit.spec.js',
       'tests/links.spec.js',
       'tests/nodebar.spec.js',
+      'tests/tags.spec.js',
       'tests/tasks.spec.js',
       'tests/telefon.spec.js',
       'tests/wrap.spec.js',
