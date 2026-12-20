@@ -34,6 +34,8 @@ Utworzona 2026-11-24. Pierwszy przegląd zasad: 2026-12-08 (`/przeglad-zasad`). 
 
 ## Zmiany z edytora
 
+- 2026-12-20: uprawnienia: propozycja Claude'a – narzędzia podglądu i artefaktów, które tylko czytają, działają bez pytania o zgodę (wzór centrali d2e30c8, commit fc98ffd)
+
 - 2026-12-20: aktualizacja z centrali c69a011 → d2e30c8, naniesione proste zmiany: 2 (dla agenta zostały: 2)
 
 - 2026-12-17: aktualizacja z centrali 5f42e77 → c69a011, naniesione proste zmiany: 1 (dla agenta zostały: 2)
