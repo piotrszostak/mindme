@@ -15,7 +15,7 @@ Przed pracą przeczytaj `CLAUDE.md`, `HANDOVER.md` (lokalny, poza gitem), `docs/
 - Zrobione: 0, 1, A, 2, 3, R.2 (szczegóły niżej i w `docs/decyzje.md`); ostatnie wydanie 0.5.0, po nim 4.4–4.7 jeszcze bez wydania.
 - **Teraz: etap 4 – Treść węzła**
   - 4.1 notatki, 4.2 linki, 4.3 zadania, 4.4 tagi, 4.5 skupienie, 4.6 .md na żywo, 4.7 szablony – zrobione.
-  - 4.8 `:lint` – czeka na wypytanie (`/wypytaj`).
+  - 4.8 `:lint` – zrobione 2026-12-20 („Sprawdź mapę”, ustalenia w `docs/decyzje.md`).
   - 4.2 obrazki – czeka na wypytanie.
   - Akceptacja etapu (README, `HELP`, round-trip) – po 4.8; potem wydanie 0.6.0 (`npm run verify`, tag, push – użytkownik).
 - Później: 5 → 6 → 8 → R → X → P → Po PWA; 9 tylko na prośbę.

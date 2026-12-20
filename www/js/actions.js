@@ -336,6 +336,15 @@ const ACT = [
   { id: 'svg', ic: 'image', t: 'Eksportuj SVG', c: 'export svg', ca: ['export'], f: () => exportImg('svg') },
   { id: 'png', ic: 'image', t: 'Eksportuj PNG', c: 'export png', f: () => exportImg('png') },
   { id: 'mdx', ic: 'text', t: 'Eksportuj .md bez znaczników', c: 'export md', f: () => exportMd() },
+  {
+    id: 'lint',
+    ic: 'check',
+    t: 'Sprawdź mapę',
+    c: 'lint',
+    d: 'puste węzły, ten sam tekst u braci, błędne adresy linków, gałęzie głębsze niż 7',
+    f: () => lintList(),
+    off: () => (tv ? 'najpierw wróć do mapy' : ''),
+  },
   /* pomoc */
   { id: 'help', ic: 'help', t: 'Pomoc i skróty', k: ['Ctrl+/'], v: ['?'], f: () => toggleHelp() },
   {

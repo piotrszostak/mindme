@@ -407,6 +407,7 @@ function moreMenu(x, y) {
       mi('png'),
       mi('mdx'),
       '-',
+      mi('lint'),
       mi('theme'),
       mi('dots', { on: dotsOn() }),
       mi('depth', { on: depthOn() }),
