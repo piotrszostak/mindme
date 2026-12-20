@@ -145,7 +145,7 @@ Ustalone w wywiadzie (decyzja 2026-12-17). Format `- [ ] tekst` / `- [x] tekst`,
 
 ### 4.4 Tagi i filtrowanie
 
-Tag: `(^|\s)#[\p{L}\d_-]+` (flaga `u`), nie wewnątrz URL; wyświetlany jako pigułka w kolorze gałęzi. Klik w tag albo `:tag nazwa` włącza filtr: węzeł z tagiem **i jego potomkowie** pełnym kolorem, reszta przygaszona (ok. 0,25), układ bez zmian (decyzja 2026-11-26). `:tag` bez argumentu albo Esc wyłącza.
+Tag: `(^|\s)#[\p{L}\d_-]+` (flaga `u`), nie wewnątrz URL; wyświetlany jako pigułka w kolorze gałęzi. Klik w tag albo `:tag nazwa` włącza filtr: węzeł z tagiem **i jego potomkowie** pełnym kolorem, reszta przygaszona (ok. 0,25), układ bez zmian (decyzja 2026-11-26). `:tag` bez argumentu albo Esc wyłącza. Szczegóły z wywiadu 2026-12-20 (`docs/decyzje.md`): Ctrl+klik w pigułkę, „Filtruj tag” (Ctrl+Shift+F, vim `#`), jeden tag naraz, „#tag ✕” na górnym pasku, lista tagów w palecie.
 
 ### 4.5 Tryb skupienia
 
