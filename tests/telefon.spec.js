@@ -819,3 +819,37 @@ test('zadanie: stuknięcie w pole odhacza, „Zadanie” w „Więcej” przeł�
   expect(await texts(page)).toContain('- [x] Pranie\n');
   await expectOnScreen(page, '#tree .tc', true);
 });
+
+/* tagi (4.4): stuknięcie w pigułkę tylko zaznacza; „Filtruj tag” w „Więcej”; „#tag ✕” pod paskiem na ekranie, ✕ wyłącza */
+test('tag: stuknięcie zaznacza, „Filtruj tag” w „Więcej” włącza filtr, ✕ pod paskiem wyłącza', async ({ page }) => {
+  await loadMap(page, '# R\n\n- Strona #praca\n- Pranie\n');
+  await page.evaluate(() => {
+    k = 1;
+    render(true);
+  });
+  await page.waitForTimeout(1000);
+  const tp = await page.evaluate(() => {
+    const n = vis().find(n => n.text === 'Strona #praca'),
+      r = document.querySelector(`#g .n[data-id="${n.id}"] .tgp`).getBoundingClientRect();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  });
+  await pressAt(page, ...tp);
+  expect(await page.evaluate(() => [S()?.n.text, tagF])).toEqual(['Strona #praca', '']);
+  await press(page, page.locator('#pbar [data-pb="menu"]'));
+  const m = page.locator('#menu');
+  await expect(m.locator('[data-act="tagf"]')).toBeVisible();
+  await press(page, m.locator('[data-act="tagf"]'));
+  expect(await page.evaluate(() => tagF)).toBe('praca');
+  await expect(m).toBeHidden();
+  await expectOnScreen(page, '#tagF', true);
+  const bars = await page.evaluate(() =>
+    [$('tagF').getBoundingClientRect(), $('top').querySelector('.island').getBoundingClientRect()].map(r => [
+      r.top,
+      r.bottom,
+    ])
+  );
+  expect(bars[0][0]).toBeGreaterThan(bars[1][1]); /* pod wyspami górnego paska, nie na nich */
+  await press(page, page.locator('#tagFX'));
+  expect(await page.evaluate(() => tagF)).toBe('');
+  await expect(page.locator('#tagF')).toBeHidden();
+});

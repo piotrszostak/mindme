@@ -32,7 +32,7 @@ const MAPA = {
     'tags',
   ],
   'www/js/edit.js': ['edit', 'wrap', 'telefon', 'links', 'tasks', 'tags'],
-  'www/js/ops.js': ['menu', 'keys', 'clipboard', 'nodebar', 'navigation', 'undo', 'links', 'tasks'],
+  'www/js/ops.js': ['menu', 'keys', 'clipboard', 'nodebar', 'navigation', 'undo', 'links', 'tasks', 'tags'],
   'www/js/note.js': ['notes', 'telefon'],
   'www/js/emoji.js': ['emoji'],
   'www/js/menu.js': ['menu', 'telefon', 'links', 'tasks', 'tags'],
