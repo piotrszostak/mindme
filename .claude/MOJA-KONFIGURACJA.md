@@ -34,6 +34,8 @@ Utworzona 2026-11-24. Pierwszy przegląd zasad: 2026-12-08 (`/przeglad-zasad`). 
 
 ## Zmiany z edytora
 
+- 2026-12-20: aktualizacja z centrali c69a011 → d2e30c8, naniesione proste zmiany: 2 (dla agenta zostały: 2)
+
 - 2026-12-17: aktualizacja z centrali 5f42e77 → c69a011, naniesione proste zmiany: 1 (dla agenta zostały: 2)
 
 - 2026-12-13: aktualizacja z centrali 7ce0c3c → 5f42e77, naniesione proste zmiany: 3 (dla agenta zostały: 1)
