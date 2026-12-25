@@ -919,7 +919,7 @@ body.v-tree #dots {
 /* pozycja z dopiskiem (punkt 10): ikona | nazwa nad szarym dopiskiem | skrót w wierszu nazwy */
 #menu .mi.sub {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto; /* długi dopisek nie wypycha skrótu poza panel */
   column-gap: 10px;
   row-gap: 0;
 }
@@ -935,6 +935,7 @@ body.v-tree #dots {
   font-size: 12px;
   line-height: 1.2;
   opacity: 0.6;
+  white-space: normal; /* wąski telefon: dopisek w dwóch liniach zamiast ucięcia */
 }
 /* lista „Rozszerzenia” (8.0): ptaszek tylko przy włączonym, jego miejsce zostaje */
 #menu [aria-checked='false'] svg {

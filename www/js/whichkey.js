@@ -11,10 +11,11 @@ const WK_MOD = ['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock'];
  * @param {string} p prefiks ('' = po samym liczniku) @returns {[string, string][]}
  */
 function wkRows(p) {
-  if (!p) return ACT.filter(a => a.cnt && a.v).map(a => [(a.v || []).join(' '), a.t]);
+  const acts = ACT.filter(actOn); /* bez czynności wyłączonych rozszerzeń (8.0) */
+  if (!p) return acts.filter(a => a.cnt && a.v).map(a => [(a.v || []).join(' '), a.t]);
   /** @type {{ k: string, t: string, n: string }[]} n – nazwa z „N” zamiast numeru (z1…z9) */
   const r = [];
-  for (const a of ACT)
+  for (const a of acts)
     for (const s of a.v || []) {
       if (s.length !== 2 || s[0] !== p) continue;
       const k = s[1],

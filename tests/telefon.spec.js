@@ -901,6 +901,7 @@ test('tag: stuknięcie zaznacza, „Filtruj tag” w „Więcej” włącza filt
 
 /* skupienie (4.5): „Skup się” w „Więcej”, potem „Wyłącz skupienie” w tym samym miejscu */
 test('skupienie: „Skup się” w „Więcej” pokazuje gałąź, drugi raz – wyłącza', async ({ page }) => {
+  await page.evaluate(() => extToggle('focus')); /* rozszerzenie (8.0) */
   await loadMap(page, '# R\n\n- A\n  - A1\n- B\n');
   await page.waitForTimeout(1000);
   await pressAt(page, ...(await box(page, 'A').then(b => [b.cx, b.cy])));

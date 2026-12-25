@@ -116,7 +116,9 @@ const HELP = {
 };
 function buildHelp() {
   const touch = matchMedia('(hover: none)').matches,
-    order = Object.keys(HELP);
+    order = Object.keys(HELP),
+    /* wiersze czynności wyłączonych rozszerzeń (8.0) – `HELP` ma wszystkie, panel tylko włączone */
+    hide = new Set(ACT.filter(a => !actOn(a)).map(a => helpRow(a).join('\n')));
   if (touch)
     order.sort((a, b) => Number(b === 'Dotyk') - Number(a === 'Dotyk')); /* na telefonie najpierw gesty dotykowe */
   $('help').innerHTML =
@@ -125,6 +127,7 @@ function buildHelp() {
       .map(
         t =>
           `<section><h3>${esc(t)}</h3><dl>${HELP[t]
+            .filter(r => !hide.has(r.join('\n')))
             .map(
               ([k, d]) =>
                 `<dt>${k

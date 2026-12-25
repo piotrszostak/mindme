@@ -52,7 +52,10 @@ function normal(ev) {
         ? () => relMenuSel()
         : linkPick /* przeglądarka: pasek adresu – w trybie mapy oddaje skrót stronie (preventDefault) */,
       g: () => jump(sh ? -1 : 1),
-      e: sh ? null : () => toggleFocus() /* skupienie (4.5); przeglądarka: pole szukania – oddaje skrót stronie */,
+      e: sh
+        ? null
+        : () =>
+            extGate('focus') && toggleFocus() /* skupienie (4.5); przeglądarka: pole szukania – oddaje skrót stronie */,
       Enter: sh ? () => openNote() : toggleTask /* notatka (4.1) / zadanie (4.3) */,
       Backspace: sh ? () => delNote() : null,
       '/': toggleHelp,
@@ -268,7 +271,7 @@ function normal(ev) {
       tagCmd(); /* filtr tagu (4.4) */
       break;
     case 'f':
-      toggleFocus(); /* skupienie (4.5) */
+      if (extGate('focus')) toggleFocus(); /* skupienie (4.5) */
       break;
     case '?':
     case 'F1': // ukryty alias
@@ -349,7 +352,7 @@ function cmdFind(c) {
     return {
       id: '',
       t: `${x.t} – wyłączone rozszerzenie`,
-      f: () => info(`„${x.t}” jest wyłączone – włącz w ☰ › Rozszerzenia`),
+      f: () => extHint(x),
     };
   return x && x.f ? { id: x.id, t: x.t, f: x.f } : null;
 }

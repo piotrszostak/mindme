@@ -112,6 +112,83 @@ test('lista ma oba rozszerzenia: „Sprawdź mapę” i „Szablony map”', asy
   expect(await stored(page)).toBe('tpl');
 });
 
+test('wąski telefon: lista mieści się bez przewijania w bok, stan przy każdej pozycji widoczny', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openExt(page);
+  await expect(act(page, 'ext-focus')).toBeVisible();
+  const [sw, cw] = await page.evaluate(() => {
+    const b = /** @type {HTMLElement} */ ($('menu').querySelector('.msb') || $('menu'));
+    return [b.scrollWidth, b.clientWidth];
+  });
+  expect(sw).toBeLessThanOrEqual(cw);
+  for (const k of await page.locator('#menu [data-act^="ext-"] kbd').all())
+    await expect(k).toBeInViewport({ ratio: 1 });
+});
+
+test.describe('„Skup się” jako rozszerzenie (decyzja 2026-12-25)', () => {
+  const MD = '# Mapa\n- A\n  - A1\n- B\n';
+  const pickA = page => page.evaluate(() => go(/** @type {MapNode} */ (vis().find(n => n.text === 'A')).id));
+  const HINT = '„Skup się” jest wyłączone – włącz w ☰ › Rozszerzenia';
+
+  test('wyłączone: f, Ctrl+E i :focus tylko podpowiadają, gdzie włączyć', async ({ page }) => {
+    await loadMap(page, MD);
+    await pickA(page);
+    for (const k of ['f', 'Control+e']) {
+      await page.evaluate(() => ($('info').textContent = ''));
+      await page.keyboard.press(k);
+      expect(await page.evaluate(() => fc), k).toBe(0);
+      await expect(page.locator('#info'), k).toHaveText(HINT);
+    }
+    await page.evaluate(() => ($('info').textContent = ''));
+    await page.keyboard.press(':');
+    await page.keyboard.type('focus');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => fc)).toBe(0);
+    await expect(page.locator('#info')).toHaveText(HINT);
+  });
+
+  test('wyłączone: nie ma go w menu podręcznym, palecie ani pomocy; włączone – jest', async ({ page }) => {
+    await loadMap(page, MD);
+    await pickA(page);
+    const inMenu = async () => {
+      await page.evaluate(() => ctxMenu(100, 100));
+      const n = await act(page, 'focus').count();
+      await page.keyboard.press('Escape');
+      return n;
+    };
+    const inHelp = async () => {
+      await page.keyboard.press('?');
+      const t = await page.locator('#help').textContent();
+      await page.keyboard.press('Escape');
+      return /skup się/.test(t || '');
+    };
+    expect(await inMenu()).toBe(0);
+    expect(await palNames(page, 'skup')).not.toContain('Skup się');
+    expect(await inHelp()).toBe(false);
+    await openExt(page);
+    await expect(act(page, 'ext-focus')).toContainText('Skup się');
+    await act(page, 'ext-focus').click();
+    expect(await stored(page)).toBe('focus');
+    await page.keyboard.press('Escape');
+    expect(await inMenu()).toBe(1);
+    expect(await palNames(page, 'skup')).toContain('Skup się');
+    expect(await inHelp()).toBe(true);
+    await page.keyboard.press('f');
+    expect(await page.evaluate(() => vis().map(n => n.text))).toEqual(['A', 'A1']);
+  });
+
+  test('wyłączenie na liście kończy trwające skupienie – mapa wraca cała', async ({ page }) => {
+    await loadMap(page, MD);
+    await page.evaluate(() => extToggle('focus'));
+    await pickA(page);
+    await page.keyboard.press('f');
+    expect(await page.evaluate(() => vis().length)).toBe(2);
+    await openExt(page);
+    await act(page, 'ext-focus').click();
+    expect(await page.evaluate(() => [fc, vis().length])).toEqual([0, 4]);
+  });
+});
+
 test('przełączenie nie wchodzi do cofania', async ({ page }) => {
   await loadMap(page, '# Mapa\n- A\n');
   const n = await page.evaluate(() => {

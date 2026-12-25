@@ -19,6 +19,8 @@ $('menu').addEventListener(
     @param {string} [sheet] telefon: panel od dołu nad dolnym paskiem z tym tytułem, uchwytem i ✕ (`x`, `y` pominięte) */
 function openMenu(items, x, y, touch, sheet) {
   closeMenu(true);
+  /* czynności wyłączonych rozszerzeń (8.0) znikają z każdego menu */
+  items = items.filter(it => !(typeof it === 'object' && 'id' in it && it.id && !idOn(it.id)));
   const m = $('menu');
   m.innerHTML = '';
   menuDown = false;
@@ -408,7 +410,7 @@ function moreMenu(x, y) {
       mi('png'),
       mi('mdx'),
       '-',
-      ...(extOn('lint') ? [mi('lint')] : []),
+      mi('lint'),
       mi('theme'),
       mi('dots', { on: dotsOn() }),
       mi('depth', { on: depthOn() }),

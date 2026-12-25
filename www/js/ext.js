@@ -5,6 +5,7 @@
 const EXT = [
   { id: 'lint', t: 'Sprawdź mapę', d: 'puste węzły, powtórki, błędne linki' },
   { id: 'tpl', t: 'Szablony map', d: 'SWOT, 5 Whys, retrospektywa w „Nowa mapa”' },
+  { id: 'focus', t: 'Skup się', d: 'tylko gałąź zaznaczonego węzła' },
 ];
 
 /** włączone; nieznane nazwy (z nowszej wersji) też tu zostają @type {Set<string>} */
@@ -31,6 +32,26 @@ function extToggle(id) {
     if (extSet.size) localStorage.setItem('mm.ext', [...extSet].join(','));
     else localStorage.removeItem('mm.ext');
   } catch (e) {}
+  if (!on && id === 'focus' && fc) {
+    fc = 0; /* wyłączenie kończy skupienie – inaczej nie byłoby czym go wyłączyć */
+    render(true);
+    fitView();
+  }
+  buildHelp(); /* pomoc pokazuje tylko włączone */
+}
+/** pozycja o id czynności dostępna (id spoza `ACT` – zawsze) @param {string} id */
+const idOn = id => {
+  const a = ACT.find(x => x.id === id);
+  return !a || actOn(a);
+};
+/** podpowiedź przy czynności wyłączonego rozszerzenia @param {Act} a */
+const extHint = a => info(`„${a.t}” jest wyłączone – włącz w ☰ › Rozszerzenia`);
+/** skrót klawiszowy czynności `id`: przy wyłączonym rozszerzeniu tylko podpowiedź @param {string} id @returns {boolean} czy wykonać */
+function extGate(id) {
+  const a = actOf(id);
+  if (actOn(a)) return true;
+  extHint(a);
+  return false;
 }
 
 /** komputer: w miejscu menu ☰, telefon: panel od dołu jak „Więcej” */

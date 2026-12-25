@@ -3,7 +3,11 @@
 const { test, expect } = require('@playwright/test');
 const { open, loadMap, expectNoOverlaps, boxes, box, at, texts } = require('./helpers');
 
-test.beforeEach(async ({ page }) => open(page));
+/* rozszerzenie (8.0), domyślnie wyłączone; włączanie i wyłączanie – ext.spec.js */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mm.ext', 'focus'));
+  await open(page);
+});
 
 const MD =
   '# Projekt\n\n- Marketing\n  - Strona www\n    - Treści\n    - Grafika\n  - Ulotki\n- Finanse\n  - Budżet\n\n# Dom\n\n- Zakupy\n';

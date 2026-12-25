@@ -28,6 +28,7 @@ test.describe('menu podręczne węzła', () => {
     );
 
   test('PPM: jedno menu (węzeł + mapa), przy kursorze, ze skrótami klawiszowymi', async ({ page }) => {
+    await page.evaluate(() => extToggle('focus')); /* „Skup się” – rozszerzenie (8.0) */
     await loadMap(page, MD);
     const b = await box(page, 'Dwa');
     await page.mouse.click(b.cx, b.cy, { button: 'right' });
