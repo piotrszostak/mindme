@@ -2,7 +2,10 @@
    Czynność z polem `ext` w `ACT` widać tylko przy włączonym; wybór to ustawienie urządzenia (`mm.ext`), nie pliku. */
 
 /** @type {{ id: string, t: string, d: string }[]} nazwa i krótki opis (jedna linia, mieści się na telefonie) */
-const EXT = [{ id: 'lint', t: 'Sprawdź mapę', d: 'puste węzły, powtórki, błędne linki' }];
+const EXT = [
+  { id: 'lint', t: 'Sprawdź mapę', d: 'puste węzły, powtórki, błędne linki' },
+  { id: 'tpl', t: 'Szablony map', d: 'SWOT, 5 Whys, retrospektywa w „Nowa mapa”' },
+];
 
 /** włączone; nieznane nazwy (z nowszej wersji) też tu zostają @type {Set<string>} */
 let extSet = new Set();

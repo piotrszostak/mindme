@@ -916,6 +916,7 @@ test('skupienie: „Skup się” w „Więcej” pokazuje gałąź, drugi raz �
 });
 
 test('„Nowa mapa” z szablonu (4.7): ☰ → lista cała na ekranie, SWOT, „Zastąp” → edycja tytułu', async ({ page }) => {
+  await page.evaluate(() => extToggle('tpl')); /* rozszerzenie (8.0) */
   await press(page, page.locator('#bm'));
   await press(page, page.locator('#menu [data-act="new"]'));
   const ask = page.locator('#ask');

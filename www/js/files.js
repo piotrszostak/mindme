@@ -394,12 +394,15 @@ const TPL = [
     ],
   },
 ];
-/** „Nowa mapa” z menu, palety i `:new`: wybór pustej mapy albo szablonu, potem edycja tytułu (4.7) */
+/** „Nowa mapa” z menu, palety i `:new`: wybór pustej mapy albo szablonu, potem edycja tytułu (4.7);
+ * bez rozszerzenia „Szablony map” (8.0) od razu pusta */
 async function newMapPick() {
   if (editing) endEdit();
   const pick = /** @param {string} q @param {Tpl[]} l */ async (q, l) =>
     l[await ask(q, [...l.map(x => x.n + (x.v ? ' …' : '')), 'Anuluj'], false, [], true)];
-  let t = await pick('Nowa mapa', [{ n: 'Pusta mapa', m: () => mk('Nowa mapa') }, ...TPL]);
+  /** @type {Tpl | undefined} */
+  let t = { n: 'Pusta mapa', m: () => mk('Nowa mapa') };
+  if (extOn('tpl')) t = await pick('Nowa mapa', [t, ...TPL]);
   if (t?.v) t = await pick(t.n, t.v);
   if (!t?.m || !(await newMapAsk('', t.m()))) return;
   startEdit(first().id);

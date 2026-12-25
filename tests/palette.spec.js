@@ -412,7 +412,6 @@ test.describe('paleta: komendy „:”', () => {
     await command(page, 'theme');
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
     await command(page, 'new');
-    await page.locator('#ask').getByRole('button', { name: 'Pusta mapa' }).click(); /* wybór szablonu (4.7) */
     await page.locator('#ask').getByRole('button', { name: 'Zastąp' }).click(); /* mapa bez pliku – pytanie */
     await expect(page.locator('#ed')).toBeVisible(); /* edycja korzenia */
     await page.keyboard.press('Escape');

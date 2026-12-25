@@ -104,6 +104,14 @@ test('nieznane nazwy w mm.ext (z nowszej wersji) zostają po przełączeniu', as
   expect(await stored(page)).toBe('przyszle,lint');
 });
 
+test('lista ma oba rozszerzenia: „Sprawdź mapę” i „Szablony map”', async ({ page }) => {
+  await openExt(page);
+  await expect(act(page, 'ext-lint')).toBeVisible();
+  await expect(act(page, 'ext-tpl')).toContainText('Szablony map');
+  await act(page, 'ext-tpl').click();
+  expect(await stored(page)).toBe('tpl');
+});
+
 test('przełączenie nie wchodzi do cofania', async ({ page }) => {
   await loadMap(page, '# Mapa\n- A\n');
   const n = await page.evaluate(() => {

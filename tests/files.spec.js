@@ -757,6 +757,8 @@ test.describe('„Nowa mapa”: pytanie, gdy coś zginie', () => {
 test.describe('4.7 Szablony przy nowej mapie', () => {
   /** treść mapy bez znaczników (styl, układ) */
   const md = page => page.evaluate(() => serialize(root).replace(/<!--.*?-->\n?/g, ''));
+  /* od 8.0 szablony to rozszerzenie – tu włączone; wyłączone sprawdza test na końcu */
+  test.beforeEach(async ({ page }) => page.evaluate(() => extOn('tpl') || extToggle('tpl')));
   /** szablon po nazwie listy (wariant retrospektywy – druga nazwa) */
   const build = (page, n, v = '') =>
     page.evaluate(
@@ -863,5 +865,19 @@ test.describe('4.7 Szablony przy nowej mapie', () => {
     await expect(page.locator('#ed')).toBeVisible();
     await page.keyboard.press('Escape');
     expect(await md(page)).toMatch(/^# SWOT\n/);
+  });
+
+  test('8.0 rozszerzenie wyłączone: „Nowa mapa” od razu pusta z edycją korzenia, bez listy', async ({ page }) => {
+    await page.evaluate(() => extToggle('tpl'));
+    expect(await page.evaluate(() => extOn('tpl'))).toBe(false);
+    await page.evaluate(() => load('# Moja\n\n- a\n'));
+    void page.evaluate(() => newMapPick());
+    await expect(ask(page)).toContainText('nie jest zapisana w pliku'); /* pytanie o zapis zostaje */
+    await expect(ask(page).locator('button')).toHaveText(['Zapisz jako plik…', 'Zastąp', 'Anuluj']);
+    await ask(page).getByRole('button', { name: 'Zastąp' }).click();
+    await expect(page.locator('#ed')).toBeVisible();
+    await page.keyboard.type('Temat');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => md(page)).toBe('# Temat\n\n');
   });
 });
