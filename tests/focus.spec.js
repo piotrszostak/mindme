@@ -170,6 +170,27 @@ test.describe('brzegi', () => {
     await page.keyboard.press('f');
     await page.evaluate(() => search('Zakupy'));
     expect(await page.evaluate(() => [fc, S()?.n.text])).toEqual([0, 'Zakupy']);
+    /* nie po cichu (decyzja 2026-12-25, punkt 5) – dymek widać też na telefonie, gdzie nie ma paska stanu */
+    await expect(page.locator('#toast')).toContainText(/skupienie wyłączone/i);
+  });
+
+  test('Drzewko: zawężanie, które wynosi zaznaczenie poza gałąź, wyłącza skupienie z dymkiem', async ({ page }) => {
+    await page.evaluate(() => extToggle('tree'));
+    await loadMap(page, MD);
+    await pick(page, 'Marketing');
+    await page.keyboard.press('f');
+    await page.evaluate(() => setView('tree'));
+    await page.evaluate(() => treeFilter('Zakupy'));
+    expect(await page.evaluate(() => [fc, S()?.n.text])).toEqual([0, 'Zakupy']);
+    await expect(page.locator('#toast')).toContainText('Skupienie wyłączone');
+  });
+
+  test('wyłączenie przez f nie pokazuje dymka o wyjściu poza gałąź', async ({ page }) => {
+    await loadMap(page, MD);
+    await pick(page, 'Marketing');
+    await page.keyboard.press('f');
+    await page.keyboard.press('f');
+    await expect(page.locator('#toast')).not.toContainText('poza gałęzią');
   });
 
   test('szukanie w gałęzi zostawia skupienie', async ({ page }) => {

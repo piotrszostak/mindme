@@ -327,7 +327,10 @@ function newMap(t, m) {
   fhConflict = false;
   useNewLook(); /* wygląd nowych map, nie otwartej (decyzja 2026-11-28) */
   changed();
-  centerSel(); /* na środku widoku, nie w rogu (persony 2026-12-03) */
+  /* pusta: na środku widoku, nie w rogu (persony 2026-12-03); szablon: cała mapa – na telefonie gałęzie
+     wychodziły za prawy brzeg (decyzja 2026-12-25) */
+  if (m?.children.length) fitView(0.2, 1);
+  else centerSel();
 }
 /** mapa, której utrata nic nie kosztuje: startowa (bez zmian) albo sam korzeń bez dzieci */
 function mapTrivial() {

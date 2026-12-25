@@ -935,4 +935,15 @@ test('„Nowa mapa” z szablonu (4.7): ☰ → lista cała na ekranie, SWOT, �
     'Szanse',
     'Zagrożenia',
   ]);
+  /* cała mapa na ekranie, nie korzeń na środku i gałęzie za prawym brzegiem (decyzja 2026-12-25, punkt 6) */
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll('#g .n')]
+            .map(g => g.getBoundingClientRect())
+            .filter(r => r.left < 0 || r.right > innerWidth).length
+      )
+    )
+    .toBe(0);
 });

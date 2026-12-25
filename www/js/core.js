@@ -434,6 +434,7 @@ function fcCheck() {
   if (!f || (sel && !dnd && !find(sel, f.n))) {
     fc = 0;
     fcPath = [];
+    if (f) info('Skupienie wyłączone – zaznaczenie poza gałęzią'); /* nie po cichu (decyzja 2026-12-25) */
     return;
   }
   fcPath = [];

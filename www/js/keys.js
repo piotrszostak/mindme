@@ -330,8 +330,9 @@ function hitGo(i) {
   hi = i;
   sel = hits[hi];
   showSel();
+  const was = fc;
   render(); /* nie `go` – trafienie poza gałęzią w skupieniu ma je wyłączyć (`fcCheck`), nie zostać pominięte */
-  info(`trafienie ${hi + 1} z ${hits.length}`);
+  info(`trafienie ${hi + 1} z ${hits.length}` + (was && !fc ? ' · skupienie wyłączone' : ''));
 }
 /** komenda „:” → czynność (null – nieznana) @param {string} c @returns {{ id: string, t: string, f: () => unknown } | null} */
 function cmdFind(c) {
