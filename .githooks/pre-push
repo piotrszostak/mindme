@@ -10,6 +10,9 @@ if [ -n "$(git status --porcelain -- www tests types package.json playwright.con
   echo "Kamień milowy:$tags – w www/ / tests/ są niezapisane zmiany; pełne sprawdzenie musi sprawdzać kod z tagu. Zrób commit albo git stash." >&2
   exit 1
 fi
+# Przeglądarki testów leżą w projekcie; zmienną ustawiają tylko ustawienia Claude Code, terminal użytkownika jej nie ma.
+: "${PLAYWRIGHT_BROWSERS_PATH:=$(git rev-parse --show-toplevel)/.pw-browsers}"
+export PLAYWRIGHT_BROWSERS_PATH
 echo "Kamień milowy:$tags – pełne sprawdzenie (npm run verify, kilka minut)…"
 log=$(mktemp)
 if npm run verify >"$log" 2>&1; then

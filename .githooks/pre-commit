@@ -1,6 +1,9 @@
 #!/bin/sh
 # Bramka przed commitem: sekrety, komplet sprawdzanych plików w commicie, potem typy, formatowanie i testy obszaru zmian (decyzja 2026-12-05).
 staged=$(git diff --cached --name-only --diff-filter=ACMR)
+# Przeglądarki testów leżą w projekcie; zmienną ustawiają tylko ustawienia Claude Code, terminal użytkownika jej nie ma.
+: "${PLAYWRIGHT_BROWSERS_PATH:=$(git rev-parse --show-toplevel)/.pw-browsers}"
+export PLAYWRIGHT_BROWSERS_PATH
 bad=$(printf '%s\n' "$staged" | grep -E '(^|/)(\.env(\..+)?|key\.properties)$|\.(jks|keystore|p12|pem)$')
 if [ -n "$bad" ]; then
   printf 'Bramka: w commicie jest plik z sekretami:\n%s\n' "$bad" >&2
