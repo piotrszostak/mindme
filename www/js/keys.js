@@ -41,7 +41,9 @@ function normal(ev) {
       y: redo /* drugi zwykły skrót „Ponów” (jak w Office), widoczny w pomocy */,
       r: redo,
       s: save,
-      o: sh ? () => setView(trv ? 'map' : 'tree') : openFile /* Chrome: menedżer zakładek – oddaje skrót stronie */,
+      o: sh
+        ? () => extGate('tree') && setView(trv ? 'map' : 'tree')
+        : openFile /* Chrome: menedżer zakładek – oddaje skrót stronie */,
       c: copy,
       d: duplicate,
       x: cut,
@@ -128,7 +130,7 @@ function normal(ev) {
     pend = '';
     cnt = 0;
     if (p === 'gg') go(first().id);
-    else if (p === 'gt') setView(trv ? 'map' : 'tree');
+    else if (p === 'gt') extGate('tree') && setView(trv ? 'map' : 'tree');
     else if (p === 'gn') openNote();
     else if (p === 'gx') openLinks();
     else if (p === 'dd') cut();

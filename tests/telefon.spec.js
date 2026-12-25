@@ -14,6 +14,8 @@ const press = async (page, loc) =>
   (await page.evaluate(() => navigator.maxTouchPoints > 0)) ? loc.tap() : loc.click();
 /** telefon: ikona widoku rozwija menu (3.6), potem pozycja `id` (vmap, vmd, vtree) */
 const viewPick = async (page, id) => {
+  /* Drzewko to rozszerzenie (8.0), domyślnie wyłączone; włączanie – ext.spec.js */
+  if (id === 'vtree') await page.evaluate(() => extOn('tree') || extToggle('tree'));
   await press(page, page.locator('#bvt'));
   await press(page, page.locator(`#menu [data-act="${id}"]`));
 };

@@ -189,6 +189,68 @@ test.describe('„Skup się” jako rozszerzenie (decyzja 2026-12-25)', () => {
   });
 });
 
+test.describe('Drzewko jako rozszerzenie (decyzja 2026-12-25)', () => {
+  const MD = '# Mapa\n- A\n  - A1\n- B\n';
+  const HINT = '„Drzewko” jest wyłączone – włącz w ☰ › Rozszerzenia';
+  const viewItems = async page => {
+    await page.evaluate(() => viewMenu(100, 100));
+    const ids = await page.$$eval('#menu [data-act^="v"]', b => b.map(x => x.getAttribute('data-act')));
+    await page.keyboard.press('Escape');
+    return ids;
+  };
+
+  test('wyłączone: przełącznik tylko Mapa i .md, menu widoku bez Drzewka; skróty tylko podpowiadają', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    await expect(page.locator('#btr')).toBeHidden();
+    await expect(page.locator('#bv')).toBeVisible();
+    expect(await viewItems(page)).toEqual(['vmap', 'vmd']);
+    for (const k of [['Control+Shift+O'], ['g', 't']]) {
+      await page.evaluate(() => ($('info').textContent = ''));
+      for (const x of k) await page.keyboard.press(x);
+      expect(await page.evaluate(() => trv), k.join(' ')).toBe(false);
+      await expect(page.locator('#info'), k.join(' ')).toHaveText(HINT);
+    }
+    await page.evaluate(() => ($('info').textContent = ''));
+    await page.keyboard.press(':');
+    await page.keyboard.type('tree');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => trv)).toBe(false);
+    await expect(page.locator('#info')).toHaveText(HINT);
+    expect(await palNames(page, 'drzewko')).not.toContain('Drzewko');
+  });
+
+  test('włączone: przycisk i pozycja w menu widoku wracają, skrót otwiera drzewko', async ({ page }) => {
+    await loadMap(page, MD);
+    await openExt(page);
+    await expect(act(page, 'ext-tree')).toContainText('Drzewko');
+    await act(page, 'ext-tree').click();
+    expect(await stored(page)).toBe('tree');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#btr')).toBeVisible();
+    expect(await viewItems(page)).toEqual(['vmap', 'vmd', 'vtree']);
+    await page.keyboard.press('Control+Shift+O');
+    expect(await page.evaluate(() => trv)).toBe(true);
+  });
+
+  test('wyłączenie w widoku drzewka – od razu mapa, zaznaczenie zostaje', async ({ page }) => {
+    await loadMap(page, MD);
+    await page.evaluate(() => extToggle('tree'));
+    const id = await page.evaluate(() => {
+      const a = /** @type {MapNode} */ (vis().find(n => n.text === 'A1'));
+      go(a.id);
+      setView('tree');
+      return a.id;
+    });
+    expect(await page.evaluate(() => trv)).toBe(true);
+    await page.evaluate(() => extToggle('tree'));
+    expect(await page.evaluate(() => [trv, sel])).toEqual([false, id]);
+    await expect(page.locator('#tree')).toBeHidden();
+    await expect(page.locator('#btr')).toBeHidden();
+  });
+});
+
 test('przełączenie nie wchodzi do cofania', async ({ page }) => {
   await loadMap(page, '# Mapa\n- A\n');
   const n = await page.evaluate(() => {

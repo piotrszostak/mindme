@@ -1,5 +1,6 @@
 /* Start: górny pasek, wczytanie zapisanej mapy, pierwszy render. */
 buildHelp();
+extUi();
 buildSide();
 /* ---- górny pasek: ikony (przełącznik widoków także z podpisem) + objaśnienia ---- */
 document.querySelectorAll('#top [data-tip]').forEach(b => {

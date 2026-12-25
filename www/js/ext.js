@@ -6,6 +6,7 @@ const EXT = [
   { id: 'lint', t: 'Sprawdź mapę', d: 'puste węzły, powtórki, błędne linki' },
   { id: 'tpl', t: 'Szablony map', d: 'SWOT, 5 Whys, retrospektywa w „Nowa mapa”' },
   { id: 'focus', t: 'Skup się', d: 'tylko gałąź zaznaczonego węzła' },
+  { id: 'tree', t: 'Drzewko', d: 'mapa jako wcięta lista' },
 ];
 
 /** włączone; nieznane nazwy (z nowszej wersji) też tu zostają @type {Set<string>} */
@@ -37,7 +38,13 @@ function extToggle(id) {
     render(true);
     fitView();
   }
+  if (!on && id === 'tree' && trv) setView('map'); /* zaznaczenie zostaje */
+  extUi();
   buildHelp(); /* pomoc pokazuje tylko włączone */
+}
+/** elementy stałe na ekranie, które należą do rozszerzeń (przełącznik widoku: Mapa | .md | Drzewko) */
+function extUi() {
+  $('btr').hidden = !extOn('tree');
 }
 /** pozycja o id czynności dostępna (id spoza `ACT` – zawsze) @param {string} id */
 const idOn = id => {

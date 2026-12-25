@@ -545,7 +545,7 @@ test.describe('dymek podpowiedzi klawiszy (2.6)', () => {
     expect(await md(page)).toContain('- a <!--c-->');
   });
 
-  test('g, y, d: gg i gt (drzewko, 3.6), yy, dd', async ({ page }) => {
+  test('g, y, d: gg, yy, dd (gt – Drzewko – tylko przy włączonym rozszerzeniu, ext.spec.js)', async ({ page }) => {
     await loadMap(page, MD);
     await select(page, 'b');
     const before = await md(page);
@@ -556,7 +556,6 @@ test.describe('dymek podpowiedzi klawiszy (2.6)', () => {
           ['g', 'Pierwszy węzeł'],
           ['n', 'Notatka'],
           ['x', 'Otwórz link'],
-          ['t', 'Drzewko'],
         ],
       ],
       ['y', [['y', 'Kopiuj gałąź']]],

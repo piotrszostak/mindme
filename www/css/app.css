@@ -155,7 +155,8 @@ button:disabled {
   white-space: nowrap;
   font-weight: 600;
 }
-#tagF[hidden] {
+#tagF[hidden],
+#views [hidden] /* „Drzewko” przy wyłączonym rozszerzeniu (8.0) */ {
   display: none;
 }
 /* ścieżka skupienia (4.5): ta sama pigułka co #tagF; razem – ścieżka wyżej, filtr tagu pod nią */

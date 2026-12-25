@@ -430,7 +430,7 @@ function viewMenu(x, y) {
       { head: 'Widok' },
       { id: 'vmap', ic: 'map', t: 'Mapa', on: v === 'map', f: () => setView('map') },
       { id: 'vmd', ic: 'text', t: 'Tekst Markdown (.md)', on: v === 'md', f: () => setView('md') },
-      { id: 'vtree', ic: 'tree', t: 'Drzewko', on: v === 'tree', f: () => setView('tree') },
+      ...(extOn('tree') ? [{ id: 'vtree', ic: 'tree', t: 'Drzewko', on: v === 'tree', f: () => setView('tree') }] : []),
     ],
     x,
     y

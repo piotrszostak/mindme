@@ -301,6 +301,7 @@ const ACT = [
     c: 'tree',
     d: 'mapa jako wcięta lista; Esc – wróć do mapy',
     f: () => setView(trv ? 'map' : 'tree'),
+    ext: 'tree',
   },
   {
     id: 'side',
