@@ -10,15 +10,16 @@ Przed pracą przeczytaj `CLAUDE.md`, `HANDOVER.md` (lokalny, poza gitem), `docs/
 
 **Znaczniki:** 🗳 karta decyzji – zmienia format pliku albo dodaje klucz w pamięci przeglądarki: najpierw opcje, wybór zapisany w `docs/decyzje.md`, dopiero potem kod. ⏸ STOP – zadanie kończy się pokazaniem wyniku albo pytaniem; czekaj na zgodę.
 
-## Stan (2026-12-20)
+## Stan (2026-12-25)
 
 - Zrobione: 0, 1, A, 2, 3, R.2 (szczegóły niżej i w `docs/decyzje.md`); ostatnie wydanie 0.5.0, po nim 4.4–4.7 jeszcze bez wydania.
-- **Teraz: etap 4 – Treść węzła**
+- **Teraz: 8.0 Lista rozszerzeń** – mała podstawa, reszta domyślnie wyłączona (decyzja 2026-12-25: podział i kolejność w `docs/decyzje.md`; ma pierwszeństwo przed opisami etapów niżej). Zaczynamy od listy i „Sprawdź mapę” na próbę.
+- Etap 4 – Treść węzła:
   - 4.1 notatki, 4.2 linki, 4.3 zadania, 4.4 tagi, 4.5 skupienie, 4.6 .md na żywo, 4.7 szablony – zrobione.
   - 4.8 `:lint` – zrobione 2026-12-20 („Sprawdź mapę”, ustalenia w `docs/decyzje.md`).
-  - 4.2 obrazki – czeka na wypytanie.
-  - Akceptacja etapu (README, `HELP`, round-trip) – po 4.8; potem wydanie 0.6.0 (`npm run verify`, tag, push – użytkownik).
-- Później: 5 → 6 → 8 → R → X → P → Po PWA; 9 tylko na prośbę.
+  - 4.2 obrazki – rozszerzenie, tylko na prośbę.
+  - Akceptacja etapu (README, `HELP`, round-trip) – po rozszerzeniach; potem wydanie 0.6.0 (`npm run verify`, tag, push – użytkownik).
+- Później do podstawy: 5.4 „+N”, 7.1 zaznaczanie wielu węzłów (z R.4). Pozostałe nowe funkcje – jako rozszerzenia, tylko na prośbę użytkownika.
 
 ## Zasada nadrzędna: prostota
 
