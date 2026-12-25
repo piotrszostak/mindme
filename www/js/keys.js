@@ -51,8 +51,10 @@ function normal(ev) {
       k: () => openPal(),
       m: moveList /* Firefox: wyciszanie karty – oddaje je stronie (preventDefault) */,
       l: sh
-        ? () => relMenuSel()
-        : linkPick /* przeglądarka: pasek adresu – w trybie mapy oddaje skrót stronie (preventDefault) */,
+        ? () => extGate('rels') && relMenuSel()
+        : () =>
+            extGate('link') &&
+            linkPick() /* przeglądarka: pasek adresu – w trybie mapy oddaje skrót stronie (preventDefault) */,
       g: () => jump(sh ? -1 : 1),
       e: sh
         ? null
@@ -243,10 +245,10 @@ function normal(ev) {
       toggleTask();
       break;
     case 'r':
-      linkPick();
+      if (extGate('link')) linkPick();
       break;
     case 'R':
-      relMenuSel();
+      if (extGate('rels')) relMenuSel();
       break;
     case 'u':
       for (let i = 0; i < n; i++) undo();

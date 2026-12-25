@@ -194,6 +194,7 @@ const PAIRS = [
 for (const [name, start, std, vim, check, more = []] of PAIRS) {
   const also = more.length ? ` (też ${more.map(c => c.join(' ')).join(', ')})` : '';
   test(`skrót: ${name} — ${std.join(' ')} | ${vim.join(' ')}${also}`, async ({ page }) => {
+    if (/połącz/.test(name)) await page.evaluate(() => extToggle('rel')); /* rozszerzenie (8.0) */
     for (const combo of [std, vim, ...more]) {
       await loadMap(page, MD);
       await select(page, start);

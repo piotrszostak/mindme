@@ -2,13 +2,30 @@
    Czynność z polem `ext` w `ACT` widać tylko przy włączonym; wybór to ustawienie urządzenia (`mm.ext`), nie pliku. */
 
 /** nazwa i krótki opis (jedna linia, mieści się na telefonie); `help` – wiersze pomocy spoza `ACT` (klucz z `HELP`),
- * które przy wyłączonym znikają @type {{ id: string, t: string, d: string, help?: string[] }[]} */
+ * które przy wyłączonym znikają; `has` – węzeł ma dane rozszerzenia (przy wyłączonym niewidoczne – dymek przy otwarciu
+ * mapy, `extDataHint`), `dn` – ich nazwa w dymku
+ * @type {{ id: string, t: string, d: string, help?: string[], has?: (n: MapNode) => boolean, dn?: string }[]} */
 const EXT = [
   { id: 'lint', t: 'Sprawdź mapę', d: 'puste węzły, powtórki, błędne linki' },
   { id: 'tpl', t: 'Szablony map', d: 'SWOT, 5 Whys, retrospektywa w „Nowa mapa”' },
   { id: 'focus', t: 'Skup się', d: 'tylko gałąź zaznaczonego węzła' },
   { id: 'tree', t: 'Drzewko', d: 'mapa jako wcięta lista' },
-  { id: 'tags', t: 'Tagi', d: 'pigułki #tag i filtrowanie gałęzi', help: ['#tag'] },
+  {
+    id: 'tags',
+    t: 'Tagi',
+    d: 'pigułki #tag i filtrowanie gałęzi',
+    help: ['#tag'],
+    has: n => !!tagList(n.text).length,
+    dn: 'tagi',
+  },
+  {
+    id: 'rel',
+    t: 'Połączenia',
+    d: 'przerywane strzałki między węzłami',
+    help: ['<!--id:…-->|<!--rel:…-->'],
+    has: n => !!n.rel?.length,
+    dn: 'połączenia',
+  },
 ];
 
 /** włączone; nieznane nazwy (z nowszej wersji) też tu zostają @type {Set<string>} */
@@ -45,12 +62,27 @@ function extToggle(id) {
     tagF = ''; /* wyłączenie kończy filtr; pigułki (`tagMark`) zmieniają rozmiar węzłów – nowy układ */
     render(true);
   }
+  if (id === 'rel') {
+    if (!on && pick) pickEnd(0); /* wyłączenie kończy wybieranie celu */
+    if (!on && relHot) closeMenu(true);
+    render(true); /* strzałki znikają / wracają */
+  }
   extUi();
   buildHelp(); /* pomoc pokazuje tylko włączone */
 }
 /** elementy stałe na ekranie, które należą do rozszerzeń (przełącznik widoku: Mapa | .md | Drzewko) */
 function extUi() {
   $('btr').hidden = !extOn('tree');
+  pbMode = ''; /* dolny pasek telefonu od nowa – bez czynności wyłączonych */
+  pbSync();
+}
+/** otwarta mapa ma dane wyłączonych rozszerzeń (strzałki, pigułki) – raz dymek, gdzie je włączyć; `true` – pokazany */
+function extDataHint() {
+  const ns = allNodes().filter(n => !n.top),
+    d = EXT.filter(e => e.has && e.dn && !extOn(e.id) && ns.some(e.has)).map(e => e.dn);
+  if (!d.length) return false;
+  info(`Mapa ma ${d.join(' i ')} – włącz w ☰ › Rozszerzenia`);
+  return true;
 }
 /** pozycja o id czynności dostępna (id spoza `ACT` – zawsze) @param {string} id */
 const idOn = id => {

@@ -28,7 +28,9 @@ test.describe('menu podręczne węzła', () => {
     );
 
   test('PPM: jedno menu (węzeł + mapa), przy kursorze, ze skrótami klawiszowymi', async ({ page }) => {
-    await page.evaluate(() => extToggle('focus')); /* „Skup się” – rozszerzenie (8.0) */
+    await page.evaluate(
+      () => (extToggle('focus'), extToggle('rel'))
+    ); /* „Skup się”, „Połączenia” – rozszerzenia (8.0) */
     await loadMap(page, MD);
     const b = await box(page, 'Dwa');
     await page.mouse.click(b.cx, b.cy, { button: 'right' });
@@ -75,6 +77,7 @@ test.describe('menu podręczne węzła', () => {
 
   /* „Usuń połączenia” tuż nad „Usuń gałąź” – łatwo stuknąć nie to (persony 2026-12-03; karta 2026-12-08) */
   test('kreska między „Usuń połączenia” a „Usuń gałąź”', async ({ page }) => {
+    await page.evaluate(() => extToggle('rel')); /* rozszerzenie (8.0) */
     await loadMap(page, MD);
     await page.evaluate(() => {
       go(vis().find(n => n.text === 'Dwa').id);

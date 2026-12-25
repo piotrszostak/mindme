@@ -34,6 +34,8 @@ Utworzona 2026-11-24. Pierwszy przegląd zasad: 2026-12-08 (`/przeglad-zasad`). 
 
 ## Zmiany z edytora
 
+- 2026-12-25: `CLAUDE.md` (Zasady): jedna zasada dla wszystkich rozszerzeń 8.0 – wyłączone działa jak ustalone przy Tagach, Drzewku i Połączeniach (prośba użytkownika)
+
 - 2026-12-20: uprawnienia: propozycja Claude'a – narzędzia podglądu i artefaktów, które tylko czytają, działają bez pytania o zgodę (wzór centrali d2e30c8, commit fc98ffd)
 
 - 2026-12-20: aktualizacja z centrali c69a011 → d2e30c8, naniesione proste zmiany: 2 (dla agenta zostały: 2)

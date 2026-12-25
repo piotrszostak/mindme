@@ -420,6 +420,7 @@ function loadFile(txt) {
     mdLiveSnap = false; /* dalsze pisanie – nowy krok cofania, po wczytaniu pliku */
   }
   if (fhSkip) info(skipInfo(fhSkip));
+  else extDataHint();
   return fhSkip;
 }
 /** plik wybrany przez użytkownika: wczytaj i pokaż (na telefonie cała mapa – `openView`) @param {string} txt @returns {number} */

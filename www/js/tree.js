@@ -97,7 +97,7 @@ let trKeys = new Map();
 /** ikony połączeń wychodzących z węzła (decyzja 2026-12-09): w dymku nazwa celu, stuknięcie przeskakuje do celu
     @param {MapNode} n */
 function treeRels(n) {
-  return (n.rel || [])
+  return ((extOn('rel') && n.rel) || []) /* wyłączone rozszerzenie (8.0) – bez ikon */
     .map(k => trKeys.get(k))
     .filter(t => t && t !== n)
     .map(t => {

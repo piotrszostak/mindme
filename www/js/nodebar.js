@@ -79,7 +79,7 @@ function plusEnd(e, menu) {
   setTimeout(() => (plusDrag.skip = false)); /* `click` przychodzi zaraz po `pointerup` albo wcale */
   if (!menu) return;
   /* na innym węźle – od razu relacja (3.8, da się cofnąć); na tle albo na tym samym węźle – menu */
-  if (to && to !== sel && find(to)) connect(to);
+  if (to && to !== sel && find(to) && extOn('rel')) connect(to);
   else plusMenu(e.clientX, e.clientY, e.pointerType === 'touch');
 }
 plusEl.addEventListener('pointerup', e => plusEnd(e, true));
@@ -173,6 +173,7 @@ function pbSync() {
     pbMode = mode;
     bar.dataset.mode = mode;
     bar.innerHTML = PB[/** @type {keyof typeof PB} */ (mode)]
+      .filter(([id]) => idOn(id)) /* bez czynności wyłączonych rozszerzeń (8.0) – bez szarych przycisków */
       .map(([id, l]) => {
         const [ic, t] = PB_OWN[id] || [actOf(id).ic || '', actOf(id).t];
         return `<button type="button" data-pb="${id}" aria-label="${esc(t)}">${icon(ic)}<span>${l}</span></button>`;

@@ -23,6 +23,8 @@ test.describe('dolny pasek telefonu (3.3 krok 6)', () => {
   const ids = page => page.$$eval('#pbar button', bs => bs.map(b => b.dataset.pb));
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
+    /* „Połączenia” (8.0) włączone – pełny pasek z „Połącz”; bez niego – ext.spec.js */
+    await page.evaluate(() => extToggle('rel'));
     await loadMap(page, MD);
   });
 

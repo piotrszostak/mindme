@@ -62,6 +62,7 @@ render();
 openView();
 const selfOk = selfTest();
 info(selfOk ? 'round-trip OK · ? = pomoc' : 'round-trip BŁĄD', selfOk); /* na telefonie tylko błąd */
+if (selfOk) extDataHint(); /* zapisana mapa z danymi wyłączonych rozszerzeń – zamiast powitania */
 hint(
   matchMedia('(hover: none)').matches
     ? 'przytrzymaj – menu · stuknij 2× – edytuj'

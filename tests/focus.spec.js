@@ -227,6 +227,7 @@ test.describe('brzegi', () => {
   });
 
   test('relacja do węzła poza gałęzią – bez linii; w gałęzi – jest', async ({ page }) => {
+    await page.evaluate(() => extToggle('rel')); /* rozszerzenie (8.0) */
     await loadMap(
       page,
       '# R\n\n- A\n  - B <!--id:b1--> <!--rel:c1-->\n  - D <!--id:d1-->\n- C <!--id:c1--> <!--rel:d1-->\n'

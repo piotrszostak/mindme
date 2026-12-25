@@ -156,6 +156,7 @@ const ACT = [
     d: 'potem klik w węzeł docelowy albo strzałki i Enter; Esc anuluje',
     f: () => linkPick(),
     off: needSel,
+    ext: 'rel',
   },
   {
     /* menu połączenia przy strzałce zaznaczonego węzła (decyzje 2026-12-08; wcześniej „Usuń połączenia” – wszystkie) */
@@ -168,6 +169,7 @@ const ACT = [
     tip: 'Menu przy strzałce: odwróć kierunek, w obie strony, usuń; h / l – następna strzałka węzła',
     d: 'menu przy strzałce; h / l – następna strzałka węzła',
     f: () => relMenuSel(),
+    ext: 'rel',
     off: () => needSel() || (relCount(/** @type {Found} */ (S()).n) ? '' : 'węzeł nie ma połączeń'),
   },
   /* notatka do węzła (4.1, decyzja 2026-12-12) */

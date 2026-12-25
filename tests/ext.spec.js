@@ -1,7 +1,7 @@
 // 8.0 Lista „Rozszerzenia” (decyzja 2026-12-25): domyślnie wyłączone; wyłączone nie widać w menu ani w palecie,
 // wybór pamięta przeglądarka (`mm.ext`), plik mapy bez zmian.
 const { test, expect } = require('@playwright/test');
-const { open, loadMap, texts, act, menu } = require('./helpers');
+const { open, loadMap, texts, act, menu, box } = require('./helpers');
 
 test.beforeEach(async ({ page }) => open(page));
 
@@ -336,6 +336,147 @@ test.describe('Tagi jako rozszerzenie (decyzja 2026-12-25)', () => {
     expect(await page.evaluate(() => [tagF, TDIM.size])).toEqual(['', 0]);
     await expect(page.locator('#tagF')).toBeHidden();
     await expect(page.locator('tspan.tag')).toHaveCount(0);
+  });
+});
+
+test.describe('Połączenia jako rozszerzenie (decyzja 2026-12-25)', () => {
+  const MD = '# Mapa\n- A <!--id:k1--> <!--rel:k2-->\n- B <!--id:k2-->\n- C\n';
+  const pickT = (page, t) => page.evaluate(t => go(/** @type {MapNode} */ (vis().find(n => n.text === t)).id), t);
+  const inHelp = async page => {
+    await page.keyboard.press('?');
+    const t = (await page.locator('#help').textContent()) || '';
+    await page.keyboard.press('Escape');
+    return [/połącz z/i.test(t), t.includes('<!--rel:')];
+  };
+
+  test('wyłączone: strzałek nie ma na mapie ani w drzewku, plik zachowuje połączenia; po włączeniu wracają', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    await expect(page.locator('#g path.rel')).toHaveCount(0);
+    expect(await page.evaluate(() => serialize(root))).toContain('- A <!--id:k1--> <!--rel:k2-->');
+    await page.evaluate(() => (extToggle('tree'), setView('tree')));
+    await expect(page.locator('#tree .trl')).toHaveCount(0);
+    await page.evaluate(() => setView('map'));
+    await openExt(page);
+    await expect(act(page, 'ext-rel')).toContainText('Połączenia');
+    await act(page, 'ext-rel').click();
+    expect(await stored(page)).toBe('tree,rel');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#g path.rel')).toHaveCount(1);
+  });
+
+  test('wyłączone: Ctrl+L, r, Ctrl+Shift+L, R, :link, :rels tylko podpowiadają; bez pozycji w menu, palecie i pomocy', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    await pickT(page, 'A');
+    const L = '„Połącz z…” jest wyłączone – włącz w ☰ › Rozszerzenia',
+      R = '„Połączenia…” jest wyłączone – włącz w ☰ › Rozszerzenia';
+    for (const [k, h] of [
+      ['Control+l', L],
+      ['r', L],
+      ['Control+Shift+L', R],
+      ['Shift+R', R],
+    ]) {
+      await page.evaluate(() => ($('info').textContent = ''));
+      await page.keyboard.press(k);
+      expect(await page.evaluate(() => pick), k).toBe(0);
+      await expect(page.locator('#info'), k).toHaveText(h);
+      await expect(menu(page), k).toBeHidden();
+    }
+    for (const [c, h] of [
+      ['link', L],
+      ['rels', R],
+    ]) {
+      await page.evaluate(() => ($('info').textContent = ''));
+      await page.keyboard.press(':');
+      await page.keyboard.type(c);
+      await page.keyboard.press('Enter');
+      expect(await page.evaluate(() => pick), c).toBe(0);
+      await expect(page.locator('#info'), c).toHaveText(h);
+    }
+    await page.evaluate(() => ctxMenu(100, 100));
+    await expect(act(page, 'link')).toHaveCount(0);
+    await expect(act(page, 'rels')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    expect(await palNames(page, 'połącz')).not.toContain('Połącz z…');
+    expect(await inHelp(page)).toEqual([false, false]);
+    await page.evaluate(() => extToggle('rel'));
+    expect(await inHelp(page)).toEqual([true, true]);
+  });
+
+  test('wyłączenie w trakcie „Połącz z…” anuluje, przy otwartym menu połączenia – zamyka', async ({ page }) => {
+    await loadMap(page, MD);
+    await page.evaluate(() => extToggle('rel'));
+    await pickT(page, 'C');
+    await page.keyboard.press('Control+l');
+    expect(await page.evaluate(() => pick)).toBeGreaterThan(0);
+    await page.evaluate(() => extToggle('rel'));
+    expect(await page.evaluate(() => pick)).toBe(0);
+    await page.evaluate(() => extToggle('rel'));
+    await pickT(page, 'A');
+    await page.keyboard.press('Control+Shift+L');
+    await expect(menu(page)).toBeVisible();
+    await page.evaluate(() => extToggle('rel'));
+    await expect(menu(page)).toBeHidden();
+    expect(await page.evaluate(() => relHot)).toBe(null);
+  });
+
+  test('wyłączone: duplikat jak przy włączonym (bez połączenia), usunięcie celu sprząta połączenie w pliku', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    await pickT(page, 'A');
+    await page.keyboard.press('Control+d');
+    expect((await page.evaluate(() => serialize(root))).match(/<!--rel:k2-->/g)?.length).toBe(1);
+    await pickT(page, 'B');
+    await page.keyboard.press('Delete');
+    expect(await page.evaluate(() => serialize(root))).not.toContain('rel:');
+  });
+
+  test('otwarcie mapy z połączeniami przy wyłączonym: raz dymek, gdzie włączyć; z tagami – wspólny', async ({
+    page,
+  }) => {
+    await page.evaluate(m => loadFile(m), MD);
+    await expect(page.locator('#info')).toHaveText('Mapa ma połączenia – włącz w ☰ › Rozszerzenia');
+    await page.evaluate(m => loadFile(m), '# Mapa\n- A #praca <!--id:k1--> <!--rel:k2-->\n- B <!--id:k2-->\n');
+    await expect(page.locator('#info')).toHaveText('Mapa ma tagi i połączenia – włącz w ☰ › Rozszerzenia');
+    await page.evaluate(() => ($('info').textContent = ''));
+    await page.evaluate(() => extToggle('rel'));
+    await page.evaluate(m => loadFile(m), MD);
+    await expect(page.locator('#info')).toHaveText('');
+    await page.evaluate(m => loadFile(m), '# Mapa\n- Bez niczego\n');
+    await expect(page.locator('#info')).toHaveText('');
+  });
+
+  test('start z zapisaną mapą z połączeniami: dymek zamiast powitania', async ({ page }) => {
+    await page.addInitScript(m => localStorage.setItem('mm.md', m), MD);
+    await page.goto('/');
+    await expect(page.locator('#info')).toHaveText('Mapa ma połączenia – włącz w ☰ › Rozszerzenia');
+  });
+
+  test('wyłączone: „+” puszczony na inny węzeł otwiera menu jak na tle, bez połączenia', async ({ page }) => {
+    await loadMap(page, '# R\n\n- a\n- b\n- c\n');
+    await pickT(page, 'a');
+    const r = await page.locator('#plus:visible:not(.grow)').boundingBox(),
+      c = await box(page, 'c');
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await page.mouse.down();
+    await page.mouse.move((r.x + c.cx) / 2, (r.y + c.cy) / 2, { steps: 3 });
+    await page.mouse.move(c.cx, c.cy, { steps: 3 });
+    await page.mouse.up();
+    await expect(menu(page)).toBeVisible();
+    expect(await page.evaluate(() => serialize(root))).not.toContain('rel:');
+  });
+
+  test('telefon: pasek bez „Połącz” (5 przycisków), po włączeniu – 6', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await loadMap(page, MD);
+    const ids = () => page.$$eval('#pbar button', bs => bs.map(b => b.dataset.pb));
+    expect(await ids()).toEqual(['add', 'paste', 'edit', 'del', 'menu']);
+    await page.evaluate(() => extToggle('rel'));
+    expect(await ids()).toEqual(['add', 'paste', 'edit', 'link', 'del', 'menu']);
   });
 });
 

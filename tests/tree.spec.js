@@ -4,7 +4,7 @@ const { open, loadMap, MD, texts } = require('./helpers');
 
 /* rozszerzenie (8.0), domyślnie wyłączone; włączanie i wyłączanie – ext.spec.js */
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('mm.ext', 'tree'));
+  await page.addInitScript(() => localStorage.setItem('mm.ext', 'tree,rel')); /* rel – ikony połączeń */
   await open(page);
 });
 

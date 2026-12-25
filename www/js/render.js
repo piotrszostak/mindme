@@ -489,8 +489,9 @@ function render(keepView) {
   for (const n of N) if (n.key) KEY.set(n.key, n);
   /** @type {[MapNode, MapNode, boolean][]} źródło, cel, w dwie strony (A→B i B→A – jedna linia z dwoma grotami) */
   const R = [];
+  /* wyłączone rozszerzenie (8.0) – bez strzałek, plik je zachowuje */
   for (const n of N)
-    for (const key of n.rel || []) {
+    for (const key of (extOn('rel') && n.rel) || []) {
       const t = KEY.get(key);
       if (!t || t === n) continue;
       const back = !!n.key && (t.rel || []).includes(n.key);

@@ -2,7 +2,11 @@
 const { test, expect } = require('@playwright/test');
 const { open, loadMap, box } = require('./helpers');
 
-test.beforeEach(async ({ page }) => open(page));
+/* rozszerzenie (8.0), domyślnie wyłączone; włączanie i wyłączanie – ext.spec.js */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mm.ext', 'rel'));
+  await open(page);
+});
 
 const MAP = '# R\n\n- a <!--id:k1--> <!--rel:k2-->\n  - a1\n- b\n  - b1 <!--id:k2-->\n- c\n';
 /** początek i koniec relacji (px ekranu); koniec – czubek grotu (linia kończy się u jego podstawy, REL_HEAD wcześniej) */

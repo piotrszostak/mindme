@@ -2,7 +2,11 @@
 const { test, expect } = require('@playwright/test');
 const { open, loadMap } = require('./helpers');
 
-test.beforeEach(async ({ page }) => open(page));
+/* rozszerzenie (8.0), domyślnie wyłączone; włączanie i wyłączanie – ext.spec.js */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mm.ext', 'rel'));
+  await open(page);
+});
 
 /** „Jeden → Trzy”: prosta krzywa szłaby pod „Dwa” */
 const THROUGH = '# R\n\n- Jeden <!--rel:k3-->\n- Dwa\n- Trzy <!--id:k3-->\n';
