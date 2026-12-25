@@ -135,6 +135,7 @@ Nazwy pojęć w interfejsie, planie i rozmowie: `docs/slownik.md`. Nowe pojęcie
 - Sandbox nie widzi `~/Downloads` (nagrania, zrzuty użytkownika) → użytkownik kopiuje plik do `.roleplay/` (poza gitem); klatki z wideo: `ffmpeg -vf "fps=1,scale=480:-1,tile=4x2"`.
 - Bramka sprawdza CSS (`narzedzia/style-zmienne.js`): odstęp, zaokrąglenie albo kolor na sztywno poza `:root` zatrzymuje commit → nowa wartość jako zmienna w bloku `:root` obok reguły (np. `--taskR`); sprawdzenie przed commitem `node narzedzia/style-zmienne.js`.
 - Nowy test w `scripts/obszary.js` (plik → testy) zmienia listę oczekiwaną w `tests/obszary.spec.js` (np. dla `edit.js`) – popraw ją w tym samym commicie.
+- Testy mierzące piksele (łamanie linii, przyciski ≥ 44 px) zależą od czcionki: u użytkownika Noto Sans, Ubuntu na GitHubie ma DejaVu Sans (CI przy v0.5.0 / v0.6.0 padło) → CI ustawia Noto (`.github/fontconfig.conf`); błąd tylko w CI odtwarzasz przez `FONTCONFIG_FILE` z inną czcionką, a dziennik i `test-results` z GitHuba (wymagają logowania) użytkownik kopiuje do `.roleplay/`.
 - Plik testów spoza `testMatch` projektu `firefox` (np. `files.spec.js`) w prawdziwym Firefoksie: chwilowa konfiguracja w scratchpadzie (`-c`), z `webServer.cwd` = katalog projektu, inaczej serwer nie wstaje („Timed out waiting … config.webServer”).
 
 # Granice pracy
