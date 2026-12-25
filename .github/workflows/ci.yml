@@ -36,6 +36,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox
+      # czcionka jak u użytkownika – zob. .github/fontconfig.conf; fc-match w dzienniku pokazuje, co wybrano
+      - run: |
+          sudo apt-get install -y --no-install-recommends fonts-noto-core
+          mkdir -p ~/.config/fontconfig
+          cp .github/fontconfig.conf ~/.config/fontconfig/fonts.conf
+          fc-match system-ui
+          fc-match system-ui | grep -q "Noto Sans"
       - run: npm run verify
       - uses: actions/upload-artifact@v7
         if: failure()
