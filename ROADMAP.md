@@ -12,8 +12,8 @@ Przed pracą przeczytaj `CLAUDE.md`, `HANDOVER.md` (lokalny, poza gitem), `docs/
 
 ## Stan (2026-12-25)
 
-- Zrobione: 0, 1, A, 2, 3, R.2 (szczegóły niżej i w `docs/decyzje.md`); ostatnie wydanie 0.5.0, po nim 4.4–4.7 jeszcze bez wydania.
-- **Teraz: 8.0 Lista rozszerzeń** – mała podstawa, reszta domyślnie wyłączona (decyzja 2026-12-25: podział i kolejność w `docs/decyzje.md`; ma pierwszeństwo przed opisami etapów niżej). Lista i wszystkie sześć rozszerzeń („Sprawdź mapę”, szablony, „Skup się”, Drzewko, tagi, połączenia) gotowe (2026-12-25); dalej: akceptacja etapu i wydanie 0.6.0.
+- Zrobione: 0, 1, A, 2, 3, R.2 (szczegóły niżej i w `docs/decyzje.md`); ostatnie wydanie 0.5.0; 0.6.0 (4.4–4.8 i 8.0) przygotowane 2026-12-25 – czeka na sprawdzenie na telefonie i tag.
+- **Teraz: 8.0 Lista rozszerzeń** – mała podstawa, reszta domyślnie wyłączona (decyzja 2026-12-25: podział i kolejność w `docs/decyzje.md`; ma pierwszeństwo przed opisami etapów niżej). Lista i wszystkie sześć rozszerzeń („Sprawdź mapę”, szablony, „Skup się”, Drzewko, tagi, połączenia) gotowe (2026-12-25); akceptacja etapu (round-trip, `HELP`, README) zrobiona; dalej: tag `v0.6.0`.
 - Etap 4 – Treść węzła:
   - 4.1 notatki, 4.2 linki, 4.3 zadania, 4.4 tagi, 4.5 skupienie, 4.6 .md na żywo, 4.7 szablony – zrobione.
   - 4.8 `:lint` – zrobione 2026-12-20 („Sprawdź mapę”, ustalenia w `docs/decyzje.md`).

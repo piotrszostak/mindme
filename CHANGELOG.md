@@ -2,6 +2,45 @@
 
 What changed in each release of mindme. Details and reasons (in Polish): [`docs/decyzje.md`](docs/decyzje.md).
 
+## 0.6.0 – 2026-12-25
+
+Small core, optional extensions. Files saved by 0.3–0.5 open without changes.
+
+**Extensions**
+
+- ☰ → “Extensions…” (also in the palette and `:ext`): a list of six extras with switches, all off by default; the choice is remembered per browser, the map file does not change.
+- The six: “Check map”, “Map templates”, “Focus”, “Outline” (tree view), “Tags”, “Connections” (arrows between nodes).
+- **The tree view and arrows were always on in 0.5.0 – now switch on “Outline” and “Connections” in ☰ → Extensions.**
+- When an extension is off, its data stays in the file untouched, it is just not shown (map, tree view, export); its menu items disappear, and its shortcuts and `:` commands only say where to turn it on.
+- Opening a map with tags or connections while that extension is off shows a one-time hint where to turn it on.
+
+**Tags**
+
+- `#word` in node text is a tag: a pill in the branch colour on the map and in the tree view.
+- Tag filter fades everything except nodes with the tag and their branches: Ctrl/Cmd+click on a pill, “Filter tag” (Ctrl+Shift+F, `#`) or `:tag name` – the palette lists all tags with node counts. “#tag ✕” under the top bar turns it off.
+
+**Focus**
+
+- “Focus” (`f`, Ctrl+E, `:focus`) shows only the selected node’s branch, centred like a root; a clickable path under the top bar moves the focus up.
+- A search hit, a tree view row or a move outside the branch ends the focus with a toast saying so.
+
+**Markdown view**
+
+- The map and autosave follow the text while you type; the whole stay in the Markdown view is one undo step.
+
+**New map and templates**
+
+- “New map” (`:new`) creates an empty map with the title ready to edit; with “Map templates” on, it offers SWOT, 5 Whys and Retrospective (three variants).
+- On the phone, the whole new map fits the screen after choosing a template.
+
+**Check map**
+
+- “Check map” (`:lint`) lists empty nodes, repeated text among siblings, malformed link addresses and branches deeper than 7 levels; Enter or click selects the node. Nothing is fixed automatically.
+
+**Other**
+
+- More tests: every extension’s data saves byte for byte whether it is on, off or switched in between.
+
 ## 0.5.0 – 2026-12-17
 
 Node content: notes, links and tasks. Files saved by 0.3 and 0.4 open without changes.

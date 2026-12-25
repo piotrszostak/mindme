@@ -279,6 +279,35 @@ test('strażnik formatu: wszystkie znaczniki naraz – odczyt bez strat, zapis c
   expect(got.out).toBe(FORMAT_ALL);
 });
 
+// 8.0 (decyzja 2026-12-25): rozszerzenie zmienia tylko ekran – plik z danymi każdego z nich zapisuje się
+// co do znaku przy wyłączonych, włączonych i po przełączeniu w trakcie.
+const FORMAT_EXT =
+  '# Projekt #praca <!--id:p1-->\n<!--layout:both-->\n\n' +
+  '- Strona #www #Pilne <!--id:k1--> <!--rel:k2,zz-->\n  > notatka #nie-tag?\n  - [ ] zadanie #praca\n' +
+  '- Cel <!--id:k2--> <!--c-->\n  - ukryty #1\n- [x] gotowe\n\n# Druga <!--rel:k1-->\n\n- x #tag\n';
+
+test('rozszerzenia (8.0): plik z tagami, id i połączeniami zapisuje się co do znaku – wyłączone, włączone, przełączane', async ({
+  page,
+}) => {
+  const out = await page.evaluate(m => {
+    const ids = EXT.map(e => e.id);
+    const res = {};
+    load(m);
+    res.off = serialize(root);
+    for (const id of ids) extToggle(id);
+    res.on = serialize(root);
+    load(m);
+    setView('tree');
+    res.onTree = serialize(root);
+    setView('map');
+    for (const id of ids) extToggle(id);
+    res.toggled = serialize(root);
+    return { ids, res };
+  }, FORMAT_EXT);
+  expect(out.ids).toEqual(['lint', 'tpl', 'focus', 'tree', 'tags', 'rel']);
+  for (const k of ['off', 'on', 'onTree', 'toggled']) expect(out.res[k], k).toBe(FORMAT_EXT);
+});
+
 // Strażnik formatu notatek (4.1, 2026-12-12): `>` pod węzłem w kolumnie treści, pod tytułem mapy – tuż pod `# …`. Nie zmieniać.
 const FORMAT_NOTE =
   '# Główna <!--id:g1-->\n> notatka korzenia\n<!--layout:down-->\n\n' +
