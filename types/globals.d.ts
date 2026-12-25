@@ -164,6 +164,8 @@ interface Act {
   f?: () => unknown;
   /** powód niedostępności ('' = dostępna) */
   off?: () => string;
+  /** id rozszerzenia (`EXT`); wyłączone – czynności nie ma w menu ani w palecie */
+  ext?: string;
   /** false – nie pokazuj w palecie */
   pal?: boolean;
   /** wiersz w pomocy: false – brak, para – zamiast skrótów i nazwy */

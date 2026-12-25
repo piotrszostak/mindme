@@ -12,7 +12,7 @@ let palXY = '';
 /** @type {PalList | null} tryb listy (`openList`); null – polecenia */
 let palL = null;
 /** czynności w palecie: wszystkie z `f`, bez samego poruszania się i bez samej palety */
-const palActs = () => ACT.filter(a => a.f && a.pal !== false);
+const palActs = () => ACT.filter(a => a.f && a.pal !== false && actOn(a));
 /** @type {string[]} ostatnio użyte: id czynności, najnowsza pierwsza, najwyżej 5 (mm.cmd) */
 let palRecent = [];
 try {

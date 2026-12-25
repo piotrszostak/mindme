@@ -342,9 +342,11 @@ const ACT = [
     t: 'Sprawdź mapę',
     c: 'lint',
     d: 'puste węzły, ten sam tekst u braci, błędne adresy linków, gałęzie głębsze niż 7',
+    ext: 'lint',
     f: () => lintList(),
     off: () => (tv ? 'najpierw wróć do mapy' : ''),
   },
+  { id: 'ext', ic: 'ext', t: 'Rozszerzenia…', c: 'ext', f: () => openExt() },
   /* pomoc */
   { id: 'help', ic: 'help', t: 'Pomoc i skróty', k: ['Ctrl+/'], v: ['?'], f: () => toggleHelp() },
   {

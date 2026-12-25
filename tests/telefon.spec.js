@@ -96,6 +96,40 @@ test('obszar stuknięcia przycisków i pól co najmniej 44×44 px', async ({ pag
   expect(await smallTargets(page, '#mdBar button, #top button')).toEqual([]);
 });
 
+test('rozszerzenia: ☰ → panel od dołu, stuknięcie włącza i nie zamyka, ✕ zamyka; czynność jest w ☰', async ({
+  page,
+}) => {
+  await press(page, page.locator('#bm'));
+  await press(page, page.locator('#menu [data-act="ext"]'));
+  const m = page.locator('#menu'),
+    sw = page.locator('#menu [data-act="ext-lint"]');
+  await expect(m).toHaveClass(/sheet/);
+  await expect.poll(() => m.evaluate(e => e.getAnimations().length)).toBe(0); // panel wjechał
+  await expectOnScreen(page, '#menu, #menu button, #menu .ms, #menu kbd');
+  expect(await smallTargets(page, '#menu button')).toEqual([]);
+  await expect(sw.locator('kbd')).toBeVisible(); // skróty są na dotyku schowane, stan przełącznika nie
+  await press(page, sw);
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await expect(m).toBeVisible();
+  await press(page, page.locator('#menu .msx'));
+  await expect(m).toBeHidden();
+  await press(page, page.locator('#bm'));
+  await expect(page.locator('#menu [data-act="lint"]')).toBeVisible();
+});
+
+test('rozszerzenia w widoku .md (bez dolnego paska mapy): panel cały na ekranie', async ({ page }) => {
+  await viewPick(page, 'vmd');
+  await expect(page.locator('#mdBar')).toBeVisible();
+  await press(page, page.locator('#bm'));
+  await press(page, page.locator('#menu [data-act="ext"]'));
+  const m = page.locator('#menu');
+  await expect(m).toHaveClass(/sheet/);
+  await expect.poll(() => m.evaluate(e => e.getAnimations().length)).toBe(0);
+  await expectOnScreen(page, '#menu, #menu button');
+  await press(page, page.locator('#menu [data-act="ext-lint"]'));
+  await expect(page.locator('#menu [data-act="ext-lint"]')).toHaveAttribute('aria-checked', 'true');
+});
+
 /* prośba użytkownika 2026-12-04 */
 test('dwukrotne stuknięcie w słowo otwiera edycję z tym słowem zaznaczonym', async ({ page }) => {
   await loadMap(page, '# Środek\n- Ala ma kota\n');

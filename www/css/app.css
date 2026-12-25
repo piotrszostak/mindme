@@ -936,6 +936,16 @@ body.v-tree #dots {
   line-height: 1.2;
   opacity: 0.6;
 }
+/* lista „Rozszerzenia” (8.0): ptaszek tylko przy włączonym, jego miejsce zostaje */
+#menu [aria-checked='false'] svg {
+  visibility: hidden;
+}
+/* stan przełącznika to nie skrót: widać go też na dotyku; stała szerokość – menu nie skacze przy przełączeniu */
+#menu [aria-checked] kbd {
+  display: block;
+  min-width: 9ch; /* „wyłączone” */
+  text-align: right;
+}
 #menu kbd {
   margin-left: auto;
   padding-left: 16px;

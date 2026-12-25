@@ -83,7 +83,8 @@ function openMenu(items, x, y, touch, sheet) {
   m.style.left = m.style.top = m.style.bottom = m.style.maxHeight = m.style.height = m.style.transform = '';
   if (sheet) {
     /* nad dolnym paskiem (pasek dalej widać), najwyżej do górnych wysp; dłuższa lista przewija się w panelu */
-    const bar = $('pbar').getBoundingClientRect(),
+    /* w widoku .md zamiast paska mapy (schowany – prostokąt zerowy) stoi pasek edycji */
+    const bar = $(tv ? 'mdBar' : 'pbar').getBoundingClientRect(),
       gap = parseFloat(getComputedStyle($('pbar')).getPropertyValue('--barGap')) || 6;
     m.style.bottom = innerHeight - bar.top + gap + 'px';
     m.style.setProperty('--sb', m.style.bottom); /* wjazd spod dolnej krawędzi ekranu (app.css) */
@@ -407,10 +408,11 @@ function moreMenu(x, y) {
       mi('png'),
       mi('mdx'),
       '-',
-      mi('lint'),
+      ...(extOn('lint') ? [mi('lint')] : []),
       mi('theme'),
       mi('dots', { on: dotsOn() }),
       mi('depth', { on: depthOn() }),
+      mi('ext'),
       mi('help'),
     ],
     x,

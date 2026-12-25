@@ -95,6 +95,7 @@ const HELP = {
     [':theme dark', 'tryb jasny / ciemny: dark albo light'],
     [':dots', 'tło w kropki: włącz / wyłącz'],
     [':depth', 'głębia tła (kropki jadą wolniej niż mapa): włącz / wyłącz'],
+    [':ext', 'rozszerzenia: lista dodatkowych funkcji do włączenia (też w menu ☰)'],
     [':fit|:test', 'dopasuj całą mapę / test zapisu'],
   ],
   'Format pliku': [

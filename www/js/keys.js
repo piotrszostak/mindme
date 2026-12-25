@@ -344,6 +344,13 @@ function cmdFind(c) {
   const by = ok => ACT.find(x => x.f && x.c && [x.c, ...(x.ca || [])].some(ok));
   /* cała komenda (np. „layout down”), inaczej pierwsze słowo komendy bez argumentów (np. „w plik.md” jak „w”) */
   const x = by(n => n === full) || by(n => !n.includes(' ') && n === a);
+  /* komenda wyłączonego rozszerzenia (8.0): wykonanie mówi, gdzie je włączyć; bez id – poza ostatnio użytymi */
+  if (x && !actOn(x))
+    return {
+      id: '',
+      t: `${x.t} – wyłączone rozszerzenie`,
+      f: () => info(`„${x.t}” jest wyłączone – włącz w ☰ › Rozszerzenia`),
+    };
   return x && x.f ? { id: x.id, t: x.t, f: x.f } : null;
 }
 /** komenda „:” (w polu w górnym pasku) @param {string} c */

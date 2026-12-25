@@ -2,7 +2,11 @@
 const { test, expect } = require('@playwright/test');
 const { open, loadMap, texts } = require('./helpers');
 
-test.beforeEach(async ({ page }) => open(page));
+/* rozszerzenie (8.0), domyślnie wyłączone; włączanie i wyłączanie – ext.spec.js */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mm.ext', 'lint'));
+  await open(page);
+});
 
 /** wynik sprawdzania jako [tekst węzła, podpis] */
 const scan = page => page.evaluate(() => lintItems().map(it => [it.t, it.sub]));

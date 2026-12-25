@@ -106,7 +106,7 @@ Jedna nazwa na jedno pojęcie – w interfejsie, w planie (`ROADMAP.md`), w doku
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | etap, zadanie z planu   | punkty `ROADMAP.md` (np. etap X, zadanie 3.4)                                                                               |
 | karta decyzji (🗳)       | 2–3 opcje ze skutkiem, kosztem i rekomendacją; wybór trafia do `docs/decyzje.md`                                            |
-| podstawa / rozszerzenie | podstawa jest zawsze włączona; rozszerzenie (etap 8) jest domyślnie wyłączone i ma przełącznik na liście „Rozszerzenia”     |
+| podstawa / rozszerzenie | podstawa jest zawsze włączona; rozszerzenie (etap 8) jest domyślnie wyłączone i ma przełącznik na liście „Rozszerzenia” (☰, `:ext`; w kodzie `EXT`, `mm.ext`)     |
 | wtyczka                 | tylko biblioteka Capacitora (np. pliki na Androidzie); funkcja z przełącznikiem to rozszerzenie – mechanizmu wtyczek nie ma |
 | prototyp                | kod na próbę w `www/_prototyp/` (poza gitem), wyrzucany po decyzji                                                          |
 | bramka                  | `npm run verify` uruchamiany przed każdym commitem                                                                          |

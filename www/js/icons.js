@@ -48,6 +48,7 @@ const IC = {
   newmap: 'M6 3h8l5 5v13H6z M14 3v5h5 M12.5 11v7 M9 14.5h7', // kartka z zagiętym rogiem i plusem
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 15a3 3 0 100-6 3 3 0 000 6z', // oko: podgląd .md bez znaczników
   image: 'M4 5h16v14H4z M4 15l5-5 5 5 3-3 3 3',
+  ext: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M17 14v6 M14 17h6', // trzy klocki i plus: rozszerzenia (8.0)
   theme: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z',
   dots: 'M6 6h.01 M12 6h.01 M18 6h.01 M6 12h.01 M12 12h.01 M18 12h.01 M6 18h.01 M12 18h.01 M18 18h.01', // tło w kropki
   depth: 'M4 9h.01 M10 9h.01 M16 9h.01 M8 15h.01 M14 15h.01 M20 15h.01', // głębia tła: dwa przesunięte rzędy kropek

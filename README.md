@@ -15,7 +15,7 @@ A lightweight mind-map app that stores maps as plain **Markdown** files. Runs in
 - **Outline view** – the same map as an indented list (edit, fold, search, drag rows by the handle).
 - **Markdown view** – edit the file as text; the map follows as you type.
 - **Focus mode** – show just one branch (`f` or Ctrl+E), with its path under the toolbar.
-- **Check map** (`:lint`) – lists empty nodes, duplicate siblings, broken link addresses and branches deeper than 7 levels.
+- **Extensions** – extra features you switch on in the ☰ menu (`:ext`), all off by default. So far: **Check map** (`:lint`), which lists empty nodes, duplicate siblings, broken link addresses and branches deeper than 7 levels.
 - **4 layouts**, several maps in one file, per-map style (palettes, fonts, lines, spacing) stored in the file.
 - **Keyboard first** – every action has a regular and a vim shortcut, command palette (Ctrl+K), diacritics-insensitive search.
 - **Export** to SVG, PNG and Markdown.
