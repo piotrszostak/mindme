@@ -10,12 +10,15 @@ A lightweight mind-map app that stores maps as plain **Markdown** files. Runs in
 
 - **A `.md` file is the map** – readable in any editor, friendly to git, Syncthing and Obsidian.
 - **Safe saving** – autosave in the browser, direct save to the opened file (Chrome, Edge; other browsers download it); if the file changes on disk or in another tab, mindme asks instead of overwriting.
-- **In-place editing**, multi-line nodes, notes (📝), Markdown links, tasks (`- [ ]`), `#tags` with a tag filter, emoji, animated branch drag & drop, arrows between nodes.
-- **Templates** for a new map – SWOT, 5 Whys, retrospective (an extension, see below).
-- **Outline view** – the same map as an indented list (edit, fold, search, drag rows by the handle).
+- **In-place editing**, multi-line nodes, notes (📝), Markdown links, tasks (`- [ ]`) with progress on the parent (“3/5”), emoji, animated branch drag & drop.
 - **Markdown view** – edit the file as text; the map follows as you type.
-- **Focus mode** – show just one branch (`f` or Ctrl+E), with its path under the toolbar.
-- **Extensions** – extra features you switch on in the ☰ menu (`:ext`), all off by default. So far: **Check map** (`:lint`), which lists empty nodes, duplicate siblings, broken link addresses and branches deeper than 7 levels, and **Map templates** – with it off, “New map” creates an empty map right away.
+- **Small core, optional extras** – the features below are extensions, all off by default; switch them on in ☰ → _Extensions_ (`:ext`). When one is off, its data stays in the file untouched – it is just not shown, and its shortcuts only tell you where to turn it on.
+  - **Check map** (`:lint`) – lists empty nodes, duplicate siblings, broken link addresses and branches deeper than 7 levels.
+  - **Map templates** – “New map” offers SWOT, 5 Whys and retrospectives; off, it creates an empty map right away.
+  - **Focus** – show just one branch (`f` or Ctrl+E), with its path under the toolbar.
+  - **Outline** – the same map as an indented list (edit, fold, search, drag rows by the handle).
+  - **Tags** – `#tags` as pills, with a filter that dims everything outside the tagged branches (Ctrl+Shift+F).
+  - **Connections** – dashed arrows between any two nodes.
 - **4 layouts**, several maps in one file, per-map style (palettes, fonts, lines, spacing) stored in the file.
 - **Keyboard first** – every action has a regular and a vim shortcut, command palette (Ctrl+K), diacritics-insensitive search.
 - **Export** to SVG, PNG and Markdown.
