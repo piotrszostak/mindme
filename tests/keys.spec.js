@@ -165,16 +165,7 @@ const PAIRS = [
       await p.keyboard.press('Escape');
     },
   ],
-  [
-    'filtruj tag (węzeł bez tagu – paleta z tagami z pliku)',
-    'R',
-    ['Control+Shift+F'],
-    ['#'],
-    async p => {
-      await expect(p.locator('#sr')).toHaveValue(':tag ');
-      await p.keyboard.press('Escape');
-    },
-  ],
+  /* „Filtruj tag” (Ctrl+Shift+F | #) – rozszerzenie (8.0): tags.spec.js, przy wyłączonym ext.spec.js */
   [
     'paleta komend',
     'R',

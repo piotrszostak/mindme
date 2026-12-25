@@ -214,7 +214,7 @@ const TG_S = '',
   TG_E = '';
 /** tekst wyświetlany (już po `linkScan`) z tagami w znacznikach; w tekście linku tagów nie ma @param {string} s */
 const tagMark = s =>
-  s.includes('#')
+  s.includes('#') && extOn('tags') /* wyłączone rozszerzenie (8.0): `#praca` to zwykły tekst */
     ? s
         .split(/([-][^]*)/)
         .map((p, i) => (i % 2 ? p : p.replace(TAG_RE, (_, a, t) => a + TG_S + '#' + t + TG_E)))

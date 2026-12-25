@@ -47,7 +47,7 @@ function normal(ev) {
       c: copy,
       d: duplicate,
       x: cut,
-      f: sh ? () => tagCmd() : () => openFind(true) /* Ctrl+Shift+F – filtr tagu (4.4) */,
+      f: sh ? () => extGate('tagf') && tagCmd() : () => openFind(true) /* Ctrl+Shift+F – filtr tagu (4.4) */,
       k: () => openPal(),
       m: moveList /* Firefox: wyciszanie karty – oddaje je stronie (preventDefault) */,
       l: sh
@@ -270,7 +270,7 @@ function normal(ev) {
       openFind(false);
       break;
     case '#':
-      tagCmd(); /* filtr tagu (4.4) */
+      if (extGate('tagf')) tagCmd(); /* filtr tagu (4.4) */
       break;
     case 'f':
       if (extGate('focus')) toggleFocus(); /* skupienie (4.5) */
@@ -339,9 +339,11 @@ function cmdFind(c) {
   if (a === 'test')
     return { id: '', t: 'Test zapisu', f: () => info(selfTest() ? 'round-trip OK' : 'round-trip BŁĄD') };
   if (a === 'tag')
-    return arg
-      ? { id: 'tagf', t: `Filtruj tag #${arg.replace(/^#/, '')}`, f: () => setTagF(arg) }
-      : { id: 'tagf', t: 'Wyłącz filtr tagu', f: () => setTagF('') };
+    return !idOn('tagf') /* wyłączone rozszerzenie (8.0) – jak niżej */
+      ? { id: '', t: 'Filtruj tag – wyłączone rozszerzenie', f: () => extHint(actOf('tagf')) }
+      : arg
+        ? { id: 'tagf', t: `Filtruj tag #${arg.replace(/^#/, '')}`, f: () => setTagF(arg) }
+        : { id: 'tagf', t: 'Wyłącz filtr tagu', f: () => setTagF('') };
   if (a === 'new' && arg) return { id: 'new', t: `Nowa mapa „${arg}”`, f: () => newMapAsk(arg) };
   if (a === 'theme' && (arg === 'dark' || arg === 'light'))
     return { id: 'theme', t: arg === 'dark' ? 'Tryb ciemny' : 'Tryb jasny', f: () => toggleTheme(arg) };

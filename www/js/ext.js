@@ -1,12 +1,14 @@
 /* Rozszerzenia (8.0, decyzja 2026-12-25): lista z przełącznikami w menu ☰, na początku wszystkie wyłączone.
    Czynność z polem `ext` w `ACT` widać tylko przy włączonym; wybór to ustawienie urządzenia (`mm.ext`), nie pliku. */
 
-/** @type {{ id: string, t: string, d: string }[]} nazwa i krótki opis (jedna linia, mieści się na telefonie) */
+/** nazwa i krótki opis (jedna linia, mieści się na telefonie); `help` – wiersze pomocy spoza `ACT` (klucz z `HELP`),
+ * które przy wyłączonym znikają @type {{ id: string, t: string, d: string, help?: string[] }[]} */
 const EXT = [
   { id: 'lint', t: 'Sprawdź mapę', d: 'puste węzły, powtórki, błędne linki' },
   { id: 'tpl', t: 'Szablony map', d: 'SWOT, 5 Whys, retrospektywa w „Nowa mapa”' },
   { id: 'focus', t: 'Skup się', d: 'tylko gałąź zaznaczonego węzła' },
   { id: 'tree', t: 'Drzewko', d: 'mapa jako wcięta lista' },
+  { id: 'tags', t: 'Tagi', d: 'pigułki #tag i filtrowanie gałęzi', help: ['#tag'] },
 ];
 
 /** włączone; nieznane nazwy (z nowszej wersji) też tu zostają @type {Set<string>} */
@@ -39,6 +41,10 @@ function extToggle(id) {
     fitView();
   }
   if (!on && id === 'tree' && trv) setView('map'); /* zaznaczenie zostaje */
+  if (id === 'tags') {
+    tagF = ''; /* wyłączenie kończy filtr; pigułki (`tagMark`) zmieniają rozmiar węzłów – nowy układ */
+    render(true);
+  }
   extUi();
   buildHelp(); /* pomoc pokazuje tylko włączone */
 }

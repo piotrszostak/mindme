@@ -251,6 +251,94 @@ test.describe('Drzewko jako rozszerzenie (decyzja 2026-12-25)', () => {
   });
 });
 
+test.describe('Tagi jako rozszerzenie (decyzja 2026-12-25)', () => {
+  const MD = '# Mapa\n- Strona #praca\n  - Tekst\n- Pranie\n';
+  const HINT = '„Filtruj tag” jest wyłączone – włącz w ☰ › Rozszerzenia';
+  const pickS = page =>
+    page.evaluate(() => go(/** @type {MapNode} */ (vis().find(n => n.text === 'Strona #praca')).id));
+  const inHelp = async page => {
+    await page.keyboard.press('?');
+    const t = (await page.locator('#help').textContent()) || '';
+    await page.keyboard.press('Escape');
+    return [/filtruj tag/i.test(t), t.includes('tag w tekście węzła')];
+  };
+
+  test('wyłączone: #praca to zwykły tekst na mapie i w drzewku, Ctrl+klik tylko zaznacza', async ({ page }) => {
+    await loadMap(page, MD);
+    await expect(page.locator('tspan.tag')).toHaveCount(0);
+    await expect(page.locator('rect.tgp')).toHaveCount(0);
+    await expect(page.locator('g[data-id] text').first()).toBeVisible();
+    expect(await texts(page)).toContain('Strona #praca');
+    const b = await page.evaluate(() => {
+      const n = /** @type {MapNode} */ (vis().find(n => n.text === 'Strona #praca'));
+      const r = /** @type {Element} */ (document.querySelector(`g[data-id="${n.id}"] rect`)).getBoundingClientRect();
+      return { x: r.right - 20, y: r.top + r.height / 2, id: n.id };
+    });
+    await page.keyboard.down('Control');
+    await page.mouse.click(b.x, b.y);
+    await page.keyboard.up('Control');
+    expect(await page.evaluate(() => [tagF, sel])).toEqual(['', b.id]);
+    await page.evaluate(() => (extToggle('tree'), setView('tree')));
+    await expect(page.locator('#tree .trg')).toHaveCount(0);
+  });
+
+  test('wyłączone: Ctrl+Shift+F, # i :tag tylko podpowiadają; bez pozycji w menu, palecie i pomocy', async ({
+    page,
+  }) => {
+    await loadMap(page, MD);
+    await pickS(page);
+    for (const k of ['Control+Shift+F', '#']) {
+      await page.evaluate(() => ($('info').textContent = ''));
+      await page.keyboard.press(k);
+      expect(await page.evaluate(() => tagF), k).toBe('');
+      await expect(page.locator('#info'), k).toHaveText(HINT);
+      await expect(menu(page), k).toBeHidden();
+    }
+    await page.evaluate(() => ($('info').textContent = ''));
+    await page.keyboard.press(':');
+    await page.keyboard.type('tag praca');
+    expect(await page.$$eval('#srL .pi .pt', s => s.map(x => x.textContent))).not.toContain('#praca');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => tagF)).toBe('');
+    await expect(page.locator('#info')).toHaveText(HINT);
+    await page.evaluate(() => ctxMenu(100, 100));
+    await expect(act(page, 'tagf')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    expect(await palNames(page, 'filtruj')).not.toContain('Filtruj tag');
+    expect(await inHelp(page)).toEqual([false, false]);
+  });
+
+  test('włączone: pigułka, Ctrl+Shift+F filtruje, pozycje wracają', async ({ page }) => {
+    await loadMap(page, MD);
+    await openExt(page);
+    await expect(act(page, 'ext-tags')).toContainText('Tagi');
+    await act(page, 'ext-tags').click();
+    expect(await stored(page)).toBe('tags');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('tspan.tag')).toHaveCount(1);
+    await expect(page.locator('rect.tgp')).toHaveCount(1);
+    expect(await inHelp(page)).toEqual([true, true]);
+    await pickS(page);
+    await page.keyboard.press('Control+Shift+F');
+    expect(await page.evaluate(() => tagF)).toBe('praca');
+    await expect(page.locator('#tagF')).toBeVisible();
+  });
+
+  test('wyłączenie przy trwającym filtrze – filtr znika od razu, pigułki też', async ({ page }) => {
+    await loadMap(page, MD);
+    await page.evaluate(() => extToggle('tags'));
+    await pickS(page);
+    await page.keyboard.press('#');
+    expect(await page.evaluate(() => tagF)).toBe('praca');
+    await openExt(page);
+    await act(page, 'ext-tags').click();
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => [tagF, TDIM.size])).toEqual(['', 0]);
+    await expect(page.locator('#tagF')).toBeHidden();
+    await expect(page.locator('tspan.tag')).toHaveCount(0);
+  });
+});
+
 test('przełączenie nie wchodzi do cofania', async ({ page }) => {
   await loadMap(page, '# Mapa\n- A\n');
   const n = await page.evaluate(() => {

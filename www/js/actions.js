@@ -230,6 +230,7 @@ const ACT = [
     tip: 'Przygasza gałęzie bez tagu zaznaczonego węzła; drugi raz – wyłącza',
     d: 'tag węzła; kilka – lista; bez tagu – tagi z pliku; drugi raz, Esc albo ✕ wyłącza; też Ctrl+klik w tag',
     f: () => tagCmd(),
+    ext: 'tags',
   },
   /* tryb skupienia (4.5, decyzja 2026-12-20) */
   {

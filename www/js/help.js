@@ -118,7 +118,8 @@ function buildHelp() {
   const touch = matchMedia('(hover: none)').matches,
     order = Object.keys(HELP),
     /* wiersze czynności wyłączonych rozszerzeń (8.0) – `HELP` ma wszystkie, panel tylko włączone */
-    hide = new Set(ACT.filter(a => !actOn(a)).map(a => helpRow(a).join('\n')));
+    hide = new Set(ACT.filter(a => !actOn(a)).map(a => helpRow(a).join('\n'))),
+    hideK = new Set(EXT.filter(e => !extOn(e.id)).flatMap(e => e.help || []));
   if (touch)
     order.sort((a, b) => Number(b === 'Dotyk') - Number(a === 'Dotyk')); /* na telefonie najpierw gesty dotykowe */
   $('help').innerHTML =
@@ -127,7 +128,7 @@ function buildHelp() {
       .map(
         t =>
           `<section><h3>${esc(t)}</h3><dl>${HELP[t]
-            .filter(r => !hide.has(r.join('\n')))
+            .filter(r => !hide.has(r.join('\n')) && !hideK.has(r[0]))
             .map(
               ([k, d]) =>
                 `<dt>${k

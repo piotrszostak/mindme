@@ -2,7 +2,11 @@
 const { test, expect } = require('@playwright/test');
 const { open, loadMap } = require('./helpers');
 
-test.beforeEach(async ({ page }) => open(page));
+/* rozszerzenie (8.0), domyślnie wyłączone; włączanie i wyłączanie – ext.spec.js */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mm.ext', 'tags'));
+  await open(page);
+});
 
 test.describe('rozpoznawanie tagów', () => {
   test('#słowo po spacji albo na początku; wielkość liter nie rozdziela', async ({ page }) => {

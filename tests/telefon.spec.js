@@ -869,6 +869,7 @@ test('zadanie: stuknięcie w pole odhacza, „Zadanie” w „Więcej” przeł�
 
 /* tagi (4.4): stuknięcie w pigułkę tylko zaznacza; „Filtruj tag” w „Więcej”; „#tag ✕” pod paskiem na ekranie, ✕ wyłącza */
 test('tag: stuknięcie zaznacza, „Filtruj tag” w „Więcej” włącza filtr, ✕ pod paskiem wyłącza', async ({ page }) => {
+  await page.evaluate(() => extToggle('tags')); /* rozszerzenie (8.0), domyślnie wyłączone */
   await loadMap(page, '# R\n\n- Strona #praca\n- Pranie\n');
   await page.evaluate(() => {
     k = 1;

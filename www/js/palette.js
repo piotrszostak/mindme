@@ -175,7 +175,7 @@ function palList(q) {
     w = words(s),
     x = isCmd && s ? cmdFind(s) : null;
   /* `:tag …` (4.4): tagi z pliku z liczbą węzłów; wpisana nazwa tagu, którego nie ma – zostaje sama komenda */
-  if (isCmd && /^tag(\s|$)/.test(s)) {
+  if (isCmd && /^tag(\s|$)/.test(s) && idOn('tagf')) {
     const T = tagItems(s.slice(3).trim());
     if (T.length) return x && !s.slice(3).trim() && tagF ? [cmdItem(x, s), ...T] : T;
   }
